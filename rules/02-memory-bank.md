@@ -55,7 +55,7 @@ Projects created before the per-entry ledger may still hold the legacy single fi
 
 | Layer | Author | When it changes |
 |---|---|---|
-| `global/` | Human or agent with explicit approval | Scope/architecture changes |
+| `global/` | Human or agent with explicit approval; exception: the `summary:` frontmatter a digest `SETUP:` block lists is pre-approved | Scope/architecture changes |
 | `ledger/` | Executing agent | Every delivery cycle |
 | `active_tasks/` | Executing agent | Created in PLAN; updated until harvest |
 | Task `## Execution notes` | `/spine-execute` writes; `/spine-harvest` reads | Appended when each fact happens (dated, typed, append-only); harvest only appends a destination marker (`→ LEARN-NNN`, `→ no promotion`, …) |
@@ -107,7 +107,7 @@ It prints `progress.md` **Current state**, one line per open task (`NNN | STATUS
 
 1. Read the digest. Do not open full memory files by default.
 2. Open a full file only when the task needs it: the task file you execute or plan against, a narrative file whose area you change, a ledger entry whose title the digest or a `ledger/<folder>/INDEX.md` row lists.
-3. **SETUP:** if the digest ends with a `SETUP:` block, first write `summary:` frontmatter for the listed files only (§ Narrative summaries), then continue the task. Files the block defers wait for later sessions.
+3. **SETUP:** if the digest ends with a `SETUP:` block, first write `summary:` frontmatter for the listed files only (§ Narrative summaries), then continue the task. This edit is pre-approved, read-only tasks included: change only the `summary:` field, never the file body, and list the summarized files in your reply. Files the block defers wait for later sessions.
 4. When you edit a narrative file, update its `summary:` in the same change.
 
 **Fallback (script unavailable):** if the command fails (older `.spine` without `memory`, no Python), read the legacy Core list below and suggest `python3 .spine/scripts/spine.py update` to the user:
@@ -158,7 +158,7 @@ summary: >-
 - At most 5 lines: what the file holds and when to open it. Leave out facts that change every task.
 - Whoever edits a narrative file (bootstrap, harvest, any agent edit) updates its `summary:` in the same change.
 - A value starting with `[Fill in` (seeded template placeholder) counts as missing.
-- Write missing summaries only when a digest `SETUP:` block lists them; the block paces the one-time setup by a source budget per session.
+- Write missing summaries only when a digest `SETUP:` block lists them; the block paces the one-time setup by a source budget per session. That write is pre-approved (§ Access Rules) and runs before the task, even a read-only one.
 
 ## Ledger entries
 
@@ -212,7 +212,7 @@ superseded_by:
 
 **Open tasks:** the same command checks the frontmatter of `active_tasks/NNN-*.md` (template ignored) and prints one `WARNING:` per problem kind, naming up to 5 files: tasks without a valid `status:` (missing or not `PLANNING`, `IN_PROGRESS`, `REVIEW`, `DONE`) → add it, or harvest / move the file; `REVIEW` tasks whose `updated_at` is more than 14 days old (or missing) → run `/spine-harvest`, or set `status: IN_PROGRESS` if work resumed; `DONE` tasks still in `active_tasks/` → `git mv` them to `completed_tasks/`. `PLANNING` and `IN_PROGRESS` tasks are never flagged. The check never edits files: a human closes the tasks.
 
-Task files, `roadmap.md`, `completed_tasks/` and whole `INDEX.md` files have no budget (an index grows by one line per entry; agents search it). The digest never shows budgets. `/spine-harvest` runs the validator, rewrites an over-budget Current state (which it owns) and reports every other warning as a follow-up. Never edit `global/` to meet a budget without showing the diff to the human first.
+Task files, `roadmap.md`, `completed_tasks/` and whole `INDEX.md` files have no budget (an index grows by one line per entry; agents search it). The digest never shows budgets. `/spine-harvest` runs the validator, rewrites an over-budget Current state (which it owns) and reports every other warning as a follow-up. Never edit `global/` to meet a budget without showing the diff to the human first; a `summary:` written for a digest `SETUP:` block is not a budget edit.
 
 ## Template: active_tasks/_task-template.md
 
