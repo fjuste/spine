@@ -3,13 +3,13 @@
 next_step: Plan the next G2 candidate, I10 (preflight script + prompt hook, 294)
 next_command: /spine-plan I10
 next_alternatives:
+  - Fix opencode.json merge escaping non-ASCII characters (\u2014) on every vendor update
   - Close legacy tasks 008–014 with a pure git mv to completed_tasks/
-  - /spine-plan I9 (validate-on-edit agent hook, 294; re-score after I8)
 ---
 # Progress
 
 ## Current state
-- In flight: none. 027-validator-task-tag-count delivered (2026-11-19): `spine_validate.py task` counts only the `tags` field, so `related_learnings` no longer blocks commits.
+- In flight: none. 028-setup-preapproved-summaries delivered (2026-11-26): digest SETUP summaries are pre-approved, read-only tasks included; a consumer session confirmed agents now write them first.
 - Blocked: nothing.
 - Next: see the recorded next step (`spine.py brief`). Open: close Spine's 7 legacy tasks (008–014; pure `git mv` passes the hook); G1 idea I36. Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.

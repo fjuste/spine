@@ -526,3 +526,49 @@ def test_bootstrap_command_fills_summary_frontmatter() -> None:
     text = memory.read_text(REPO_ROOT / "commands" / "spine-bootstrap.md")
     assert "summary:" in text
     assert "memory digest" in text
+
+
+# =============================================================================
+# Task 028: SETUP summaries are pre-approved
+# =============================================================================
+
+
+def _setup_block(digest: str) -> str:
+    return digest[digest.index("SETUP:"):]
+
+
+def _digest_paragraph(text: str) -> str:
+    return text.split("**Memory digest**", 1)[1].split("\n\n", 1)[0]
+
+
+def test_setup_block_states_preapproval_and_limits(bank: Path) -> None:
+    setup = _setup_block(memory.build_digest(bank))
+    assert "pre-approved" in setup
+    assert "02-memory-bank.md" in setup
+    assert "read-only" in setup
+    assert "only the `summary:` field" in setup
+    assert "list" in setup and "reply" in setup
+
+
+def test_rule_02_access_rules_exempt_setup_summaries() -> None:
+    text = memory.read_text(REPO_ROOT / "rules" / "02-memory-bank.md")
+    section = text.split("## Access Rules", 1)[1].split("\n## ", 1)[0]
+    assert "SETUP" in section
+    assert "summary:" in section
+    assert "pre-approved" in section
+
+
+def test_rule_02_core_step_setup_covers_read_only_tasks() -> None:
+    text = memory.read_text(REPO_ROOT / "rules" / "02-memory-bank.md")
+    step = _core_tier(text).split("3. **SETUP:**", 1)[1].split("\n4. ", 1)[0]
+    assert "read-only" in step
+    assert "summary:" in step
+    assert "reply" in step
+    budgets = text.split("## Memory budgets", 1)[1].split("\n## ", 1)[0]
+    assert "SETUP" in budgets
+
+
+@pytest.mark.parametrize("name", ["AGENTS.md", "README.md"])
+def test_docs_describe_setup_as_preapproved(name: str) -> None:
+    paragraph = _digest_paragraph(memory.read_text(REPO_ROOT / name))
+    assert "pre-approved" in paragraph
