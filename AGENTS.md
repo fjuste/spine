@@ -321,14 +321,14 @@ Canonical template: `templates/opencode.json`
   - `01-core-protocol.md`
   - `02-memory-bank.md`
   - `03-code-quality.md`
-- **model** / **small_model** — default LLM (`provider/model-id` format)
+- **No pinned model:** the template sets no `model` or `small_model`; the consumer's OpenCode default applies
 - **default_agent:** `ask` (read-only exploration first; switch to `build` for implementation)
-- **agent.ask** — read-only primary; default model variant (no override); `prompt: "{file:.spine/agents/ask.md}"`; deny `edit`
-- **agent.plan** / **agent.build** — `variant: medium` for balanced reasoning cost
-- **compaction:** `enabled: true`, `strategy: summarize`, `threshold: 16000`
+- **agent.ask** — read-only primary; `prompt: "{file:.spine/agents/ask.md}"`; deny `edit`, `todowrite` and `task`
+- **permission:** allows `websearch`, `webfetch`, `bash`, `question`, `todowrite`, `skill`
+- **compaction:** `auto: true`, `prune: false`, `tail_turns: 4`, `preserve_recent_tokens: 32000`, `reserved: 4000`
 - **Never** add Spine `instructions` to global `~/.config/opencode/opencode.json`
 - Pin to `refs/heads/master` for latest, or `refs/tags/vX.Y.Z` for stability
-- Customize `model` / `variant` per [OpenCode models](https://opencode.ai/docs/models/) (`opencode models` CLI)
+- Set `model` / `variant` per project if needed, per [OpenCode models](https://opencode.ai/docs/models/) (`opencode models` CLI)
 
 ### Optional tooling
 

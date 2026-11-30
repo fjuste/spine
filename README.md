@@ -27,6 +27,7 @@ The goal is to avoid rebuilding process from scratch on every new repository.
 ```text
 spine/
 ├── templates/
+│   ├── opencode.json (canonical consumer OpenCode config)
 │   └── docs/
 │       ├── memory/ (empty templates for bootstrap)
 │       ├── governance/
@@ -103,7 +104,7 @@ Windows `install` produces the vendor layout in **Optional: Vendor install** (re
 
 #### Platform wiring matrix
 
-| Artefato Spine | Cursor | OpenCode | Claude Code | Antigravity |
+| Spine artifact | Cursor | OpenCode | Claude Code | Antigravity |
 |---|---|---|---|---|
 | `skills/` | `.cursor/skills` | (hub) | `.claude/skills` | `.agents/skills/` |
 | `rules/` | `.cursor/rules` | URLs in `opencode.json` | `.claude/rules` | `.agents/rules/` |
@@ -134,24 +135,26 @@ Each Spine project opts in via `opencode.json` with `instructions` pointing to S
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "opencode-go/deepseek-v4-pro",
-  "small_model": "nvidia/deepseek-ai/deepseek-v4-pro",
   "default_agent": "ask",
   "instructions": [
     "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/01-core-protocol.md",
     "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/02-memory-bank.md",
     "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/03-code-quality.md"
   ],
-  "compaction": { "enabled": true, "strategy": "summarize", "threshold": 16000 },
+  "compaction": { "auto": true, "prune": false, "tail_turns": 4, "preserve_recent_tokens": 32000, "reserved": 4000 },
   "agent": {
-    "plan": { "mode": "primary", "model": "opencode-go/deepseek-v4-pro", "variant": "medium" },
-    "build": { "mode": "primary", "model": "opencode-go/deepseek-v4-pro", "variant": "medium" },
-    "ask": { "mode": "primary", "model": "opencode-go/deepseek-v4-pro", "prompt": "{file:.spine/agents/ask.md}" }
+    "ask": {
+      "mode": "primary",
+      "prompt": "{file:.spine/agents/ask.md}",
+      "permission": { "edit": "deny", "todowrite": "deny", "task": "deny" }
+    }
   }
 }
 ```
 
-Canonical full template: [`templates/opencode.json`](templates/opencode.json). Ask loads its prompt from `.spine/agents/ask.md` via `{file:...}` (`.spine` may be a symlink or a vendored directory). `python3 .spine/scripts/spine.py install` also places the file in `.opencode/agents/` for OpenCode-native discovery: a symlink on Linux and macOS, a real file in vendor mode.
+The template pins no model: OpenCode uses your configured default. Add `model` (and per-agent `model` / `variant`) in the project file if you want one.
+
+Canonical full template (with the `permission` block and the full `ask` agent): [`templates/opencode.json`](templates/opencode.json). Ask loads its prompt from `.spine/agents/ask.md` via `{file:...}` (`.spine` may be a symlink or a vendored directory). `python3 .spine/scripts/spine.py install` also places the file in `.opencode/agents/` for OpenCode-native discovery: a symlink on Linux and macOS, a real file in vendor mode.
 
 > **Why URLs instead of local paths?**
 > - **Portable:** works on any machine without a local Spine clone
@@ -315,12 +318,6 @@ python3 .spine/scripts/spine.py install
 
 **Non-interactive:** `python3 .spine/scripts/spine.py install --with-graphify` or `python3 .spine/scripts/spine.py update --graphify-init`
 
-**Manual fallback** (if flags are unavailable on an old Spine clone):
-
-```bash
-python3 .spine/scripts/spine.py install --with-graphify
-```
-
 ### Verify activation
 
 ```bash
@@ -401,12 +398,6 @@ python3 .spine/scripts/spine.py install
 ```
 
 **Non-interactive:** `python3 .spine/scripts/spine.py install --with-mkdocs` or `python3 .spine/scripts/spine.py update --with-mkdocs`
-
-**Manual fallback:**
-
-```bash
-python3 .spine/scripts/spine.py install --with-mkdocs
-```
 
 ### Verify activation
 
@@ -519,7 +510,7 @@ If your consumer project still loads 6 Spine rules or an `AGENTS.md` in the syst
 
 **What changed:**
 - 6 rules in `opencode.json` → **3 core rules** (~79% smaller system prompt)
-- `compaction` added (`threshold: 16000`)
+- `compaction` block added (current values in [`templates/opencode.json`](templates/opencode.json))
 - Consumer projects no longer use `AGENTS.md` in the system prompt — context lives in `docs/memory/`
 
 **Steps:**
@@ -547,7 +538,7 @@ Removed rules (`handoff-protocol`, `testing`, `gitflow`) remain available as on-
 
 ## Compatibility (Claude Code and Other Tools)
 
-SPINE works with Claude Code and other AI agents via per-project symlinks (`.claude/skills/`, `.cursor/`, `.opencode/`). For other tools, adapt paths or file names to match the expected format.
+SPINE works with Cursor, OpenCode, Claude Code and Antigravity via per-project wiring (`.cursor/`, `.opencode/`, `.claude/`, `.agents/`; see **Platform wiring matrix**). Pick targets with `--targets=cursor,opencode,claude,antigravity`. For other tools, adapt paths or file names to match the expected format.
 
 ## Memory Bank v2.1
 
@@ -633,7 +624,7 @@ flowchart TD
     intake[IntakeTask] --> plan[QuickPlanAndTestPlan]
     plan --> feature[ImplementInFeatureBranch]
     feature --> validate[ValidatePositiveNegativeRegression]
-    validate --> memory[UpdateMemoryBankAndDecisionLog]
+    validate --> memory[UpdateMemoryBankAndLedgerEntries]
     memory --> merge[MergeFeatureIntoDevelop]
     merge --> staging[PromoteDevelopToStaging]
     staging --> releaseCheck[RunReleaseChecklist]
@@ -672,6 +663,16 @@ flowchart TD
 - Fernando Juste - juste@opsscale.ai
 
 ## Version
+
+**Unreleased** (on `develop` since v2.2.0) — Digest-first memory bank.
+
+- Per-entry ledger: one file per decision, learning and delivery under `ledger/{decisions,learnings,deliveries}/`, with generated `INDEX.md` (`spine.py memory index`, `merge=union` in `.gitattributes`)
+- `spine.py memory migrate` splits legacy `decision-log.md`, `learnings.md` and the `progress.md` delivery log into entries (dry run by default, `--apply` to write)
+- `spine.py memory digest` is the Core SYNC: narrative files carry `summary:` frontmatter, PLANNING tasks print as one compact line, and a pre-approved `SETUP:` block paces missing summaries across sessions; `spine.py memory stats` measures the load
+- `spine_validate.py memory` warns on memory budgets and on open tasks a human should close (no valid `status:`, stale REVIEW, DONE left in `active_tasks/`)
+- `spine.py brief`: zero-token pilot brief with recent deliveries (`why:`) and the next step from `progress.md` frontmatter (`next_step`, `next_command`, `next_alternatives`)
+- Opt-in git pre-commit memory check (`spine_validate.py staged`, `install --with-pre-commit`)
+- Self-install: the Spine repository dogfoods its own wiring without versioning it; Spine's memory bank in `docs/` is now public
 
 **v2.2.0** — Cross-platform installer and execution record.
 
