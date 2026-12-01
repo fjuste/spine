@@ -1,7 +1,11 @@
 ---
 description: "[SPINE-INTERNAL] Commit, push develop, and cascade merge to staging, production, and master"
-agent: build
+agent: spine-standard
+subagent: false
+model-tier: standard
 ---
+
+> Model tier: `standard` (Sonnet-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-promote [$ARGUMENTS]
 Act as a Spine Maintainer with full merge privileges.

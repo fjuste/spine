@@ -476,7 +476,7 @@ def test_default_install_wires_slash_commands_on_four_tools(tmp_path: Path) -> N
     project = tmp_path / "proj"
     _spine_fixture(source)
     (source / "commands" / "spine-plan.md").write_text(
-        "---\ndescription: Plan a task\nagent: build\n---\n# plan\n",
+        "---\ndescription: Plan a task\nagent: spine-deep\nmodel-tier: deep\n---\n# plan\n",
         encoding="utf-8",
     )
     project.mkdir()
@@ -487,6 +487,7 @@ def test_default_install_wires_slash_commands_on_four_tools(tmp_path: Path) -> N
     assert "name: spine-plan" in text
     assert 'description: "Plan a task"' in text
     assert "disable-model-invocation: true" in text
+    assert "\nmodel: opus\n" in text
     procedure = project / ".agents" / "skills" / "spine-plan" / "procedure.md"
     assert procedure.is_symlink()
     assert procedure.resolve() == (source / "commands" / "spine-plan.md").resolve()

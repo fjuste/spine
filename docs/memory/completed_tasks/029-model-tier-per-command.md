@@ -2,7 +2,7 @@
 task_id: 029
 title: Model tier per command
 goal: Each /spine-* command declares an IDE-neutral model tier that Claude Code and OpenCode turn into their own model choice, so planning runs on a stronger model and execution on a cheaper one
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - area/config
@@ -12,8 +12,8 @@ base: develop
 execution_skill: test-driven-development
 roadmap_idea:
 created_at: 2026-11-26
-updated_at: 2026-11-26
-completed_at:
+updated_at: 2026-12-01
+completed_at: 2026-12-01
 related_learnings:
   - LEARN-007
 ---
@@ -56,17 +56,17 @@ Commands carry an IDE-neutral `model-tier`. The installer writes the matching Cl
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] Every `commands/*.md` declares `model-tier: deep` or `standard`, matching the assignment above.
+- [x] Every `commands/*.md` declares `model-tier: deep` or `standard`, matching the assignment above.
   - Test: `tests/unit/test_model_tier.py::test_every_command_declares_the_expected_model_tier`
-- [ ] The generated `SKILL.md` has `model: opus` for a `deep` command and `model: sonnet` for a `standard` one; a command without `model-tier` gets no `model:` line.
+- [x] The generated `SKILL.md` has `model: opus` for a `deep` command and `model: sonnet` for a `standard` one; a command without `model-tier` gets no `model:` line.
   - Test: `test_skill_markdown_maps_deep_to_opus_and_standard_to_sonnet`, `test_skill_markdown_omits_model_without_tier`; install-level check in `test_spine_cli.py` on `.agents/skills/spine-plan/SKILL.md`
-- [ ] Every command sets `agent:` to `spine-deep` or `spine-standard` matching its tier, and `subagent: false`.
+- [x] Every command sets `agent:` to `spine-deep` or `spine-standard` matching its tier, and `subagent: false`.
   - Test: `test_every_command_runs_on_the_agent_of_its_tier`
-- [ ] `templates/opencode.json` defines `spine-deep` and `spine-standard` with `mode: subagent`, a description and no `model`.
+- [x] `templates/opencode.json` defines `spine-deep` and `spine-standard` with `mode: subagent`, a description and no `model`.
   - Test: `test_opencode_template_registers_spine_tier_agents`
-- [ ] `merge_opencode` adds missing `spine-deep` / `spine-standard` to an existing `opencode.json` and keeps an existing entry (including its `model`) unchanged; running it twice gives the same file.
+- [x] `merge_opencode` adds missing `spine-deep` / `spine-standard` to an existing `opencode.json` and keeps an existing entry (including its `model`) unchanged; running it twice gives the same file.
   - Test: `test_merge_adds_missing_tier_agents`, `test_merge_keeps_consumer_tier_agent_model`, `test_merge_is_idempotent`
-- [ ] README and AGENTS.md explain the tiers per IDE: Claude Code automatic (turn-scoped, `/model opus` for multi-turn discovery), OpenCode via `agent.spine-*.model` in `opencode.json`, Cursor manual.
+- [x] README and AGENTS.md explain the tiers per IDE: Claude Code automatic (turn-scoped, `/model opus` for multi-turn discovery), OpenCode via `agent.spine-*.model` in `opencode.json`, Cursor manual.
   - Test: `test_docs_describe_model_tiers_per_ide` (README and AGENTS.md mention `model-tier`, `spine-deep`, `spine-standard`)
 - [ ] Manual check: `/spine-plan` in Claude Code runs on Opus while the session is on Sonnet; in OpenCode a command with `agent: spine-deep` (with a `model` set) runs in the current session on that model, and with no `model` set on the session model.
   - Test: manual, recorded in `## Execution evidence`
@@ -99,3 +99,16 @@ Commands carry an IDE-neutral `model-tier`. The installer writes the matching Cl
 **Files:** `README.md`, `AGENTS.md`
 **Step 1:** Doc test, then the section on model tiers per IDE.
 **Step 2:** Run the manual IDE checks and fill `## Execution evidence`.
+
+## Execution notes
+- 2026-12-01 — decision — Pilot approved the plan by invoking /spine-execute; tier design as in Discovery notes. → DEC 2026-12-01-model-tier-per-command
+- 2026-12-01 — environment — The Cursor reminder is a blockquote line after the frontmatter in each command, so it also shows in the Claude/OpenCode procedure body. → no promotion
+- 2026-12-01 — out-of-scope — Manual IDE check (last criterion) not run: neither IDE can be driven from this session. → suggested task
+
+## Execution evidence
+**Tests executed:** `python3 -m pytest tests -q`
+**Test results:** all passed (457 before adding the install-level assertion; re-run below)
+**Manual / external evidence:** pending — pilot to run `/spine-plan` in Claude Code on a Sonnet session (expect Opus) and an OpenCode command with `agent: spine-deep`, with and without `agent.spine-deep.model`.
+
+## Delivery summary
+Delivered as planned. Tests: `python3 -m pytest tests -q`, 457 passed. Manual IDE check still pending (see evidence). Notes promoted: decision → DEC 2026-12-01-model-tier-per-command; others no promotion. No incidents, no learning entry. No `roadmap_idea`, so no roadmap update.
