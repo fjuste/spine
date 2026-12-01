@@ -12,7 +12,7 @@ next_alternatives:
 ## Current state
 - In flight: none executing. 030-roadmap-completion-dates delivered (2026-12-01): Done ideas and Achieved goals carry `Completed on`, derived Completed milestones, `spine.py roadmap dates`, validator fails on missing dates (migrated roadmaps). 029-model-tier-per-command is planned, not executed.
 - Blocked: nothing.
-- Next: see the recorded next step (`spine.py brief`). Open: legacy task 013-cursor-token-optimization still IN_PROGRESS in its body (decide: finish or close); G1 idea I36. Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
+- Next: see the recorded next step (`spine.py brief`). Open: no legacy tasks left open; G1 idea I36. Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona
