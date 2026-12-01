@@ -46,6 +46,7 @@ from spine_cli.memory import (
     read_frontmatter_list,
     render_index,
 )
+from spine_cli.roadmap_dates import check_roadmap
 
 VALIDATE_CMD = "python3 .spine/scripts/spine_validate.py"
 
@@ -591,8 +592,9 @@ def validate_memory(root: Path, report: Report | None = None) -> Report:
 
     Over-budget scopes, entries without a valid ``summary:``, stale
     ``INDEX.md`` files and open tasks that need a human to close them (no valid
-    status, stale REVIEW, DONE left in ``active_tasks/``) are warnings; only a
-    missing memory bank is an error.
+    status, stale REVIEW, DONE left in ``active_tasks/``) are warnings. Errors:
+    a missing memory bank, and a Done idea or Achieved goal without an ISO
+    ``Completed on`` date in a migrated roadmap (``roadmap dates``).
 
     Args:
         root: Consumer project root.
@@ -623,6 +625,12 @@ def validate_memory(root: Path, report: Report | None = None) -> Report:
             report.warn(f"{tasks.scope}: {problem}")
         if not tasks.problems:
             report.ok(tasks.scope, f"{tasks.tasks} open task(s), no stale tasks")
+    roadmap = check_roadmap(root)
+    if roadmap is not None:
+        for finding in roadmap:
+            (report.fail if finding.error else report.warn)(finding.message)
+        if not roadmap:
+            report.ok("roadmap.md", "completion dates valid")
     return report
 
 
