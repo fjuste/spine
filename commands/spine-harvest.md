@@ -97,7 +97,8 @@ Act as a Tech Lead and Knowledge Manager.
        - If no other open linked work: set Status to `Done`. Append Review Log: `YYYY-MM-DD | I<n> | Harvested task NNN-… → Done`.
        - Update roadmap frontmatter `last_updated` (today). Do **not** change `last_reviewed` (that stays for strategic review).
      - Still suggest `/spine-roadmap --review` so Confidence/Impact can be re-scored from delivery evidence.
-     - **Forbidden in harvest:** changing ICE product, Confidence, or Impact columns; editing Goals; inventing new ideas.
+     - Do **not** write `Completed on` here: the task is not in `completed_tasks/` until step 5. Step 5.1 fills it.
+     - **Forbidden in harvest:** changing ICE product, Confidence, or Impact columns; editing Goals (only the step 5.1 script may fill a missing `Completed on`); inventing new ideas.
 
      **4e. MkDocs documentation (when `docs/mkdocs/mkdocs.yml` exists):**
     - Load the `documentation-driven-development` skill for documentation update criteria.
@@ -118,6 +119,12 @@ Act as a Tech Lead and Knowledge Manager.
     - If MkDocs is active, record in delivery summary: files updated in `docs/mkdocs/`, mkdocs build status.
    - **`git mv`** `docs/memory/active_tasks/NNN-name.md` → `docs/memory/completed_tasks/NNN-name.md` (create dir if missing).
    - Include the move in the final commit before merge to `develop`.
+
+5.1. **Roadmap completion date (when `roadmap_idea` is set and `docs/memory/ledger/roadmap.md` exists):**
+   - Run `python3 .spine/scripts/spine.py roadmap dates` (dry run), then `python3 .spine/scripts/spine.py roadmap dates --apply` from the project root, after the `git mv` of step 5.
+   - When step 4d set the idea to `Done`, the script fills `Completed on` with the largest `completed_at` among the idea's tasks (the last task delivered) and adds the idea to `## Completed milestones`.
+   - When the idea is still `In Progress` (other linked tasks open) it gets no date and no milestone row.
+   - Never type the date or the milestones row by hand. Report each line the script prints under `Needs a human` in the step 7 summary.
 
 6. **Git Consolidation (GitFlow required):**
    - Make the final commit with a semantic message.

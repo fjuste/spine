@@ -72,10 +72,11 @@ For each active goal, brainstorm 1–5 ideas. For each idea:
    - **Update Confidence:** Did delivery confirm or contradict assumptions? Adjust score per ICE guide criteria.
    - **Update Impact:** Did the actual outcome match expected impact? Adjust if needed.
    - **Update Status:** Treat harvest’s `Done` (or plan’s `In Progress`) as already applied when present. Confirm Status; only change it if delivery evidence shows it is wrong. Do not rely on `--review` as the primary way to mark Done — Harvest owns that lifecycle update.
-3. Re-evaluate goal statuses: `Active` → `Achieved` if outcome metric threshold was met.
-4. Update frontmatter: `last_reviewed` (today), `ideas_total` (recount), `goals_active` (recount).
-5. Append to `## Review log`: review entry with date and changes made.
-6. **Do not add new goals or ideas** in review mode. Suggest `--add-ideas` for new ideas.
+3. Re-evaluate goal statuses: `Active` → `Achieved` if outcome metric threshold was met. When promoting a Goal to `Achieved`, add `- **Completed on:** YYYY-MM-DD` (today, the review date that records the transition) right below its `- **Status:**` line, and mention `Achieved` in that Review Log row.
+4. Run `python3 .spine/scripts/spine.py roadmap dates --apply`: it regenerates `## Completed milestones` and fills a `Done` idea's missing `Completed on` from `completed_tasks/`. Report every line it prints under `Needs a human` as a warning; do not guess those dates.
+5. Update frontmatter: `last_reviewed` (today), `ideas_total` (recount), `goals_active` (recount).
+6. Append to `## Review log`: review entry with date and changes made.
+7. **Do not add new goals or ideas** in review mode. Suggest `--add-ideas` for new ideas.
 
 ## Step 4 — Add-ideas mode (`--add-ideas`)
 

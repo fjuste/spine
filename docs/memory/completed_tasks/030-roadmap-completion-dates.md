@@ -2,7 +2,7 @@
 task_id: 030
 title: Roadmap completion dates
 goal: Every Done idea and Achieved goal in roadmap.md carries an ISO completion date, filled by Spine commands and listed in a derived Completed milestones table, with a validator rule and a backfill for existing roadmaps
-status: PLANNING
+status: DONE
 tags:
   - area/memory
   - area/workflow
@@ -13,7 +13,7 @@ execution_skill: test-driven-development
 roadmap_idea:
 created_at: 2026-12-01
 updated_at: 2026-12-01
-completed_at:
+completed_at: 2026-12-01
 related_learnings: []
 ---
 
@@ -112,3 +112,35 @@ Make completion visible in `roadmap.md` without cross-reading sections. Idea Ban
 ### Task 5: Dogfood and evidence
 **Step 1:** Run `spine.py roadmap dates` on Spine's own `roadmap.md`, resolve the ambiguous items with the pilot, apply, run `spine_validate.py memory`.
 **Step 2:** Fill `## Execution evidence` with the before/after excerpt and test results.
+
+## Execution notes
+
+- 2026-12-01 — deviation — The plan put the script call in harvest step 4d. At 4d the task is still in `active_tasks/` (`git mv` and `completed_at` happen at step 5), so the script cannot see the last task. Added harvest step 5.1, after the move; 4d only sets the Status. Does not contradict the acceptance criteria. → no promotion
+- 2026-12-01 — decision — `Completed on` for I1 (Done, no linked task; shipped inside task 018 per the Review Log) set by hand to 2026-11-12 after the pilot chose it from the script's ambiguous list. → no promotion
+- 2026-12-01 — decision — The prompt's `--backfill-dates` is the single subcommand `spine.py roadmap dates [--apply]`: it fills, rebuilds the milestones table and lists ambiguities in one deterministic pass, so harvest and review need no hand edits. → DEC 2026-12-01-roadmap-completion-dates
+- 2026-12-01 — rework — My first `_milestone_rows` test helper dropped a data row (the separator line starts with `|-`, not `| `); fixed the helper, the module was correct. → no promotion
+- 2026-12-01 — out-of-scope — `Completed milestones` Title repeats the full Idea text, so Spine's own long ideas make very wide rows. A short-title column or a cap would be a separate change. → Known Opportunities
+- 2026-12-01 — out-of-scope — Pre-existing validator warning: 7 legacy tasks (008–014) without `status:`; left as is. → no promotion
+
+## Execution evidence
+
+**Tests executed:** `python3 -m pytest -q tests/unit/test_roadmap_dates.py`; `python3 -m pytest -q tests`; `python3 scripts/spine_validate.py memory`; `python3 scripts/spine.py roadmap dates` then `--apply` on Spine's own `roadmap.md`.
+**Test results:** `test_roadmap_dates.py` 26 passed (written red first per task: import error, then 8 failures, then 7, then 4); full suite 447 passed. `spine_validate.py memory` on Spine: `roadmap.md: OK (completion dates valid)`, exit 0, one pre-existing warning (7 legacy tasks without `status:`).
+**Manual / external evidence:** dogfood backfill run 2026-12-01 on the `feature/roadmap-completion-dates` branch (uncommitted diff of `docs/memory/ledger/roadmap.md`). Before: 8 `Done` ideas without dates, validator warning "8 Done/Achieved item(s) have no valid Completed on date". Dry run filled 7 (I3, I4, I8, I15, I25, I34, I35) and listed I1 as ambiguous; I1 set to 2026-11-12 by the pilot's choice. After, Idea Bank rows end with the new column and the section is derived:
+
+```
+before: | I3  | Generated `docs/memory/digest.md` … | G1 | 432 (8×9×6) | 9 | Done |
+after:  | I3  | Generated `docs/memory/digest.md` … | G1 | 432 (8×9×6) | 9 | Done | 2026-11-12 |
+
+## Completed milestones
+| Completed on | Type | ID | Title | Tasks |
+| 2026-11-17 | Idea | I8  | git `pre-commit` memory validation (agent-neutral) | 026 |
+| 2026-11-16 | Idea | I15 | Pilot brief: … | … |
+| 2026-11-12 | Idea | I3  | Generated `docs/memory/digest.md` … | 018 |
+```
+
+Not run: the `Completed on` goal field has no `Achieved` goal in Spine's roadmap yet, so goal promotion was exercised only by tests.
+
+## Delivery summary
+
+Delivered 2026-12-01 on `feature/roadmap-completion-dates`. Tests: `tests/unit/test_roadmap_dates.py` 26 passed, full suite 447 passed; Spine's own roadmap migrated and `spine_validate.py memory` reports completion dates valid (see Execution evidence). Note routing: harvest-order deviation, I1 decision and the test-helper rework → no promotion; `roadmap dates` decision → DEC 2026-12-01-roadmap-completion-dates; wide milestone titles → Known Opportunities; legacy-status warning → no promotion. No learning entry: nothing recurred or was an incident. No UI/E2E; Graphify and MkDocs not in use. Roadmap idea: none linked (`roadmap_idea` empty), so step 4d and 5.1 did not run.

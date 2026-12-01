@@ -11,6 +11,7 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py memory stats
     python3 .spine/scripts/spine.py memory index
     python3 .spine/scripts/spine.py memory migrate [--apply]
+    python3 .spine/scripts/spine.py roadmap dates [--apply]
     python3 .spine/scripts/spine.py brief
 
 ``update`` pulls the Spine clone and then reconciles wiring.
@@ -34,6 +35,7 @@ from spine_cli.brief import run_brief
 from spine_cli.constants import DEFAULT_TARGETS
 from spine_cli.install import run_install, run_vendor
 from spine_cli.memory import DEFAULT_SETUP_BUDGET_CHARS, run_memory
+from spine_cli.roadmap_dates import run_roadmap
 from spine_cli.migrate import run_migrate
 from spine_cli.options import Options
 from spine_cli.uninstall import run_uninstall
@@ -125,6 +127,10 @@ def _cmd_brief(args: argparse.Namespace) -> int:
     return run_brief(args.project_root)
 
 
+def _cmd_roadmap(args: argparse.Namespace) -> int:
+    return run_roadmap(args.project_root, args.apply)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the spine.py argument parser.
 
@@ -209,6 +215,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="With migrate: write entries and remove legacy files; default is a dry run",
     )
     memory.set_defaults(handler=_cmd_memory)
+
+    roadmap = sub.add_parser("roadmap", help="Roadmap completion dates and Completed milestones")
+    roadmap.add_argument("action", choices=["dates"], help="dates: fill missing Completed on dates, rebuild milestones")
+    roadmap.add_argument("--project-root", default=None, help="Consumer project root")
+    roadmap.add_argument("--apply", action="store_true", help="Write roadmap.md; default is a dry run")
+    roadmap.set_defaults(handler=_cmd_roadmap)
 
     brief = sub.add_parser("brief", help="Pilot brief: where the project is and what to do next")
     brief.add_argument("--project-root", default=None, help="Consumer project root")

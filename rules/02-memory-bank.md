@@ -44,7 +44,7 @@ Projects created before the per-entry ledger may still hold the legacy single fi
 | `domain-glossary.md` | Yes | Terms + code location hints |
 | `system-patterns.md` | Yes | Architecture; § **Project-Specific Alterations** (custom payment, auth, etc.) — agents must not revert |
 | `tech-context.md` | Yes | Dev commands, env; § **Known Risks** |
-| `roadmap.md` | **No** | Seeded with GIST-informed template; filled by `/spine-roadmap`; `/spine-plan` sets Idea Bank `In Progress` + `roadmap_idea`; `/spine-harvest` marks `Done`; optional split-plan notes from `/spine-plan` |
+| `roadmap.md` | **No** | Seeded with GIST-informed template; filled by `/spine-roadmap`; `/spine-plan` sets Idea Bank `In Progress` + `roadmap_idea`; `/spine-harvest` marks `Done`; optional split-plan notes from `/spine-plan`. Every `Done` idea and `Achieved` goal carries an ISO `Completed on` date (idea: the largest `completed_at` among its linked tasks; goal: the review date), and `## Completed milestones` lists them newest first. Both are written by `spine.py roadmap dates --apply`, never by hand |
 | `ledger/decisions/` | Yes (baseline entry) | WHY for major alterations; one entry per decision |
 | `ledger/learnings/` | Rarely at bootstrap | Incidents at `/spine-harvest` only |
 | `ledger/deliveries/` | No | One entry per `/spine-harvest` |
@@ -198,7 +198,7 @@ superseded_by:
 
 ## Memory budgets
 
-`python3 .spine/scripts/spine_validate.py memory` measures the memory bank against fixed char budgets. Over-budget scopes print `WARNING:` lines (exit 0); only a missing `docs/memory/` is an error (exit 1).
+`python3 .spine/scripts/spine_validate.py memory` measures the memory bank against fixed char budgets. Over-budget scopes print `WARNING:` lines (exit 0). Errors (exit 1): a missing `docs/memory/`, and, in a roadmap that has the `## Completed milestones` section, a `Done` idea or `Achieved` goal without an ISO `Completed on` date. A legacy roadmap without that section only warns until `python3 .spine/scripts/spine.py roadmap dates --apply` migrates it; the same command lists the cases it cannot date unambiguously.
 
 | Scope | Budget (chars) | Remedy |
 |---|---|---|
