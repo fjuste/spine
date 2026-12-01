@@ -10,6 +10,11 @@ model-tier: standard
 # Slash Command: /spine-execute <plan_file_path>
 Act as a Software Engineer focused on rigorous implementation.
 
+0. **Preflight (mandatory):** From the project root run `python3 .spine/scripts/spine.py preflight --task <plan_file_path>` and obey its exit code before anything else.
+   - `0`: continue.
+   - `1` (blocked: the branch is behind its upstream or `origin/<base>`): **STOP**, show the printed instruction (`git pull --ff-only` or `git merge origin/<base>`), run it only with the user's go-ahead, then run preflight again.
+   - `2` (warn: offline, no `origin`, or the current branch is not the task branch): show the `WARN:` lines and ask the user whether to continue; do not continue without an answer.
+   - If the command is missing (older `.spine`), suggest `python3 .spine/scripts/spine.py update` and continue after the user confirms.
 1. **Active Task Selection:** Use the provided `<plan_file_path>` argument.
    - Validate if the file exists and has a `.md` extension.
    - File must be under `docs/memory/active_tasks/` (open tasks only; completed tasks live in `completed_tasks/`).
@@ -18,10 +23,9 @@ Act as a Software Engineer focused on rigorous implementation.
    - `base` must be `develop` and `branch` must follow `feature/<descriptive-name>`.
    - If `branch` or `base` are missing, stop and request a plan correction before implementation.
    - If `base` is not `develop` or `branch` does not match `feature/<descriptive-name>`, stop and request correction to comply with GitFlow.
-   - **Sync base before any feature work (multi-dev / shared repo):**
-     1. `git fetch origin`
-     2. `git checkout develop`
-     3. `git pull --ff-only origin develop`
+   - **Sync base before any feature work (multi-dev / shared repo)** — step 0 already ran `git fetch origin` and checked ahead/behind; here only change the tree:
+     1. `git checkout develop`
+     2. `git pull --ff-only origin develop`
         - If `--ff-only` fails (local `develop` diverged), **STOP** and ask the user to reconcile before continuing.
         - If checkout/pull is blocked by a dirty working tree, **STOP** and ask to commit or stash first.
    - If the specified `branch` does not exist yet: `git checkout -b <branch>` (from the updated `develop`).

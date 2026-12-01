@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 last_reviewed: 2026-11-17
 review_cadence: monthly
 goals_active: 6
@@ -25,6 +25,7 @@ sources:
 
 | Completed on | Type | ID | Title | Tasks |
 |---|---|---|---|---|
+| 2026-12-01 | Idea | I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | 031 |
 | 2026-11-17 | Idea | I8 | git `pre-commit` memory validation (agent-neutral) | 026 |
 | 2026-11-16 | Idea | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | 025 |
 | 2026-11-16 | Idea | I34 | Digest open-task list: full `NNN \| STATUS \| title — goal` lines for IN_PROGRESS/REVIEW only; PLANNING tasks as `NNN title` (no goal) | 023 |
@@ -107,7 +108,7 @@ sources:
 | I7  | Generated short `AGENTS.md` entry file (summary + pointers, ≤ 4k chars, never rule copies) + `CLAUDE.md` `@AGENTS.md`; optional per-directory | G1 | 210 (6×5×7) | 5 | Candidate |  |
 | I8  | git `pre-commit` memory validation (agent-neutral) | G2 | 320 (5×8×8) | 8 | Done | 2026-11-17 |
 | I9  | Hook: validate-on-edit for `docs/memory/**` (H2) | G2 | 294 (6×7×7) | 7 | Candidate |  |
-| I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | G2 | 294 (6×7×7) | 7 | Candidate |  |
+| I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | G2 | 294 (6×7×7) | 7 | Done | 2026-12-01 |
 | I11 | Hook: inject digest at session start and before compaction (H1) — needs I3, I12 | G2 | 252 (7×6×6) | 6 | Candidate |  |
 | I12 | Hook runtime `spine.py hook <event>` with per-agent adapters + `install --with-hooks` + `spine_validate.py hooks` | G2 | 210 (7×6×5) | 6 | Candidate |  |
 | I13 | Hook guard rails: protected branches, `completed_tasks/`, `.env` (H4) | G2 | 180 (5×6×6) | 6 | Candidate |  |
@@ -188,3 +189,5 @@ sources:
 | 2026-11-17 | I8 | Planned as task 026-pre-commit-memory-validation (In Progress); opt-in hook, staged snapshot, blocks format errors only (task contract, changed entry summaries, stale INDEX.md in touched folders) |
 | 2026-11-17 | I8 | Harvested task 026-pre-commit-memory-validation → Done |
 | 2026-11-30 | I37 | Added from a pilot discussion on just-in-time classification: keep tags written at harvest; a structured-decision model could suggest tags and triage the inbox. Parked until a grill-me session on scripts; first step is a small evaluation on public data. |
+| 2026-12-01 | I10 | Planned as task 031-preflight-sync-check (In Progress); script and command steps now, prompt hook deferred to I12 |
+| 2026-12-01 | I10 | Harvested task 031-preflight-sync-check → Done (script and command steps; the prompt hook part is left to I12) |

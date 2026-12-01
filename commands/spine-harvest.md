@@ -11,6 +11,11 @@ variant: high
 # Slash Command: /spine-harvest <plan_file_path>
 Act as a Tech Lead and Knowledge Manager.
 
+0. **Preflight (mandatory):** From the project root run `python3 .spine/scripts/spine.py preflight --task <plan_file_path>` and obey its exit code before anything else.
+   - `0`: continue.
+   - `1` (blocked: the branch is behind its upstream or `origin/<base>`): **STOP**, show the printed instruction (`git pull --ff-only` or `git merge origin/<base>`), run it only with the user's go-ahead, then run preflight again.
+   - `2` (warn: offline, no `origin`, or the current branch is not the task branch): show the `WARN:` lines and ask the user whether to continue; do not continue without an answer.
+   - If the command is missing (older `.spine`), suggest `python3 .spine/scripts/spine.py update` and continue after the user confirms.
 1. **Plan File Selection:** Use the provided `<plan_file_path>` argument.
    - Validate if the file exists and has a `.md` extension.
    - File must be under `docs/memory/active_tasks/` (open tasks only).
