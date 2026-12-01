@@ -8,6 +8,18 @@ import sys
 from pathlib import Path
 
 
+def _add_missing_tier_agents(template: dict, project: dict) -> None:
+    """Add template ``spine-*`` agents the project lacks; never overwrite."""
+    agents = project.get("agent")
+    if not isinstance(agents, dict):
+        agents = {}
+    for name, config in template.get("agent", {}).items():
+        if name.startswith("spine-") and name not in agents:
+            agents[name] = config
+    if agents:
+        project["agent"] = agents
+
+
 def merge_opencode(template_path: Path, project_path: Path) -> str:
     """Merge template instructions into project opencode.json.
 
@@ -41,6 +53,7 @@ def merge_opencode(template_path: Path, project_path: Path) -> str:
                 seen.add(item)
 
         project["instructions"] = merged
+        _add_missing_tier_agents(template, project)
         if "$schema" not in project and "$schema" in template:
             project["$schema"] = template["$schema"]
 

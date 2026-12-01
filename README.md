@@ -596,6 +596,14 @@ Available command templates in `commands/`:
 
 `/spine-update` wraps `python3 .spine/scripts/spine.py update` and is the recommended maintenance path for existing consumer projects.
 
+## Model Tiers per Command
+
+Each `/spine-*` command declares an IDE-neutral `model-tier`: `deep` for `/spine-plan`, `/spine-roadmap` and `/spine-bootstrap`; `standard` for the rest. Each IDE turns the tier into its own model choice:
+
+- **Claude Code:** automatic. The installer writes `model: opus` (`deep`) or `model: sonnet` (`standard`) into each generated `SKILL.md`. The model applies only to the turn where you type the command; follow-up turns (for example `@grill-me` questions) run on the session model, so start a discovery-heavy planning session with `/model opus`.
+- **OpenCode:** each command runs in the current session through the `spine-deep` or `spine-standard` agent from `opencode.json`. Both ship without a `model` and inherit the session model; set `agent.spine-deep.model` and `agent.spine-standard.model` to your provider's IDs. `install` and `update` add missing `spine-*` agents and never change entries you already defined.
+- **Cursor:** commands cannot choose a model. Each procedure carries a one-line reminder; pick the model by hand.
+
 ## OpenCode Agents
 
 Spine ships agent definitions in `agents/`. `spine.py install` deploys them **per project only** to `.opencode/agents/` (per-file symlinks in symlink mode, real files in vendor mode). Do not symlink Spine agents into global `~/.config/opencode/agents/` — OpenCode loads project agents from `.opencode/agents/` when working in that repository.

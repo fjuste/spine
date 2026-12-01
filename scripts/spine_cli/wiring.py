@@ -12,6 +12,7 @@ from spine_cli.skills import available_skills, installed_skills, markdown_names
 from spine_cli.workflow_skills import (
     WORKFLOW_TARGETS,
     command_description,
+    command_model_tier,
     render_skill_markdown,
     workflow_names,
 )
@@ -520,6 +521,7 @@ def publish_workflow_skills(
             name,
             command_description(source),
             log,
+            command_model_tier(source),
         )
         procedure = dest_dir / "procedure.md"
         if copy_mode:
@@ -542,8 +544,10 @@ def publish_workflow_skills(
     remove_legacy_workflows(project, set(names), log)
 
 
-def _write_workflow_skill(path: Path, name: str, description: str, log: Log) -> None:
-    body = render_skill_markdown(name, description)
+def _write_workflow_skill(
+    path: Path, name: str, description: str, log: Log, model_tier: str = ""
+) -> None:
+    body = render_skill_markdown(name, description, model_tier)
     if path.is_file() and path.read_text(encoding="utf-8") == body:
         log.skip(f"workflow skill: {name} (already current)")
         return

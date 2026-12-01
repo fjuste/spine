@@ -1,8 +1,12 @@
 ---
 description: Fill or update roadmap.md with GIST-informed structure (Goals + Idea Bank + ICE scoring)
-agent: build
+agent: spine-deep
+subagent: false
+model-tier: deep
 variant: high
 ---
+
+> Model tier: `deep` (Opus-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-roadmap [--review | --add-ideas]
 

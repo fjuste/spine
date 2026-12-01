@@ -1,7 +1,11 @@
 ---
 description: Execute the active task with implementation, validation, and status updates in the memory-bank
-agent: build
+agent: spine-standard
+subagent: false
+model-tier: standard
 ---
+
+> Model tier: `standard` (Sonnet-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-execute <plan_file_path>
 Act as a Software Engineer focused on rigorous implementation.

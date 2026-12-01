@@ -1,7 +1,11 @@
 ---
 description: Update an already-installed Spine consumer project while preserving memory docs
-agent: build
+agent: spine-standard
+subagent: false
+model-tier: standard
 ---
+
+> Model tier: `standard` (Sonnet-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-update
 Act as the project's Update Operator.

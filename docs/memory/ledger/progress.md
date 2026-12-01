@@ -1,17 +1,16 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute task 029 — Model tier per command (plan waits for approval)
-next_command: /spine-execute @docs/memory/active_tasks/029-model-tier-per-command.md
+next_step: Run the manual IDE check for model tiers, then plan the next task
+next_command: /spine-plan I10
 next_alternatives:
-  - /spine-plan I10
   - /spine-roadmap --review
   - Fix opencode.json merge escaping non-ASCII characters (\u2014) on every vendor update
 ---
 # Progress
 
 ## Current state
-- In flight: none executing. 030-roadmap-completion-dates delivered (2026-12-01): Done ideas and Achieved goals carry `Completed on`, derived Completed milestones, `spine.py roadmap dates`, validator fails on missing dates (migrated roadmaps). 029-model-tier-per-command is planned, not executed.
-- Blocked: nothing.
+- In flight: none. 029-model-tier-per-command delivered (2026-12-01): `model-tier` per command, Claude Code `model:` mapping, OpenCode `spine-deep`/`spine-standard` agents. 030 delivered earlier the same day.
+- Blocked: nothing. Pending: manual IDE check of model tiers (task 029 evidence).
 - Next: see the recorded next step (`spine.py brief`). Open: no legacy tasks left open; G1 idea I36. Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 

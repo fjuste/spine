@@ -1,7 +1,11 @@
 ---
 description: Deep project assessment and agent-optimized memory bank fill after spine.py install; optional $ARGUMENTS for briefing
-agent: build
+agent: spine-deep
+subagent: false
+model-tier: deep
 ---
+
+> Model tier: `deep` (Opus-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-bootstrap
 

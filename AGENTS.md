@@ -332,6 +332,8 @@ Canonical template: `templates/opencode.json`
 - Pin to `refs/heads/master` for latest, or `refs/tags/vX.Y.Z` for stability
 - Set `model` / `variant` per project if needed, per [OpenCode models](https://opencode.ai/docs/models/) (`opencode models` CLI)
 
+**Model tiers:** every command in `commands/` sets `model-tier: deep|standard`, `agent: spine-deep|spine-standard` and `subagent: false`. `scripts/spine_cli/workflow_skills.py` maps the tier to the Claude Code `model:` alias (`deep` → `opus`, `standard` → `sonnet`) in the generated `SKILL.md`. `templates/opencode.json` defines `spine-deep` and `spine-standard` without a `model`; `scripts/merge-opencode.py` adds missing ones to existing configs without overwriting consumer entries. Cursor cannot switch models: procedures carry a manual reminder. Details: README § **Model Tiers per Command**.
+
 ### Optional tooling
 
 **Graphify** (code-structure layer — optional; tri-platform: Cursor, OpenCode, Claude Code):

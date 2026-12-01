@@ -1,8 +1,12 @@
 ---
 description: Plan a task, create memory-bank artifact, and prepare test strategy
-agent: build
+agent: spine-deep
+subagent: false
+model-tier: deep
 variant: high
 ---
+
+> Model tier: `deep` (Opus-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-plan
 

@@ -1,8 +1,12 @@
 ---
 description: Consolidate final delivery, update memory-bank, and close the active task with learnings
-agent: build
+agent: spine-standard
+subagent: false
+model-tier: standard
 variant: high
 ---
+
+> Model tier: `standard` (Sonnet-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-harvest <plan_file_path>
 Act as a Tech Lead and Knowledge Manager.
