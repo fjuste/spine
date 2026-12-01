@@ -1,8 +1,9 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Plan the next G2 candidate, I10 (preflight script + prompt hook, 294)
-next_command: /spine-plan I10
+next_step: Execute task 030 — Roadmap completion dates
+next_command: /spine-execute @docs/memory/active_tasks/030-roadmap-completion-dates.md
 next_alternatives:
+  - /spine-plan I10
   - Fix opencode.json merge escaping non-ASCII characters (\u2014) on every vendor update
   - Close legacy tasks 008–014 with a pure git mv to completed_tasks/
 ---
