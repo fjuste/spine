@@ -16,6 +16,11 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
 
 **Precondition:** `.spine` symlink present and `python3 .spine/scripts/spine.py install` completed (same as `/spine-bootstrap`). The contract validator lives at `.spine/scripts/spine_validate.py` — **not** at `scripts/` in the consumer tree. It is cross-platform Python 3.9+ (on Windows, if `python3` is unavailable, use `py -3` or `python`); `python3 .spine/scripts/spine_validate.py task` remains a thin wrapper.
 
+0. **Preflight (mandatory):** From the project root run `python3 .spine/scripts/spine.py preflight` and obey its exit code before anything else.
+   - `0`: continue.
+   - `1` (blocked: the branch is behind its upstream or `origin/<base>`): **STOP**, show the printed instruction (`git pull --ff-only` or `git merge origin/<base>`), run it only with the user's go-ahead, then run preflight again.
+   - `2` (warn: offline, no `origin`, or the current branch is not the task branch): show the `WARN:` lines and ask the user whether to continue; do not continue without an answer.
+   - If the command is missing (older `.spine`), suggest `python3 .spine/scripts/spine.py update` and continue after the user confirms.
 1. **Discovery (conditional — `@grill-me`):**
    Run `@grill-me` **before** `@writing-plans` when **any** of the following applies. Otherwise skip discovery and proceed to step 2.
 

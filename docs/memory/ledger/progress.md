@@ -1,17 +1,18 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Run the manual IDE check for model tiers, then plan the next task
-next_command: /spine-plan I10
+next_step: Plan the hook runtime (I12) so preflight, validation and the digest can run as hooks
+next_command: /spine-plan I12
 next_alternatives:
+  - /spine-plan I9
   - /spine-roadmap --review
-  - Fix opencode.json merge escaping non-ASCII characters (\u2014) on every vendor update
+  - Run the manual IDE check for model tiers (task 029 evidence)
 ---
 # Progress
 
 ## Current state
-- In flight: none. 029-model-tier-per-command delivered (2026-12-01): `model-tier` per command, Claude Code `model:` mapping, OpenCode `spine-deep`/`spine-standard` agents. 030 delivered earlier the same day.
-- Blocked: nothing. Pending: manual IDE check of model tiers (task 029 evidence).
-- Next: see the recorded next step (`spine.py brief`). Open: no legacy tasks left open; G1 idea I36. Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
+- In flight: none. 031-preflight-sync-check delivered (2026-12-01): `spine.py preflight` and step 0 in plan, execute and harvest. 029 and 030 delivered the same day.
+- Blocked: nothing. Pending: manual IDE check of model tiers (task 029 evidence); the I10 prompt hook waits for I12.
+- Next: see the recorded next step (`spine.py brief`). Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

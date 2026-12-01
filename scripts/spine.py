@@ -38,6 +38,7 @@ from spine_cli.memory import DEFAULT_SETUP_BUDGET_CHARS, run_memory
 from spine_cli.roadmap_dates import run_roadmap
 from spine_cli.migrate import run_migrate
 from spine_cli.options import Options
+from spine_cli.preflight import run_preflight
 from spine_cli.uninstall import run_uninstall
 from spine_cli.update import run_update
 
@@ -125,6 +126,10 @@ def _cmd_memory(args: argparse.Namespace) -> int:
 
 def _cmd_brief(args: argparse.Namespace) -> int:
     return run_brief(args.project_root)
+
+
+def _cmd_preflight(args: argparse.Namespace) -> int:
+    return run_preflight(args.project_root, args.task, not args.no_fetch)
 
 
 def _cmd_roadmap(args: argparse.Namespace) -> int:
@@ -225,6 +230,12 @@ def build_parser() -> argparse.ArgumentParser:
     brief = sub.add_parser("brief", help="Pilot brief: where the project is and what to do next")
     brief.add_argument("--project-root", default=None, help="Consumer project root")
     brief.set_defaults(handler=_cmd_brief)
+
+    preflight = sub.add_parser("preflight", help="Fetch origin and check the branch against its upstream and the task base")
+    preflight.add_argument("--project-root", default=None, help="Consumer project root")
+    preflight.add_argument("--task", default=None, help="Task file whose branch and base are checked")
+    preflight.add_argument("--no-fetch", action="store_true", help="Skip git fetch (offline)")
+    preflight.set_defaults(handler=_cmd_preflight)
     return parser
 
 
