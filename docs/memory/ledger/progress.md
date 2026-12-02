@@ -1,9 +1,8 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Plan the hook runtime (I12) so preflight, validation and the digest can run as hooks
-next_command: /spine-plan I12
+next_step: Execute task 032 - Harvest docs closure and git closure
+next_command: /spine-execute @docs/memory/active_tasks/032-harvest-docs-git-split.md
 next_alternatives:
-  - /spine-plan I9
   - /spine-roadmap --review
   - Run the manual IDE check for model tiers (task 029 evidence)
 ---

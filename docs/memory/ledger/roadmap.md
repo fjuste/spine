@@ -3,7 +3,7 @@ last_updated: 2026-12-01
 last_reviewed: 2026-11-17
 review_cadence: monthly
 goals_active: 6
-ideas_total: 37
+ideas_total: 38
 ice_method: "Impact × Confidence × Ease (1–10 each). See templates/docs/governance/ice-scoring-guide.md."
 sources:
   - docs/documentation/evolucao/feedback-261111.txt
@@ -114,7 +114,7 @@ sources:
 | I13 | Hook guard rails: protected branches, `completed_tasks/`, `.env` (H4) | G2 | 180 (5×6×6) | 6 | Candidate |  |
 | I14 | Command/prompt lint: repeated instructions, contradictions, actions without precondition | G2 | 144 (4×6×6) | 6 | Candidate |  |
 | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | G5 | 216 (6×6×6) | 6 | Done | 2026-11-16 |
-| I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | G3 | 252 (6×7×6) | 7 | Candidate |  |
+| I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | G3 | 252 (6×7×6) | 7 | In Progress |  |
 | I17 | Formal quality gates in harvest → "partial harvest" with listed blockers (AgentHub A.2) | G3 | 252 (6×6×7) | 6 | Candidate |  |
 | I18 | Operational follow-ups with owner/ETA/closing criterion in execution evidence (AgentHub B.1/B.3 delta over v2.2.0) | G3 | 210 (5×6×7) | 6 | Candidate |  |
 | I19 | PR template mirrors execution evidence (AgentHub F) | G3 | 192 (4×6×8) | 6 | Candidate |  |
@@ -136,6 +136,7 @@ sources:
 | I35 | `spine_validate.py memory` warns on stale open tasks: no frontmatter status (pre-v2.1 files) and REVIEW tasks whose `updated_at` is older than N days; names files + fix (harvest or move); human closes | G1 | 196 (4×7×7) | 7 | Done | 2026-11-16 |
 | I36 | Narrative body budget 3,000 → 12,000 chars so the warning flags only outlier files worth splitting (`NARRATIVE_BODY_BUDGET_CHARS`, rule 02 table, README) | G1 | 168 (3×7×8) | 7 | Candidate |  |
 | I37 | Experiment: use a structured-decision model (e.g. TypeSafe Jev, early-access API, vendor claims only) behind an optional flag to triage the idea inbox into goals, suggest tags and detect learning recurrence with calibrated confidence; evaluate on public Spine data (ideas, deliveries) against current goals and tags before any decision. Concerns: external API vs stdlib/offline Spine, privacy of consumer memory, no independent benchmark | G2 | 48 (4×3×4) | 3 | Candidate — parked |  |
+| I38 | Consumer `AGENTS.md` template: `templates/AGENTS.md` (≤ 25 lines: what the project is, test/run commands, pointer to `docs/memory/` and `.spine/rules/01-03`, `spine.py install` fallback) seeded at root by `spine.py install` (never overwrite) and filled by `/spine-bootstrap`; `CLAUDE.md` with `@AGENTS.md`. Static template, not the generated file of I7. Covers clean clones where `.spine` symlinks dangle and tools that read `AGENTS.md` but not Spine rules | G4 | 72 (3×4×6) | 4 | Candidate |  |
 
 ## Release sequence (proposed)
 
@@ -191,3 +192,5 @@ sources:
 | 2026-11-30 | I37 | Added from a pilot discussion on just-in-time classification: keep tags written at harvest; a structured-decision model could suggest tags and triage the inbox. Parked until a grill-me session on scripts; first step is a small evaluation on public data. |
 | 2026-12-01 | I10 | Planned as task 031-preflight-sync-check (In Progress); script and command steps now, prompt hook deferred to I12 |
 | 2026-12-01 | I10 | Harvested task 031-preflight-sync-check → Done (script and command steps; the prompt hook part is left to I12) |
+| 2026-12-01 | I16 | Planned as task 032-harvest-docs-git-split (In Progress); one command in two parts; git closure stays in harvest, made explicit (ends on a clean develop) |
+| 2026-12-01 | I38 | Added via --add-ideas (G4). A consumer team recommended `AGENTS.md`/`CLAUDE.md` as the standard entry file. Scoped as a static seeded template, distinct from I7 (generated entry file, G1); decide at planning whether to merge the two. Impact 3: does not move G4's conflict metric, it helps teammates on a clean clone (`.spine` is gitignored, so `.claude/rules` and `.cursor/rules` symlinks dangle) and other agent tools. Confidence 4: one team recommendation plus the dangling-symlink analysis, no usage data. Ease 6: one template, an installer seed step, one bootstrap fill step. |
