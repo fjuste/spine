@@ -230,3 +230,73 @@ def test_skill_output_list_and_prohibitions() -> None:
 def test_product_context_template_has_reference_products_section() -> None:
     text = (REPO_ROOT / "templates/docs/memory/global/product-context.md").read_text(encoding="utf-8")
     assert "## Reference products" in text
+
+
+# =============================================================================
+# /spine-bootstrap greenfield branch
+# =============================================================================
+
+KICKOFF_SKILL_PATH = ".spine/skills/project-kickoff/SKILL.md"
+
+
+def _bootstrap_text() -> str:
+    return BOOTSTRAP.read_text(encoding="utf-8")
+
+
+def test_bootstrap_branches_on_greenfield_to_the_kickoff_skill() -> None:
+    text = _bootstrap_text()
+    assert "greenfield: yes" in text
+    assert "greenfield: no" in text
+    assert KICKOFF_SKILL_PATH in text
+    assert "in place of" in text and "Step 1" in text
+
+
+def test_bootstrap_keeps_the_code_assessment_path() -> None:
+    text = _bootstrap_text()
+    assert "## Step 1 — Deep assessment" in text
+    assert "Graphify Discovery Protocol" in text
+    assert "**No `@grill-me`:**" in text
+
+
+def test_bootstrap_greenfield_arguments_pre_answer_topics() -> None:
+    text = _bootstrap_text()
+    branch = text.split("## Step 0", 1)[1].split("## Step 1", 1)[0]
+    assert "$ARGUMENTS" in branch
+    assert "pre-answer" in branch.lower()
+
+
+def test_bootstrap_greenfield_outputs_and_prohibitions() -> None:
+    text = _bootstrap_text()
+    branch = text.split("## Step 0", 1)[1].split("## Step 1", 1)[0]
+    assert "/spine-roadmap" in branch
+    for forbidden in ("roadmap.md", "active_tasks", "source"):
+        assert forbidden in branch, forbidden
+
+
+# =============================================================================
+# catalog and docs
+# =============================================================================
+
+
+def test_list_skills_lists_project_kickoff(tmp_path: Path) -> None:
+    result = subprocess.run(
+        ["python3", str(REPO_ROOT / "scripts" / "spine.py"), "install", "--list-skills", "--project-root", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "project-kickoff" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "skills/README.md",
+        "templates/docs/governance/skills-policy.md",
+        "README.md",
+        "AGENTS.md",
+    ],
+)
+def test_docs_mention_project_kickoff(relative: str) -> None:
+    text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+    assert "project-kickoff" in text or "kickoff" in text.lower(), relative

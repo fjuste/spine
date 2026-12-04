@@ -87,6 +87,7 @@ Skills for working with documents and office files:
 Skills for task planning and workflow optimization:
 - `@brainstorming` - Brainstorm and design before coding
 - `@grill-me` - Iterative discovery before planning; sharpens domain language and promotes terms to `domain-glossary.md`
+- `@project-kickoff` - Kickoff interview for a project started from zero (product, reference products, stack, hosting, security); `/spine-bootstrap` runs it on an empty repo
 - `@writing-plans` - Write detailed implementation plans
 - `@planning-with-files` - File-based planning system (Manus-style)
 - `@executing-plans` - Execute plans with checkpoints and reviews

@@ -45,6 +45,7 @@ Reduzir complexidade operacional e manter somente skills com valor recorrente no
 
 ### Trial (Workflow — planejamento)
 - `grill-me` — descoberta iterativa antes de `@writing-plans` em `/spine-plan` (escopo ambíguo, multi-domínio ou opt-in explícito). Inclui domain awareness: desafia termos contra `docs/memory/global/domain-glossary.md`, afia linguagem vaga, stress-testa cenários, cruza código com afirmações do usuário, e promove termos/decisões para o memory bank. Instalar com `python3 .spine/scripts/spine.py install --add-skill=grill-me`.
+- `project-kickoff` — kickoff interview for a greenfield repo (product, reference products, scope, stack, hosting, security), written into `docs/memory/global/`. `/spine-bootstrap` loads it from `.spine/skills/project-kickoff/` when `spine_validate.py bootstrap` prints `greenfield: yes`, so it needs no install and is not part of the core profile; the default `all` profile installs it for manual use. Reuses the `grill-me` protocol from `.spine/skills/grill-me/`.
 - **Promoção prevista:** após 2 ciclos de Trial com critérios atendidos, mover para **Workflow e Qualidade** (permanece opt-in por projeto; não entra no core).
 - **Não substitui** `writing-plans` nem `handoff-protocol`: `grill-me` resolve decisões antes do plano; `writing-plans` estrutura tarefas; `handoff-protocol` governa repasse entre agentes na execução.
 

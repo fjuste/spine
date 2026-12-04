@@ -275,6 +275,8 @@ python3 .spine/scripts/spine.py install --pre-commit-uninstall
 
 **Trial skill (opt-in):** `grill-me` — conditional discovery before `/spine-plan`; sharpens domain language and promotes terms to `domain-glossary.md`. Install with `--add-skill=grill-me`.
 
+**Greenfield kickoff:** `spine_validate.py bootstrap` prints `greenfield: yes|no` (no code outside Spine wiring, `docs/`, README/LICENSE; logic `is_greenfield` in `scripts/spine_validate.py`). On `yes`, `/spine-bootstrap` reads `.spine/skills/project-kickoff/SKILL.md` and interviews the pilot (grill-me protocol, reference products with URLs, stack, hosting, security) in place of the code assessment, filling `global/*` and decision entries. It reads the skill from `.spine`, so it works without installing it or grill-me; it never writes `roadmap.md`, tasks or code.
+
 ### Memory Bank v2.1 (consumer)
 
 Operational source of truth: `docs/memory/`. Canonical spec: `rules/02-memory-bank.md`. Tags: `docs/governance/memory-tags-policy.md`.

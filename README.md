@@ -122,6 +122,8 @@ Open (or reload) the project in your agent IDE, then run:
 
 `/spine-bootstrap` performs a **deep assessment** of the codebase (and Graphify when present), then fills memory bank templates with **agent-optimized** detail: `global/*` (including project-specific alterations, known risks, and unplanned opportunities), and `progress.md` Current state. It does **not** fill `roadmap.md`, create active tasks, or produce delivery plans — use `/spine-plan` next.
 
+**Starting from an empty repo (kickoff):** when the readiness check prints `greenfield: yes` (only Spine wiring, `docs/`, README or LICENSE exist), there is no code to assess. `/spine-bootstrap` then runs the `project-kickoff` interview in place of the assessment: one question at a time with a recommended answer (the `@grill-me` protocol), covering product and users, problem and success, **reference products** (similar products, competitors and URLs of sites you like, and what to copy or avoid in each), MVP scope, domain terms, stack, hosting, security (auth, data, LGPD), testing, observability and team workflow. Any topic can be answered "decide later" and lands in Known Risks. A briefing passed after `/spine-bootstrap` pre-answers topics. The answers fill `global/*` and decision entries for hard-to-reverse choices; it still never writes `roadmap.md`, tasks or code. Next: `/spine-roadmap`, then `/spine-plan` for the scaffold.
+
 Readiness check: `python3 .spine/scripts/spine_validate.py bootstrap`. Validators are cross-platform Python 3.9+; on Windows use `py -3` or `python` when `python3` is unavailable.
 
 Requires install complete.
