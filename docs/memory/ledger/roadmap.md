@@ -122,11 +122,11 @@ sources:
 | I20 | Hook: execution-record nudge at end of turn while `IN_PROGRESS` (H5) | G3 | 150 (5×5×6) | 5 | Candidate |  |
 | I21 | `/spine-memory-audit` (AgentHub A.3) | G3 | 125 (5×5×5) | 5 | Candidate |  |
 | I22 | Skill usage record + scorecard + contextual recommendation (AgentHub C.1–C.3) | G3 | 80 (4×4×5) | 4 | Candidate |  |
-| I23 | Unique task IDs (RFC SPN-22-01) | G4 | 280 (7×8×5) | 8 | Candidate |  |
+| I23 | Unique task IDs (RFC SPN-22-01) | G4 | 280 (7×8×5) | 8 | In Progress |  |
 | I24 | Ownership + claim via push (RFC SPN-22-03) | G4 | 216 (6×6×6) | 6 | Candidate |  |
 | I25 | One-entry-per-file ledgers; `progress`/`learnings` become generated views reusing the I3 generator (RFC SPN-22-02) — shipped as `ledger/{decisions,learnings,deliveries}/` + generated `INDEX.md` (merge=union) + `memory migrate` | G4 | 224 (7×8×4) | 8 | Done | 2026-11-14 |
 | I26 | `risk: low\|medium\|high` + proportional human gate; absorbs lite/full templates (RFC SPN-23-03, AgentHub B.2) | G5 | 252 (7×6×6) | 6 | Candidate |  |
-| I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | G5 | 168 (7×6×4) | 6 | Candidate |  |
+| I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | G5 | 168 (7×6×4) | 6 | In Progress |  |
 | I28 | Supabase schema + RLS + `spine` CLI + git → Supabase projection (RFC SPN-24-01..03) | G6 | 90 (6×5×3) | 5 | Candidate |  |
 | I29 | `/spine-inbox` requests → PLANNING tasks with `origin` (RFC SPN-24-04) | G6 | 120 (6×5×4) | 5 | Candidate |  |
 | I30 | Read-only decision-oriented dashboard (RFC SPN-24-05) | G6 | 100 (5×5×4) | 5 | Candidate |  |
@@ -196,3 +196,5 @@ sources:
 | 2026-12-01 | I16 | Planned as task 032-harvest-docs-git-split (In Progress); one command in two parts; git closure stays in harvest, made explicit (ends on a clean develop) |
 | 2026-12-04 | I16 | Harvested task 032-harvest-docs-git-split → Done |
 | 2026-12-01 | I38 | Added via --add-ideas (G4). A consumer team recommended `AGENTS.md`/`CLAUDE.md` as the standard entry file. Scoped as a static seeded template, distinct from I7 (generated entry file, G1); decide at planning whether to merge the two. Impact 3: does not move G4's conflict metric, it helps teammates on a clean clone (`.spine` is gitignored, so `.claude/rules` and `.cursor/rules` symlinks dangle) and other agent tools. Confidence 4: one team recommendation plus the dangling-symlink analysis, no usage data. Ease 6: one template, an installer seed step, one bootstrap fill step. |
+| 2026-12-04 | I23 | Planned as task 033-unique-task-ids (In Progress); `<prefix>-NNN` IDs from `spine.py task next-id`, default for all new tasks, legacy NNN stays valid; Solo Lean framing removed |
+| 2026-12-04 | I27 | Planned as task 035-epic-model (In Progress); epic file + PLANNING stubs with `epic`/`depends_on`, derived status and ready list; orchestrator and worktrees (I32) left for a follow-up; depends on 033 |

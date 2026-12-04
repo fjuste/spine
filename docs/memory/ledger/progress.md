@@ -1,10 +1,10 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Decide the open v2.3 ideas (I9 waits for I12, I5 and I2 low impact) with a roadmap review
-next_command: /spine-roadmap --review
+next_step: Execute task 033 — Unique task IDs per developer (035 epic model waits for it)
+next_command: /spine-execute @docs/memory/active_tasks/033-unique-task-ids.md
 next_alternatives:
-  - /spine-plan I38
-  - Run the manual IDE check for model tiers (task 029 evidence)
+  - /spine-execute @docs/memory/active_tasks/034-project-kickoff.md
+  - /spine-roadmap --review (add the kickoff idea and link task 034)
 ---
 # Progress
 
