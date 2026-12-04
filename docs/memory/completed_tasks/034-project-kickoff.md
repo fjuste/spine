@@ -2,7 +2,7 @@
 task_id: 034
 title: Project kickoff interview for greenfield repos
 goal: On an empty repo, /spine-bootstrap runs a grill-me style kickoff interview that fills docs/memory/global/ from the pilot's answers instead of assessing code that does not exist
-status: REVIEW
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -13,7 +13,7 @@ execution_skill: test-driven-development
 roadmap_idea:
 created_at: 2026-12-04
 updated_at: 2026-12-04
-completed_at:
+completed_at: 2026-12-04
 related_learnings: []
 ---
 
@@ -115,10 +115,10 @@ Give a pilot starting from an empty repo a guided first session. The agent inter
 **Step 3:** Manual scratch-repo run; commit.
 
 ## Execution notes
-- 2026-12-04 — decision — Greenfield = every top-level entry is on the allowlist (`GREENFIELD_ALLOWED_NAMES` plus README*/LICENSE* prefixes), read from `git ls-files --cached --others --exclude-standard` when `.git` exists (gitignored files such as `node_modules/` do not count), else from the top-level directory listing. `.spine-vendor` added to the allowlist so vendor installs stay greenfield.
-- 2026-12-04 — decision — The `project-kickoff` entry in `skills-policy.md` is written in English, although the surrounding Trial list is Portuguese, per the repo's English-only rule.
-- 2026-12-04 — environment — The kickoff run could not be an interactive interview inside this session: the manual criterion was exercised with a fictional briefing standing in for the pilot's answers (see evidence). A real pilot session on a new project is still the end-to-end check of the interview itself.
-- 2026-12-04 — out-of-scope — `spine_validate.py` module docstring usage list does not mention that `bootstrap` now prints `greenfield:`; harmless, left for the next edit of that file.
+- 2026-12-04 — decision — Greenfield = every top-level entry is on the allowlist (`GREENFIELD_ALLOWED_NAMES` plus README*/LICENSE* prefixes), read from `git ls-files --cached --others --exclude-standard` when `.git` exists (gitignored files such as `node_modules/` do not count), else from the top-level directory listing. `.spine-vendor` added to the allowlist so vendor installs stay greenfield. → no promotion
+- 2026-12-04 — decision — The `project-kickoff` entry in `skills-policy.md` is written in English, although the surrounding Trial list is Portuguese, per the repo's English-only rule. → no promotion
+- 2026-12-04 — environment — The kickoff run could not be an interactive interview inside this session: the manual criterion was exercised with a fictional briefing standing in for the pilot's answers (see evidence). A real pilot session on a new project is still the end-to-end check of the interview itself. → no promotion (pending item in progress.md Current state)
+- 2026-12-04 — out-of-scope — `spine_validate.py` module docstring usage list does not mention that `bootstrap` now prints `greenfield:`; harmless, left for the next edit of that file. → suggested task (progress.md Next candidates)
 
 ## Execution evidence
 
@@ -134,3 +134,7 @@ Give a pilot starting from an empty repo a guided first session. The agent inter
 - Commands: `spine_validate.py bootstrap` right after install printed `OK: project is ready for /spine-bootstrap.` and `greenfield: yes`.
 - Simulated kickoff: the agent filled `global/*` (all five files with `summary:`, `## Reference products`, glossary terms, Known Risks `[Open]` bullets for deferred topics) and the baseline decision entry from a fictional briefing (a pizzeria pickup queue), following the skill's output mapping; it did not conduct a live Q&A with a pilot. After `spine.py memory index`: `spine_validate.py bootstrap` exit 0 (`greenfield: yes`), `spine_validate.py memory` exit 0 (digest 1,295 / 8,000 chars, all files within budget), `spine.py memory digest` shows no `SETUP:` and no `summary missing`. `roadmap.md` byte-identical to the template, `active_tasks/` holds only `_task-template.md`, no source files created.
 - Raw output: terminal only; reproduce with the commands above.
+
+## Delivery summary
+
+Delivered on `feature/project-kickoff` (commits `1dd95ea`, `0c0e9a2`, `9b5d373`, `a80679e`). Evidence: `pytest tests/` 625 passed (29 new in `tests/unit/test_project_kickoff.py`); manual kickoff run on a scratch repo was simulated with a fictional briefing, validators exit 0 (see Execution evidence). Execution notes: two decisions → no promotion (reversible); environment note → no promotion, tracked as a pending item in `progress.md`; out-of-scope docstring note → suggested task. Ledger: delivery entry `2026-12-04-034-project-kickoff`; no learning, decision, glossary or system-patterns entries. `roadmap_idea` empty, so no Idea Bank or completion-date update. MkDocs and Graphify not in use.
