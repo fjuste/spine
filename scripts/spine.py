@@ -14,6 +14,8 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py roadmap dates [--apply]
     python3 .spine/scripts/spine.py brief
     python3 .spine/scripts/spine.py task next-id
+    python3 .spine/scripts/spine.py epic status <epic_id>
+    python3 .spine/scripts/spine.py epic next-id
 
 ``update`` pulls the Spine clone and then reconciles wiring.
 ``install --update`` only reconciles wiring; it does not run ``git pull``.
@@ -34,6 +36,7 @@ from typing import NoReturn
 
 from spine_cli.brief import run_brief
 from spine_cli.constants import DEFAULT_TARGETS
+from spine_cli.epics import run_epic
 from spine_cli.install import run_install, run_vendor
 from spine_cli.memory import DEFAULT_SETUP_BUDGET_CHARS, run_memory
 from spine_cli.roadmap_dates import run_roadmap
@@ -136,6 +139,10 @@ def _cmd_preflight(args: argparse.Namespace) -> int:
 
 def _cmd_task(args: argparse.Namespace) -> int:
     return run_task_next_id(args.project_root)
+
+
+def _cmd_epic(args: argparse.Namespace) -> int:
+    return run_epic(args.action, args.epic_id, args.project_root)
 
 
 def _cmd_roadmap(args: argparse.Namespace) -> int:
@@ -247,6 +254,16 @@ def build_parser() -> argparse.ArgumentParser:
     task.add_argument("action", choices=["next-id"], help="next-id: print the next collision-free <prefix>-NNN task ID")
     task.add_argument("--project-root", default=None, help="Consumer project root")
     task.set_defaults(handler=_cmd_task)
+
+    epic = sub.add_parser("epic", help="Epic helpers: derived status with ready tasks, next epic ID")
+    epic.add_argument(
+        "action",
+        choices=["status", "next-id"],
+        help="status: derived status and ready/blocked/done tasks; next-id: print the next <prefix>-E<NN> epic ID",
+    )
+    epic.add_argument("epic_id", nargs="?", default=None, help="Epic ID for status, e.g. fj-E01")
+    epic.add_argument("--project-root", default=None, help="Consumer project root")
+    epic.set_defaults(handler=_cmd_epic)
     return parser
 
 

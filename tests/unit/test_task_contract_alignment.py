@@ -124,3 +124,33 @@ def test_no_solo_lean_framing_in_rules_and_readme() -> None:
     readme = _read("README.md")
     assert "designed for solo development" not in readme
     assert "## Solo Developer Daily Routine" not in readme
+
+
+def test_rule_documents_epics_and_task_epic_fields() -> None:
+    rule = _read("rules/02-memory-bank.md")
+    assert "epics/" in rule
+    for key in ("epic_id", "roadmap_idea", "`epic`", "`depends_on`", "<prefix>-E<NN>"):
+        assert key in rule, key
+    assert "spine.py epic status" in rule
+    assert "derived" in rule.lower()
+
+
+def test_task_template_carries_epic_and_depends_on() -> None:
+    text = _read("templates/docs/memory/active_tasks/_task-template.md")
+    assert "epic:" in text
+    assert "depends_on:" in text
+
+
+def test_epic_template_is_an_epic_contract_reference() -> None:
+    text = _read("templates/docs/memory/epics/_epic-template.md")
+    assert text.startswith("---\n")
+    assert "Acceptance Criteria" in text
+    assert "no task list" in text.lower() or "never lists tasks" in text.lower()
+
+
+def test_readme_and_agents_describe_epics() -> None:
+    for path in ("README.md", "AGENTS.md"):
+        text = _read(path)
+        assert "/spine-epic" in text, path
+        assert "spine.py epic status" in text, path
+        assert "<prefix>-E<NN>" in text, path

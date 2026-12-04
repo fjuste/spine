@@ -1,16 +1,16 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute task 035 — Epic model (depends on 033, now delivered)
-next_command: /spine-execute @docs/memory/active_tasks/035-epic-model.md
+next_step: Run /spine-epic on a real Idea Bank item once to verify the command end to end (task 035's open criterion)
+next_command: /spine-epic I<n>
 next_alternatives:
   - /spine-execute @docs/memory/active_tasks/034-project-kickoff.md
-  - /spine-roadmap --review (I23 Done; consider an env override and duplicate-prefix detection with I24)
+  - /spine-roadmap --review (I23 Done, I27 In Progress or Done; consider I24 duplicate-prefix detection)
 ---
 # Progress
 
 ## Current state
-- In flight: none. 033-unique-task-ids delivered (2026-12-04): new tasks get `<prefix>-NNN` from `spine.py task next-id`, legacy `NNN` stays valid. 032 harvest split delivered earlier today; 031, 030, 029 on 2026-12-01.
-- Blocked: nothing. Pending: manual IDE check of model tiers (task 029 evidence); the I10 prompt hook waits for I12.
+- In flight: none. 035-epic-model delivered (2026-12-04): `/spine-epic`, `epics/` files, task `epic` and `depends_on`, `spine.py epic status|next-id`, `spine_validate.py epic`. 033 unique task IDs and 032 harvest split earlier today; 031, 030, 029 on 2026-12-01.
+- Blocked: nothing. Pending: a live `/spine-epic` session (035's manual criterion); manual IDE check of model tiers (task 029 evidence); the I10 prompt hook waits for I12.
 - Next: see the recorded next step (`spine.py brief`). Candidates: `SPINE_PREFIX` env override for CI and agent sandboxes; `--no-pre-commit-prompt`; `vendor` refuses the Spine repo.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 

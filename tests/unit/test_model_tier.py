@@ -14,6 +14,7 @@ EXPECTED_TIERS: dict[str, str] = {
     "spine-plan": "deep",
     "spine-roadmap": "deep",
     "spine-bootstrap": "deep",
+    "spine-epic": "deep",
     "spine-execute": "standard",
     "spine-harvest": "standard",
     "spine-commit": "standard",

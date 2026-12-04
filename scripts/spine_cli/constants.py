@@ -42,6 +42,7 @@ DOCS_SEED_PATHS: tuple[str, ...] = (
     "docs/memory/ledger/deliveries/_template.md",
     "docs/memory/ledger/deliveries/INDEX.md",
     "docs/memory/active_tasks/_task-template.md",
+    "docs/memory/epics/_epic-template.md",
     "docs/governance/skills-policy.md",
     "docs/governance/memory-tags-policy.md",
     "docs/governance/ice-scoring-guide.md",

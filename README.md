@@ -553,11 +553,14 @@ docs/memory/
     decisions/         # One file per decision + generated INDEX.md
     learnings/         # One file per LEARN-NNN + generated INDEX.md
     deliveries/        # One file per harvested delivery + generated INDEX.md
+  epics/               # One file per epic (<prefix>-E<NN>-<slug>.md), created by /spine-epic
   active_tasks/        # Open work (PLANNING | IN_PROGRESS | REVIEW)
   completed_tasks/     # DONE tasks (moved at harvest via git mv)
 ```
 
 **Task IDs** are `<prefix>-NNN` (`fj-001`) so developers planning on different branches never collide: `python3 .spine/scripts/spine.py task next-id` prints the next one. The prefix is `git config spine.prefix`, else the initials of `git config user.name` ("Fernando Juste" → `fj`); the sequence is per prefix. Legacy `NNN` task files stay valid. Known limits: one developer planning on two branches at once can still collide on their own prefix, and two developers with the same initials must set `spine.prefix` (`git config spine.prefix fjs`).
+
+**Epics** group the tasks that deliver one Idea Bank item (Goal → Epic → Task). `/spine-epic I<n>` runs `@grill-me` on the idea, writes an epic file (`epics/fj-E01-<slug>.md`: goal, acceptance criteria, decomposition rationale; never a task list or a status) and one `PLANNING` task stub per task, then asks for approval once. Each stub names its epic and its dependencies in its own frontmatter (`epic: fj-E01`, `depends_on: [fj-002]`) and inherits the epic's `roadmap_idea`, so harvesting the last task closes the idea. `/spine-plan` refines a stub in place just before it runs. `python3 .spine/scripts/spine.py epic status <epic_id>` derives the epic status (`PLANNING`, `IN_PROGRESS`, `DONE`) and lists the **ready** tasks (not done, every dependency done), the **blocked** ones and the done ones; `spine.py epic next-id` prints the next `<prefix>-E<NN>`; `python3 .spine/scripts/spine_validate.py epic [PATH]` fails on a dependency cycle, an unknown dependency, a task whose epic has no file and a malformed epic. Running tasks in parallel (orchestrator, git worktrees) is a later step; the ready list is its input.
 
 **Task files** use Obsidian-style YAML frontmatter (`tags`, `status`, `goal`, `branch`, `base`, …). Reference template: `templates/docs/memory/active_tasks/_task-template.md`. Optional `## Implementation Plan` holds bite-sized Task/Step detail for `/spine-execute`. Two sections follow it: `## Execution notes` (dated, typed, append-only entries written by `/spine-execute` when each deviation, incident, rework, decision, out-of-scope finding, or environment fact happens, plus a `resume` entry when execution stops midway — or `No deviations from plan.`) and `## Execution evidence` (tests executed, results, manual/external runs; never secrets). `/spine-harvest` reads both as its primary source, so it can run in a new session, and marks each note with its destination (`→ LEARN-NNN`, `→ DEC YYYY-MM-DD-slug`, `→ no promotion`).
 
@@ -592,7 +595,8 @@ Slash commands are wired by `python3 .spine/scripts/spine.py install` (symlinks 
 Available command templates in `commands/`:
 - `/spine-update` to refresh an already-installed consumer project safely.
 - `/spine-bootstrap` for deep assessment and agent-optimized memory bank fill (not planning; not roadmap).
-- `/spine-plan` to create the active task plan in memory-bank.
+- `/spine-epic` to break one roadmap Idea Bank item into an epic plus linked `PLANNING` task stubs (one approval gate).
+- `/spine-plan` to create the active task plan in memory-bank, or to refine an epic stub in place.
 - `/spine-execute` to implement the selected active task with validation cycle.
 - `/spine-harvest` to consolidate delivery learnings and close the task.
 - `/spine-roadmap` to fill or update the roadmap with GIST-informed Goals and ICE-scored Idea Bank.
@@ -602,7 +606,7 @@ Available command templates in `commands/`:
 
 ## Model Tiers per Command
 
-Each `/spine-*` command declares an IDE-neutral `model-tier`: `deep` for `/spine-plan`, `/spine-roadmap` and `/spine-bootstrap`; `standard` for the rest. Each IDE turns the tier into its own model choice:
+Each `/spine-*` command declares an IDE-neutral `model-tier`: `deep` for `/spine-plan`, `/spine-epic`, `/spine-roadmap` and `/spine-bootstrap`; `standard` for the rest. Each IDE turns the tier into its own model choice:
 
 - **Claude Code:** automatic. The installer writes `model: opus` (`deep`) or `model: sonnet` (`standard`) into each generated `SKILL.md`. The model applies only to the turn where you type the command; follow-up turns (for example `@grill-me` questions) run on the session model, so start a discovery-heavy planning session with `/model opus`.
 - **OpenCode:** each command runs in the current session through the `spine-deep` or `spine-standard` agent from `opencode.json`. Both ship without a `model` and inherit the session model; set `agent.spine-deep.model` and `agent.spine-standard.model` to your provider's IDs. `install` and `update` add missing `spine-*` agents and never change entries you already defined.

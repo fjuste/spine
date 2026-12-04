@@ -27,6 +27,7 @@ sources:
 |---|---|---|---|---|
 | 2026-12-04 | Idea | I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | 032 |
 | 2026-12-04 | Idea | I23 | Unique task IDs (RFC SPN-22-01) | 033 |
+| 2026-12-04 | Idea | I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | 035 |
 | 2026-12-01 | Idea | I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | 031 |
 | 2026-11-17 | Idea | I8 | git `pre-commit` memory validation (agent-neutral) | 026 |
 | 2026-11-16 | Idea | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | 025 |
@@ -127,7 +128,7 @@ sources:
 | I24 | Ownership + claim via push (RFC SPN-22-03) | G4 | 216 (6×6×6) | 6 | Candidate |  |
 | I25 | One-entry-per-file ledgers; `progress`/`learnings` become generated views reusing the I3 generator (RFC SPN-22-02) — shipped as `ledger/{decisions,learnings,deliveries}/` + generated `INDEX.md` (merge=union) + `memory migrate` | G4 | 224 (7×8×4) | 8 | Done | 2026-11-14 |
 | I26 | `risk: low\|medium\|high` + proportional human gate; absorbs lite/full templates (RFC SPN-23-03, AgentHub B.2) | G5 | 252 (7×6×6) | 6 | Candidate |  |
-| I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | G5 | 168 (7×6×4) | 6 | In Progress |  |
+| I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | G5 | 168 (7×6×4) | 6 | Done | 2026-12-04 |
 | I28 | Supabase schema + RLS + `spine` CLI + git → Supabase projection (RFC SPN-24-01..03) | G6 | 90 (6×5×3) | 5 | Candidate |  |
 | I29 | `/spine-inbox` requests → PLANNING tasks with `origin` (RFC SPN-24-04) | G6 | 120 (6×5×4) | 5 | Candidate |  |
 | I30 | Read-only decision-oriented dashboard (RFC SPN-24-05) | G6 | 100 (5×5×4) | 5 | Candidate |  |
@@ -200,3 +201,4 @@ sources:
 | 2026-12-04 | I23 | Planned as task 033-unique-task-ids (In Progress); `<prefix>-NNN` IDs from `spine.py task next-id`, default for all new tasks, legacy NNN stays valid; Solo Lean framing removed |
 | 2026-12-04 | I27 | Planned as task 035-epic-model (In Progress); epic file + PLANNING stubs with `epic`/`depends_on`, derived status and ready list; orchestrator and worktrees (I32) left for a follow-up; depends on 033 |
 | 2026-12-04 | I23 | Harvested task 033-unique-task-ids → Done |
+| 2026-12-04 | I27 | Harvested task 035-epic-model → Done |

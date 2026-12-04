@@ -6,6 +6,7 @@ Usage (from consumer project root; on Windows use ``py -3`` or ``python``):
     python3 .spine/scripts/spine_validate.py bootstrap
     python3 .spine/scripts/spine_validate.py graphify --targets=cursor,opencode,claude
     python3 .spine/scripts/spine_validate.py mkdocs
+    python3 .spine/scripts/spine_validate.py epic [docs/memory/epics/fj-E01-x.md] [--project-root=PATH]
     python3 .spine/scripts/spine_validate.py memory [--project-root=PATH]
     python3 .spine/scripts/spine_validate.py staged   # git pre-commit hook
 
@@ -31,6 +32,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from spine_cli.constants import DOCS_SEED_PATHS
+from spine_cli.epics import is_valid_epic_id, validate_epics
 from spine_cli.memory import (
     ENTRY_SUMMARY_MAX_CHARS,
     INDEX_NAME,
@@ -159,6 +161,16 @@ def _check_task_id(task_file: Path, content: str, report: Report) -> None:
         report.fail(f"task_id {task_id} does not match the file name ({task_file.name})")
 
 
+def _check_epic_fields(content: str, report: Report) -> None:
+    """Check the optional ``epic`` and ``depends_on`` fields are well formed."""
+    epic = read_frontmatter(content).get("epic", "").strip()
+    if epic and not is_valid_epic_id(epic):
+        report.fail(f"epic {epic!r} is not <prefix>-E<NN> (e.g. fj-E01)")
+    for dependency in read_frontmatter_list(content, "depends_on"):
+        if not is_valid_task_id(dependency):
+            report.fail(f"depends_on entry {dependency!r} is not NNN or <prefix>-NNN (e.g. 007, fj-001)")
+
+
 def validate_task(task_file: Path, report: Report | None = None) -> Report:
     """Validate a Memory Bank active task file against the v2.1 contract.
 
@@ -181,6 +193,7 @@ def validate_task(task_file: Path, report: Report | None = None) -> Report:
                 report.fail(f"frontmatter missing key: {key}")
 
         _check_task_id(task_file, content, report)
+        _check_epic_fields(content, report)
 
         branch_line = _first_line(r"^branch:.*$", frontmatter)
         if branch_line and "feature/" not in branch_line:
@@ -234,6 +247,32 @@ def run_task(args: argparse.Namespace) -> int:
         print(f"Validation failed with {report.errors} error(s).", file=sys.stderr)
         return 1
     print(f"OK: {args.task_file} matches Memory Bank v2.1 task contract.")
+    return 0
+
+
+# =============================================================================
+# epic
+# =============================================================================
+
+
+def run_epic(args: argparse.Namespace) -> int:
+    """CLI handler for ``epic``: validate epic files and the task dependency graph."""
+    root = Path(args.project_root).resolve() if args.project_root else Path.cwd()
+    epic_file = Path(args.epic_file) if args.epic_file else None
+    if epic_file is not None and not epic_file.is_file():
+        print(f"ERROR: file not found: {args.epic_file}", file=sys.stderr)
+        return 1
+    if args.dry_run:
+        print(f"[DRY-RUN] Would validate epics under: {root}")
+        return 0
+
+    errors = validate_epics(root, epic_file)
+    for message in errors:
+        print(f"ERROR: {message}", file=sys.stderr)
+    if errors:
+        print(f"Validation failed with {len(errors)} error(s).", file=sys.stderr)
+        return 1
+    print(f"OK: {args.epic_file or 'epics'} dependency graph is valid.")
     return 0
 
 
@@ -923,6 +962,12 @@ def build_parser() -> argparse.ArgumentParser:
     task.add_argument("task_file", nargs="?", help="Path to docs/memory/active_tasks/NNN-name.md")
     task.add_argument("--dry-run", action="store_true")
     task.set_defaults(handler=run_task)
+
+    epic = subparsers.add_parser("epic", help="Validate epic files and the task dependency graph.")
+    epic.add_argument("epic_file", nargs="?", help="Optional docs/memory/epics/<epic_id>-name.md (default: all epics)")
+    epic.add_argument("--project-root", help="Project root (default: current directory)")
+    epic.add_argument("--dry-run", action="store_true")
+    epic.set_defaults(handler=run_epic)
 
     bootstrap = subparsers.add_parser("bootstrap", help="Check install artifacts before /spine-bootstrap.")
     bootstrap.add_argument("--dry-run", action="store_true")

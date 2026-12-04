@@ -72,7 +72,12 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - **GitFlow is mandatory (not optional):** every plan must follow GitFlow branch conventions.
    - **Mandatory branch policy:** `feature/<task_id>-<descriptive-name>` as execution branch (legacy `feature/<descriptive-name>` stays valid), `develop` as base. Never create the branch during planning.
    - Ensure `docs/memory/active_tasks/` exists.
-   - **Task ID (collision-free):** run `python3 .spine/scripts/spine.py task next-id` and use the printed `<prefix>-NNN` as `task_id` (e.g. `fj-001`). The prefix is `git config spine.prefix`, else the initials of `git config user.name`; the sequence is per prefix, so developers planning on different branches never pick the same ID. If it exits 1, show its message (`git config spine.prefix <xx>`) and stop until the pilot sets a prefix.
+   - **Epic stub (refine in place):** if `$ARGUMENTS` names an existing file in `docs/memory/active_tasks/` whose frontmatter has `epic:` and `status: PLANNING` (a stub written by `/spine-epic`), refine that file instead of creating one:
+     - Keep the same `task_id`, file name and `branch`; do **not** run `task next-id`. Keep `epic`, `depends_on` and `roadmap_idea` exactly as they are; change `depends_on` only if the user asks.
+     - Fill the template sections around the stub's `## Objective` and draft acceptance criteria (Inputs, Expected Outputs, Test Strategy, optional Implementation Plan), refine `goal` and `tags` if needed, and set `execution_skill`.
+     - **Dependency check:** run `python3 .spine/scripts/spine.py epic status <epic_id>`. If the stub is listed under **blocked** (a `depends_on` task is not `DONE`), warn with the tasks it waits on and ask whether to plan it now anyway; planning does not need the dependencies done, executing does.
+     - Skip the Idea Bank update in "Roadmap linkage": `/spine-epic` already set the row to `In Progress`.
+   - **Task ID (collision-free):** (new task, not a stub) run `python3 .spine/scripts/spine.py task next-id` and use the printed `<prefix>-NNN` as `task_id` (e.g. `fj-001`). The prefix is `git config spine.prefix`, else the initials of `git config user.name`; the sequence is per prefix, so developers planning on different branches never pick the same ID. If it exits 1, show its message (`git config spine.prefix <xx>`) and stop until the pilot sets a prefix.
    - Fallback for an old `.spine` without `task next-id`: suggest `python3 .spine/scripts/spine.py update`; if the pilot declines, scan `active_tasks/` **and** `completed_tasks/` for the max legacy `NNN` (ignore `_task-template.md`) and use `NNN + 1`.
    - Legacy `NNN` task files stay valid everywhere; never rename them.
    - Create: `docs/memory/active_tasks/<task_id>-<descriptive-name>.md`
@@ -102,6 +107,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - [ ] `tags` present (1–5 per `memory-tags-policy.md`)
    - [ ] `branch` matches `feature/<descriptive-name>`, `base: develop`
    - [ ] `roadmap_idea` set when planning from a roadmap Idea Bank ID; otherwise empty
+   - [ ] A refined epic stub kept its `task_id`, `epic`, `depends_on` and `roadmap_idea`
    - [ ] No legacy inline Status/Branch/Goal block; no `superpowers:*` headers
    - [ ] Task/Step blocks only under `## Implementation Plan` (if present)
 

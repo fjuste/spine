@@ -27,6 +27,7 @@ docs/memory/
     decisions/               # One file per architectural decision (WHY) + generated INDEX.md
     learnings/               # One file per LEARN-NNN (incidents, root causes — harvest only) + INDEX.md
     deliveries/              # One file per harvested delivery + INDEX.md
+  epics/                     # One file per epic (<prefix>-E<NN>-<slug>.md), created by /spine-epic
   active_tasks/              # Open work only (PLANNING | IN_PROGRESS | REVIEW)
     <task_id>-<descriptive-name>.md
   completed_tasks/           # DONE tasks moved on harvest
@@ -222,6 +223,16 @@ New tasks get `<prefix>-NNN` (`fj-001`), so developers planning on different bra
 - **Legacy:** `NNN` task files stay valid; there is no migration. Readers order legacy by number, then prefixed by prefix and number.
 - **Known limits:** the same developer planning on two branches at once can still collide on their own prefix (merge the first plan, or pick the next number by hand); two developers with the same initials must set `spine.prefix`. `spine.py task next-id` does not detect either.
 
+## Epics
+
+An epic groups the tasks that deliver one Idea Bank item: Goal → Epic → Task. `/spine-epic` creates the epic file and one `PLANNING` task stub per task; `/spine-plan` refines each stub just before it runs.
+
+- **File:** `epics/<prefix>-E<NN>-<slug>.md` (`fj-E01-team-ready.md`). Allocate the ID with `python3 .spine/scripts/spine.py epic next-id`: prefix as for task IDs (`spine.prefix`, else name initials), sequence per prefix over `epics/`. Seeded template: `epics/_epic-template.md`.
+- **Epic frontmatter:** `epic_id` (matches the file name), `title`, `goal`, `roadmap_idea`, `tags` (1–5), `created_at`, `updated_at`. Body: Goal, Acceptance Criteria, Decomposition rationale, Out of scope. Never a task list and never a stored status.
+- **Task fields:** `epic: <epic_id>` and `depends_on: [<task_id>, …]` in the task's own frontmatter, the single owner of the graph. Stubs inherit the epic's `roadmap_idea`, so `/spine-harvest` marks the idea `Done` when its last open linked task is harvested.
+- **Derived status:** `python3 .spine/scripts/spine.py epic status <epic_id>` prints `PLANNING` (every task `PLANNING`, or no task), `DONE` (every task `DONE`) or `IN_PROGRESS`, then the **ready** tasks (not `DONE`, every dependency `DONE`), the **blocked** ones with the dependencies they wait on, and the done ones. Active and completed tasks are both read.
+- **Validation:** `python3 .spine/scripts/spine_validate.py epic [PATH]` exits 1 on a dependency cycle, a `depends_on` naming an unknown task, a task whose `epic` has no file and a malformed epic frontmatter. `spine_validate.py task` checks the two task fields are well formed.
+
 ## Template: active_tasks/_task-template.md
 
 Reference file (not a numbered task). Tasks use Obsidian-style YAML frontmatter. See `templates/docs/memory/active_tasks/_task-template.md`.
@@ -258,6 +269,8 @@ related_learnings: []
 | `created_at` / `updated_at` | yes | ISO date `YYYY-MM-DD` |
 | `completed_at` | on DONE | Set at harvest |
 | `related_learnings` | optional | List of `LEARN-NNN` refs |
+| `epic` | optional | Epic ID (`fj-E01`) of the epic that created the task; set by `/spine-epic` |
+| `depends_on` | optional | YAML list of task IDs that must be `DONE` before this task is ready (`[fj-001, 007]`); dependencies live only here |
 
 Body sections (no duplicate metadata — no `## Branch`, `## Base`, or body `## Status`):
 
