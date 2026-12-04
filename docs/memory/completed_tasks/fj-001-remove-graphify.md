@@ -2,7 +2,7 @@
 task_id: fj-001
 title: Remove Graphify from Spine
 goal: No tracked Spine file outside the memory bank mentions Graphify, and the installer, validator and rules work without it.
-status: REVIEW
+status: DONE
 tags:
   - area/workflow
   - type/refactor
@@ -14,8 +14,8 @@ epic:
 depends_on: []
 created_at: 2026-12-04
 updated_at: 2026-12-04
-completed_at:
-related_learnings: []
+completed_at: 2026-12-04
+related_learnings: [LEARN-009]
 ---
 
 # fj-001-remove-graphify
@@ -111,15 +111,19 @@ Remove every trace of Graphify from the framework so agents load a smaller conte
 **Commit:** `docs: remove Graphify from templates, README and AGENTS.md`
 
 ## Execution notes
-- 2026-12-04 — deviation — Plan expected argparse status 2 for removed flags and for `spine_validate.py graphify`; both CLIs wrap argparse errors and exit 1. Same behavior (rejected), criteria text adjusted; no change of scope.
-- 2026-12-04 — decision — `_command_output` is shared with the MkDocs validator, so it stayed and moved under the mkdocs section of `scripts/spine_validate.py`; the `_fake_run` test helper moved the same way. `parse_semver`, `_file_contains`, `_exists` and `SEMVER_RE` were Graphify-only and went away.
-- 2026-12-04 — deviation — Removing `/spine-execute` step 5 and the first bootstrap discovery item left numbering gaps, so later steps were renumbered (execute 6→5 … 10→9, with the `see step 9` reference fixed; bootstrap list 3→2, 4→3). Harvest keeps 3.6/3.7 (no later step references 3.5).
-- 2026-12-04 — deviation — The guard scans README too, so the v2.2.0 history line lost "Graphify" and the new Unreleased bullet names the removal without the term, pointing at the decision by date.
-- 2026-12-04 — environment — `spine_validate.py bootstrap` run in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (this repo has no `docs/memory/epics/`); unrelated to this task.
-- 2026-12-04 — incident — A first check of the removed flags passed `"install --with-graphify"` as one shell word (zsh does not split), so it proved nothing; redone with separate arguments plus a valid-flag control.
+- 2026-12-04 — deviation — Plan expected argparse status 2 for removed flags and for `spine_validate.py graphify`; both CLIs wrap argparse errors and exit 1. Same behavior (rejected), criteria text adjusted; no change of scope. → no promotion
+- 2026-12-04 — decision — `_command_output` is shared with the MkDocs validator, so it stayed and moved under the mkdocs section of `scripts/spine_validate.py`; the `_fake_run` test helper moved the same way. `parse_semver`, `_file_contains`, `_exists` and `SEMVER_RE` were Graphify-only and went away. → no promotion
+- 2026-12-04 — deviation — Removing `/spine-execute` step 5 and the first bootstrap discovery item left numbering gaps, so later steps were renumbered (execute 6→5 … 10→9, with the `see step 9` reference fixed; bootstrap list 3→2, 4→3). Harvest keeps 3.6/3.7 (no later step references 3.5). → no promotion
+- 2026-12-04 — deviation — The guard scans README too, so the v2.2.0 history line lost "Graphify" and the new Unreleased bullet names the removal without the term, pointing at the decision by date. → no promotion
+- 2026-12-04 — environment — `spine_validate.py bootstrap` run in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (this repo has no `docs/memory/epics/`); unrelated to this task. → no promotion (follow-up in the harvest summary)
+- 2026-12-04 — incident — A first check of the removed flags passed `"install --with-graphify"` as one shell word (zsh does not split), so it proved nothing; redone with separate arguments plus a valid-flag control. → LEARN-009
 - 2026-12-04 — out-of-scope — Consumer artifacts of the removed integration (`graphify-out/`, the `CLAUDE.md` section, hooks, OpenCode plugin) still exist in the one existing consumer; to be removed by hand → no promotion.
 
 ## Execution evidence
 **Tests executed:** `python3 -m pytest -q tests/unit/test_no_graphify.py` (red before the removal), then `python3 -m pytest -q tests` (full suite) after each group and at the end; `python3 scripts/spine_validate.py memory`; `python3 scripts/spine.py memory index`.
 **Test results:** guard test failed on the unmodified tree, then 600 passed (full suite) with no failures; memory bank within budget and `INDEX.md` files up to date. Manual: `install --with-graphify`, `install --no-graphify-prompt`, `update --graphify-init` and `install --graphify-uninstall` each exit 1 with `unrecognized arguments`, while the valid control `install --no-mkdocs-prompt --dry-run` exits 0; `install --help` and `update --help` list no Graphify option; `spine_validate.py graphify` is an invalid choice; `spine_validate.py mkdocs` still runs; `git grep -il graphify -- . ':!docs/memory'` lists only `tests/unit/test_no_graphify.py`.
 **Manual / external evidence:** none; no consumer project was touched. Commits on `feature/fj-001-remove-graphify`: plan record, guard test, instructions, validator, installer, templates and docs.
+
+## Delivery summary
+
+Graphify is removed from Spine (rules, `ask` agent, commands, installer, validator, templates, README, `AGENTS.md`) and `tests/unit/test_no_graphify.py` guards against its return. Evidence: guard test red before the change, then `pytest tests/` 600 passed; removed flags rejected with `unrecognized arguments` beside a valid-flag control; `git grep` outside `docs/memory/` finds only the guard test; no manual or external runs. Execution notes: four `deviation`/`decision` notes and one `out-of-scope` note stay in the task (no promotion); the `environment` note is reported as a follow-up; the `incident` note became `LEARN-009`. Delivery entry: `2026-12-04-fj-001-remove-graphify`.

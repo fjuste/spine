@@ -1,14 +1,15 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Harvest task fj-001 so the Graphify removal is recorded and merged
-next_command: /spine-harvest @docs/memory/active_tasks/fj-001-remove-graphify.md
-next_alternatives: []
+next_step: Add the kickoff and Graphify-removal work to the roadmap (roadmap_idea is empty on 034 and fj-001)
+next_command: /spine-roadmap --review
+next_alternatives:
+  - /spine-commit (push develop, 30+ commits ahead of origin)
 ---
 # Progress
 
 ## Current state
-- In flight: none. 034-project-kickoff delivered (2026-12-04): `spine_validate.py bootstrap` prints `greenfield: yes|no`; `/spine-bootstrap` runs the `project-kickoff` interview on an empty repo. 035 epic model, 033 unique task IDs and 032 harvest split earlier today; 031, 030, 029 on 2026-12-01.
-- Blocked: nothing. Pending: a live kickoff interview on a real new project (034's manual run was simulated); a live `/spine-epic` session (035); manual IDE check of model tiers (029); 034 has no `roadmap_idea` until `/spine-roadmap --review` adds the idea; the I10 prompt hook waits for I12.
+- In flight: none. fj-001-remove-graphify delivered (2026-12-04): Graphify is out of Spine (rules, `ask`, commands, installer, validator, templates, docs) and a guard test keeps it out. 034 project kickoff, 035 epic model, 033 unique task IDs and 032 harvest split earlier today; 031, 030, 029 on 2026-12-01.
+- Blocked: nothing. Pending: a live kickoff interview (034's run was simulated); a live `/spine-epic` session (035); manual IDE check of model tiers (029); 034 and fj-001 have no `roadmap_idea`; the I10 prompt hook waits for I12; `spine_validate.py bootstrap` in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (run `spine.py update`).
 - Next: see the recorded next step (`spine.py brief`). Candidates: `SPINE_PREFIX` env override for CI and agent sandboxes; `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; add `greenfield:` to the `spine_validate.py` docstring.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
