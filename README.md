@@ -69,7 +69,6 @@ python3 ~/Workspace/ide/spine/scripts/spine.py install
 python3 ~/Workspace/ide/spine/scripts/spine.py install --core
 python3 ~/Workspace/ide/spine/scripts/spine.py install --copy
 python3 ~/Workspace/ide/spine/scripts/spine.py install --copy --update
-python3 ~/Workspace/ide/spine/scripts/spine.py install --no-graphify-prompt
 ```
 
 On Linux and macOS, `install` creates `.spine` (symlink to the clone) when it is missing, then wires IDE trees, seeds `docs/`, and merges `opencode.json`. Use `--spine-dir=PATH` if the clone is not the repo that contains `spine.py`, `--force` to replace a mismatched symlink, or `--dry-run` to preview. `--copy` writes physical IDE files and keeps `.spine` as a symlink. `--rsync` populates `.spine` as a real directory and still wires IDEs with relative symlinks.
@@ -120,7 +119,7 @@ Open (or reload) the project in your agent IDE, then run:
 /spine-bootstrap
 ```
 
-`/spine-bootstrap` performs a **deep assessment** of the codebase (and Graphify when present), then fills memory bank templates with **agent-optimized** detail: `global/*` (including project-specific alterations, known risks, and unplanned opportunities), and `progress.md` Current state. It does **not** fill `roadmap.md`, create active tasks, or produce delivery plans — use `/spine-plan` next.
+`/spine-bootstrap` performs a **deep assessment** of the codebase, then fills memory bank templates with **agent-optimized** detail: `global/*` (including project-specific alterations, known risks, and unplanned opportunities), and `progress.md` Current state. It does **not** fill `roadmap.md`, create active tasks, or produce delivery plans — use `/spine-plan` next.
 
 **Starting from an empty repo (kickoff):** when the readiness check prints `greenfield: yes` (only Spine wiring, `docs/`, README or LICENSE exist), there is no code to assess. `/spine-bootstrap` then runs the `project-kickoff` interview in place of the assessment: one question at a time with a recommended answer (the `@grill-me` protocol), covering product and users, problem and success, **reference products** (similar products, competitors and URLs of sites you like, and what to copy or avoid in each), MVP scope, domain terms, stack, hosting, security (auth, data, LGPD), testing, observability and team workflow. Any topic can be answered "decide later" and lands in Known Risks. A briefing passed after `/spine-bootstrap` pre-answers topics. The answers fill `global/*` and decision entries for hard-to-reverse choices; it still never writes `roadmap.md`, tasks or code. Next: `/spine-roadmap`, then `/spine-plan` for the scaffold.
 
@@ -198,8 +197,6 @@ Optional update modes:
 ```bash
 python3 .spine/scripts/spine.py update --dry-run
 python3 .spine/scripts/spine.py update --replace-opencode
-python3 .spine/scripts/spine.py update --with-graphify      # see "Optional: Graphify"
-python3 .spine/scripts/spine.py update --graphify-init      # setup + first graph build
 ```
 
 ## Optional: Vendor install (commit Spine into the project)
@@ -250,7 +247,7 @@ git push
 
 - Marker file: `.spine-vendor` (signals vendor mode).
 - Do **not** ignore `.spine`, `.agents/`, `.cursor/`, `.claude/`, or `.opencode/` in vendor mode (the script strips those ignores when present).
-- Graphify / MkDocs are not co-installed by `vendor` or by Windows `install`. The interactive prompt and `--with-graphify` / `--with-mkdocs` apply to symlink `install` on Linux and macOS.
+- MkDocs is not co-installed by `vendor` or by Windows `install`. The interactive prompt and `--with-mkdocs` apply to symlink `install` on Linux and macOS.
 - Uninstall vendor trees (leaves `docs/` and `opencode.json`): `python3 .spine/scripts/spine.py uninstall`
 
 ### Windows
@@ -267,100 +264,8 @@ Then commit the trees exactly as in **Install (maintainer)** above. Run `--updat
 
 Limitations:
 
-- Graphify / MkDocs are not co-installed by Windows `install` (vendor mode).
+- MkDocs is not co-installed by Windows `install` (vendor mode).
 - On Linux and macOS, `install` stays symlink mode. Vendor mode runs only when you pass the `vendor` subcommand.
-
-## Optional: Graphify
-
-Graphify is an optional **code-structure** layer for consumer projects. **Spine** owns conceptual/documentary context (`docs/memory/`); **Graphify** accelerates where to look in source via `GRAPH_REPORT.md` and `graphify query`. The memory bank remains the operational source of truth.
-
-When active, agents follow the **Graphify Discovery Protocol** in `rules/02-memory-bank.md`: read `graphify-out/GRAPH_REPORT.md` → run `graphify query` → targeted file reads.
-
-### Install CLI (once per machine)
-
-```bash
-uv tool install graphifyy    # recommended; minimum graphifyy 0.7.16 for tri-platform co-install
-# alternatives: pipx install graphifyy | pip install graphifyy
-```
-
-### Enable Graphify (primary: interactive prompt)
-
-During `python3 .spine/scripts/spine.py install` (or `python3 .spine/scripts/spine.py install --update`) in a terminal, answer **yes** at the Graphify prompt. No extra flags are required. The prompt runs on Linux and macOS symlink installs. Windows `install` uses vendor mode and does not ask or co-install Graphify.
-
-This copies `.graphifyignore`, runs `graphify update .` (produces `graphify-out/graph.json` + `GRAPH_REPORT.md`), and co-installs Graphify for Cursor, OpenCode, and Claude Code (default `--targets=cursor,opencode,claude`).
-
-**Non-interactive / CI only:**
-
-```bash
-python3 .spine/scripts/spine.py install --with-graphify          # same full co-install, no prompt
-python3 .spine/scripts/spine.py install --no-graphify-prompt       # skip prompt (also skipped when not a TTY)
-```
-
-### Tri-platform co-install (what "yes" installs)
-
-| IDE | Graphify artifact | Spine coexistence |
-|-----|-------------------|-------------------|
-| **Cursor** | `.cursor/rules/graphify.mdc` | Spine rule symlinks in same directory |
-| **OpenCode** | `.opencode/plugins/graphify.js` + plugin in `opencode.json` | Spine 3 URL `instructions` preserved |
-| **Claude Code** | `CLAUDE.md` section + PreToolUse hook | `.claude/skills/` Spine symlink preserved |
-
-Optional git hooks: add `--graphify-hooks` to install (interactive yes does not enable hooks by default).
-
-Remove platform artifacts only: `python3 .spine/scripts/spine.py install --graphify-uninstall`
-
-### Existing project already using Spine
-
-Re-run install and answer yes at the prompt (also offered on `--update` when integration is incomplete):
-
-```bash
-cd /path/to/existing-project
-python3 .spine/scripts/spine.py install
-# or: python3 .spine/scripts/spine.py install --update
-```
-
-**Non-interactive:** `python3 .spine/scripts/spine.py install --with-graphify` or `python3 .spine/scripts/spine.py update --graphify-init`
-
-### Verify activation
-
-```bash
-python3 .spine/scripts/spine_validate.py graphify
-```
-
-Reports per-IDE status (graph, Cursor mdc, OpenCode plugin, Claude hook, CLI version).
-
-Quick check:
-
-```bash
-test -f graphify-out/graph.json && echo "Graphify active"
-test -f graphify-out/GRAPH_REPORT.md && echo "Report ready"
-```
-
-Agents follow the Graphify Discovery Protocol when `graphify-out/graph.json` exists (see `rules/01-core-protocol.md` and `rules/02-memory-bank.md` § Graphify Discovery Protocol).
-
-### Refresh / regenerate `graphify-out`
-
-After large refactors or when exploration feels stale:
-
-```bash
-graphify update .
-```
-
-### Git policy
-
-- `graphify-out/` is machine-generated; most teams add `graphify-out/` to the project `.gitignore`.
-- `.graphifyignore` is safe to commit (excludes Spine symlinks and Graphify cache artifacts).
-- `graphify-out/graph.json` is the file agents check — it must exist locally even if gitignored.
-
-### Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| `graphify: command not found` | Install CLI: `uv tool install graphifyy` |
-| No `graphify-out/graph.json` after setup | Run `graphify update .` manually from the project root |
-| Graph build fails | Check `.graphifyignore`; ensure you are in the project root; rerun `graphify update .` |
-| Agents still scan files broadly | Run `python3 .spine/scripts/spine_validate.py graphify`; restart agent session |
-| OpenCode plugin missing | Re-run `python3 .spine/scripts/spine.py install` and answer yes; or `--with-graphify` (non-interactive); ensure graphifyy >= 0.7.16 |
-| Root `AGENTS.md` from Graphify | Optional delete; Spine uses URL rules + Discovery Protocol, not root AGENTS.md |
 
 ## Optional: MkDocs
 
@@ -620,7 +525,7 @@ Spine ships agent definitions in `agents/`. `spine.py install` deploys them **pe
 
 Available agents:
 
-- **ask** (`ask.md`) — Read-only thinking partner. Loads memory bank context (tiered SYNC) and optional Graphify graph-first exploration. Explore ideas, validate approaches, and discuss architecture without modifying the codebase. Read-only bash diagnostics are allowed; state-changing operations are blocked. Switch to the **Build** agent and run `/spine-plan` when ready to implement (paste native Plan draft into arguments if needed).
+- **ask** (`ask.md`) — Read-only thinking partner. Loads memory bank context (tiered SYNC). Explore ideas, validate approaches, and discuss architecture without modifying the codebase. Read-only bash diagnostics are allowed; state-changing operations are blocked. Switch to the **Build** agent and run `/spine-plan` when ready to implement (paste native Plan draft into arguments if needed).
 
 ## Skill Governance
 
@@ -684,6 +589,7 @@ flowchart TD
 
 **Unreleased** (on `develop` since v2.2.0) — Digest-first memory bank.
 
+- Removed the optional code-structure graph integration (rules, `ask` agent, commands, installer flags, a validator subcommand, templates): agents use the memory bank, grep and file reads. Rationale: the 2026-12-04 decision under `docs/memory/ledger/decisions/`
 - Per-entry ledger: one file per decision, learning and delivery under `ledger/{decisions,learnings,deliveries}/`, with generated `INDEX.md` (`spine.py memory index`, `merge=union` in `.gitattributes`)
 - `spine.py memory migrate` splits legacy `decision-log.md`, `learnings.md` and the `progress.md` delivery log into entries (dry run by default, `--apply` to write)
 - `spine.py memory digest` is the Core SYNC: narrative files carry `summary:` frontmatter, PLANNING tasks print as one compact line, and a pre-approved `SETUP:` block paces missing summaries across sessions; `spine.py memory stats` measures the load
@@ -697,7 +603,7 @@ flowchart TD
 - Cross-platform Python CLI: `scripts/spine.py` (`install`, `update`, `vendor`, `uninstall`) and `scripts/spine_validate.py` replace the shell installers and validators
 - Install modes: symlink (default), hybrid `--copy`, `--rsync`, and `vendor` (copy Spine into the project, commit trees, overwrite update). On Windows, `install` uses vendor mode automatically.
 - Slash commands published as Claude Code and Antigravity skills (`.agents/skills/<name>/procedure.md`); Antigravity rules; Spine rules loaded in Claude Code at session start
-- `/spine-roadmap` (GIST-informed Goals, ICE-scored Idea Bank); deeper `/spine-bootstrap` assessment; optional Graphify and MkDocs co-install
+- `/spine-roadmap` (GIST-informed Goals, ICE-scored Idea Bank); deeper `/spine-bootstrap` assessment; optional MkDocs co-install
 - Task `## Execution notes` (dated, typed, append-only) and `## Execution evidence`: `/spine-execute` records them as facts happen, `/spine-harvest` reads them as its primary source so it can run in a new session
 
 <details>
