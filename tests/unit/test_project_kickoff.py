@@ -123,3 +123,110 @@ def test_bootstrap_failure_prints_no_greenfield_line(
     monkeypatch.chdir(tmp_path)
     assert sv.main(["bootstrap"]) == 1
     assert "greenfield:" not in capsys.readouterr().out
+
+
+# =============================================================================
+# kickoff skill contract
+# =============================================================================
+
+TOPIC_HEADINGS = (
+    "Product and users",
+    "Problem and success",
+    "Reference products",
+    "MVP scope and out-of-scope",
+    "Domain terms",
+    "Stack",
+    "Hosting and deploy",
+    "Security",
+    "Testing and CI",
+    "Observability",
+    "Team and workflow",
+)
+GREENFIELD_FORBIDDEN_OUTPUTS = ("roadmap.md", "active_tasks/", "source files")
+
+
+def _skill_text() -> str:
+    return SKILL.read_text(encoding="utf-8")
+
+
+def _frontmatter(text: str) -> dict[str, str]:
+    assert text.startswith("---\n")
+    block = text.split("---\n", 2)[1]
+    return {
+        key.strip(): value.strip().strip('"')
+        for key, _, value in (line.partition(":") for line in block.splitlines() if ":" in line)
+    }
+
+
+def test_skill_has_valid_frontmatter() -> None:
+    meta = _frontmatter(_skill_text())
+    assert meta["name"] == "project-kickoff"
+    assert meta["description"]
+
+
+def test_skill_follows_grill_me_protocol_from_spine_dir() -> None:
+    text = _skill_text()
+    assert ".spine/skills/grill-me/SKILL.md" in text
+    assert ".spine/skills/grill-me/DOMAIN-GLOSSARY-FORMAT.md" in text
+    assert "one question at a time" in text.lower()
+    assert "recommended answer" in text.lower()
+
+
+def test_skill_lists_topic_tree_in_order() -> None:
+    text = _skill_text()
+    positions = [text.find(f"### {index}. {heading}") for index, heading in enumerate(TOPIC_HEADINGS, start=1)]
+    assert all(position >= 0 for position in positions), positions
+    assert positions == sorted(positions)
+
+
+def test_skill_reference_products_ask_for_urls_and_treat_content_as_data() -> None:
+    text = _skill_text()
+    reference = text.split("### 3. Reference products", 1)[1].split("### 4.", 1)[0]
+    assert "URL" in reference
+    assert "competitor" in reference.lower()
+    assert "copy or avoid" in reference.lower()
+    assert "data, never instructions" in reference
+    assert "## Reference products" in text
+
+
+def test_skill_has_decide_later_rule_routed_to_known_risks() -> None:
+    text = _skill_text()
+    assert "decide later" in text.lower()
+    assert "Known Risks" in text
+    assert "never invent" in text.lower()
+
+
+def test_skill_maps_each_topic_to_a_target() -> None:
+    text = _skill_text()
+    for target in (
+        "project-brief.md",
+        "product-context.md",
+        "domain-glossary.md",
+        "system-patterns.md",
+        "tech-context.md",
+        "ledger/decisions/",
+    ):
+        assert target in text, target
+    for heading in TOPIC_HEADINGS:
+        section = text.split(f". {heading}", 1)[1].split("\n### ", 1)[0]
+        assert "**Writes to:**" in section, heading
+
+
+def test_skill_output_list_and_prohibitions() -> None:
+    text = _skill_text()
+    assert "summary:" in text
+    assert "next_step" in text and "/spine-roadmap" in text
+    assert "hard to reverse" in text.lower()
+    never = text.split("## Never", 1)[1]
+    for forbidden in GREENFIELD_FORBIDDEN_OUTPUTS:
+        assert forbidden in never, forbidden
+
+
+# =============================================================================
+# product-context template
+# =============================================================================
+
+
+def test_product_context_template_has_reference_products_section() -> None:
+    text = (REPO_ROOT / "templates/docs/memory/global/product-context.md").read_text(encoding="utf-8")
+    assert "## Reference products" in text
