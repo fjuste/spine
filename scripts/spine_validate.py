@@ -4,7 +4,6 @@
 Usage (from consumer project root; on Windows use ``py -3`` or ``python``):
     python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/007-foo.md
     python3 .spine/scripts/spine_validate.py bootstrap
-    python3 .spine/scripts/spine_validate.py graphify --targets=cursor,opencode,claude
     python3 .spine/scripts/spine_validate.py mkdocs
     python3 .spine/scripts/spine_validate.py epic [docs/memory/epics/fj-E01-x.md] [--project-root=PATH]
     python3 .spine/scripts/spine_validate.py memory [--project-root=PATH]
@@ -86,7 +85,6 @@ GREENFIELD_ALLOWED_NAMES = frozenset(
         "opencode.json",
         ".gitignore",
         ".gitattributes",
-        ".graphifyignore",
         "AGENTS.md",
         "CLAUDE.md",
     }
@@ -94,16 +92,12 @@ GREENFIELD_ALLOWED_NAMES = frozenset(
 GREENFIELD_ALLOWED_PREFIXES = ("README", "LICENSE")
 GREENFIELD_LINE = "greenfield: {answer}"
 
-GRAPHIFY_DEFAULT_TARGETS = "cursor,opencode,claude"
-GRAPHIFY_KNOWN_TARGETS = ("cursor", "opencode", "claude")
-MIN_GRAPHIFY_VERSION = (0, 7, 16)
 
 MKDOCS_CONFIG = "docs/mkdocs/mkdocs.yml"
 MKDOCS_BUILD_ARGS = ("build", "-f", MKDOCS_CONFIG, "--strict")
 MKDOCS_SITE_DIRS = ("docs/mkdocs-site", "docs/mkdocs/site")
 SUBPROCESS_TIMEOUT_SECONDS = 600
 
-SEMVER_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 
 class Report:
@@ -383,13 +377,6 @@ def is_greenfield(root: Path) -> bool:
 
 
 def _bootstrap_soft_notes(root: Path) -> None:
-    if (root / "graphify-out" / "graph.json").is_file():
-        if not validate_graphify(root, GRAPHIFY_DEFAULT_TARGETS, Report(quiet=True)).passed:
-            print("NOTE: graphify-out/graph.json exists but tri-platform integration may be incomplete.", file=sys.stderr)
-            print(f"      Run: {VALIDATE_CMD} graphify", file=sys.stderr)
-            print("      Or:  python3 .spine/scripts/spine.py install and answer yes at the Graphify prompt", file=sys.stderr)
-            print("      (non-interactive: python3 .spine/scripts/spine.py install --with-graphify)", file=sys.stderr)
-
     if (root / MKDOCS_CONFIG).is_file():
         if not validate_mkdocs(root, Report(quiet=True)).passed:
             print(f"NOTE: {MKDOCS_CONFIG} exists but integration may be incomplete.", file=sys.stderr)
@@ -415,23 +402,8 @@ def run_bootstrap(args: argparse.Namespace) -> int:
 
 
 # =============================================================================
-# graphify
+# mkdocs
 # =============================================================================
-
-
-def parse_semver(text: str) -> tuple[int, int, int] | None:
-    """Extract the first ``X.Y.Z`` version from text.
-
-    Args:
-        text: Arbitrary version output (e.g. ``graphify 0.7.16``).
-
-    Returns:
-        Version tuple, or None when no version is found.
-    """
-    match = SEMVER_RE.search(text)
-    if not match:
-        return None
-    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
 
 def _command_output(command: list[str], cwd: Path) -> tuple[bool, str]:
@@ -448,152 +420,6 @@ def _command_output(command: list[str], cwd: Path) -> tuple[bool, str]:
         return False, ""
     output = (result.stdout or "").strip().splitlines()
     return result.returncode == 0, (output[0] if output else "")
-
-
-def _file_contains(path: Path, needle: str, ignore_case: bool = False) -> bool:
-    if not path.is_file():
-        return False
-    try:
-        text = read_text(path)
-    except (OSError, UnicodeDecodeError):
-        return False
-    if ignore_case:
-        return needle.lower() in text.lower()
-    return needle in text
-
-
-def _exists(path: Path) -> bool:
-    return path.exists() or path.is_symlink()
-
-
-def validate_graphify(root: Path, targets: str, report: Report | None = None) -> Report:
-    """Check Graphify artifacts, CLI, and per-IDE integration.
-
-    Args:
-        root: Consumer project root.
-        targets: Comma-separated targets (cursor, opencode, claude).
-        report: Optional report to append to.
-
-    Returns:
-        The report with recorded errors and warnings.
-    """
-    report = report or Report()
-    selected: set[str] = set()
-    for target in (part.strip() for part in targets.split(",")):
-        if not target:
-            continue
-        if target in GRAPHIFY_KNOWN_TARGETS:
-            selected.add(target)
-        else:
-            report.warn(f"unknown target '{target}', skipping")
-
-    report.out("Graphify integration report")
-    report.out(f"  Targets: {targets}")
-
-    graph = root / "graphify-out" / "graph.json"
-    if graph.is_file():
-        report.ok("Graph", "graphify-out/graph.json")
-    else:
-        report.fail(
-            "missing graphify-out/graph.json (run python3 .spine/scripts/spine.py install and answer yes at Graphify prompt; "
-            "non-interactive: --with-graphify)"
-        )
-
-    if (root / "graphify-out" / "GRAPH_REPORT.md").is_file():
-        report.ok("Report", "graphify-out/GRAPH_REPORT.md")
-    elif graph.is_file():
-        report.warn("missing graphify-out/GRAPH_REPORT.md (stale or partial build?)")
-
-    if (root / ".graphifyignore").is_file():
-        report.ok("Ignore", ".graphifyignore")
-    else:
-        report.warn("missing .graphifyignore")
-
-    graphify_bin = shutil.which("graphify")
-    if graphify_bin:
-        _, version = _command_output([graphify_bin, "--version"], root)
-        if not version:
-            report.ok("CLI", "graphify on PATH - (unknown version)")
-        else:
-            report.ok("CLI", f"graphify {version}")
-            parsed = parse_semver(version)
-            if parsed and parsed < MIN_GRAPHIFY_VERSION:
-                minimum = ".".join(str(part) for part in MIN_GRAPHIFY_VERSION)
-                report.warn(f"graphifyy {version} < recommended {minimum}")
-    else:
-        report.fail("graphify CLI not on PATH (uv tool install graphifyy)")
-
-    if "cursor" in selected:
-        if (root / ".cursor" / "rules" / "graphify.mdc").is_file():
-            report.ok("Cursor", ".cursor/rules/graphify.mdc")
-        else:
-            report.fail("missing .cursor/rules/graphify.mdc (run graphify cursor install)")
-        if _exists(root / ".cursor" / "rules" / "02-memory-bank.md"):
-            report.ok("Cursor", "Spine memory-bank rule present")
-        else:
-            report.warn("Spine .cursor/rules/02-memory-bank.md not found (run python3 .spine/scripts/spine.py install)")
-        if (root / ".agents" / "rules").is_dir():
-            if (root / ".agents" / "rules" / "graphify.mdc").is_file():
-                report.ok("Antigravity", ".agents/rules/graphify.mdc")
-            else:
-                report.warn("missing .agents/rules/graphify.mdc (re-run spine.py install --with-graphify or mirror from .cursor/rules/)")
-
-    if "opencode" in selected:
-        opencode_json = root / "opencode.json"
-        if (root / ".opencode" / "plugins" / "graphify.js").is_file():
-            report.ok("OpenCode", ".opencode/plugins/graphify.js")
-        else:
-            report.fail("missing .opencode/plugins/graphify.js (run graphify opencode install)")
-        if _file_contains(opencode_json, "graphify"):
-            report.ok("OpenCode", "graphify plugin registered in opencode.json")
-        else:
-            report.fail("graphify plugin not registered in project opencode.json (run merge-graphify-opencode.py)")
-        if _file_contains(opencode_json, "02-memory-bank.md"):
-            report.ok("OpenCode", "Spine instructions present in opencode.json")
-        else:
-            report.warn("Spine instructions missing from opencode.json")
-
-    if "claude" in selected:
-        claude_ok = False
-        if _file_contains(root / "CLAUDE.md", "graphify", ignore_case=True):
-            report.ok("Claude", "CLAUDE.md graphify section")
-            claude_ok = True
-        if _file_contains(root / ".claude" / "settings.json", "graphify", ignore_case=True):
-            report.ok("Claude", "PreToolUse hook in .claude/settings.json")
-            claude_ok = True
-        if not claude_ok:
-            report.fail("missing Claude graphify integration (run graphify claude install)")
-        if _exists(root / ".claude" / "skills"):
-            report.ok("Claude", ".claude/skills present")
-        else:
-            report.warn(".claude/skills not found (run python3 .spine/scripts/spine.py install --targets=claude)")
-
-    return report
-
-
-def run_graphify(args: argparse.Namespace) -> int:
-    """CLI handler for ``graphify``."""
-    root = Path.cwd()
-    if args.dry_run:
-        print(f"[DRY-RUN] Would validate Graphify integration from: {root}")
-
-    report = validate_graphify(root, args.targets)
-    if not report.passed:
-        print(
-            f"Graphify integration check failed with {report.errors} error(s), {report.warnings} warning(s).",
-            file=sys.stderr,
-        )
-        return 1
-    if report.warnings:
-        print(f"OK: Graphify integration passed with {report.warnings} warning(s).")
-    else:
-        print(f"OK: Graphify integration complete for targets: {args.targets}")
-    return 0
-
-
-# =============================================================================
-# mkdocs
-# =============================================================================
 
 
 def resolve_mkdocs_runner(root: Path) -> tuple[list[str], str] | None:
@@ -1035,10 +861,6 @@ def build_parser() -> argparse.ArgumentParser:
     bootstrap.add_argument("--dry-run", action="store_true")
     bootstrap.set_defaults(handler=run_bootstrap)
 
-    graphify = subparsers.add_parser("graphify", help="Check Graphify tri-platform integration.")
-    graphify.add_argument("--targets", default=GRAPHIFY_DEFAULT_TARGETS, help="Comma-separated: cursor,opencode,claude")
-    graphify.add_argument("--dry-run", action="store_true")
-    graphify.set_defaults(handler=run_graphify)
 
     mkdocs = subparsers.add_parser("mkdocs", help="Check MkDocs configuration, CLI, and build.")
     mkdocs.add_argument("--dry-run", action="store_true")

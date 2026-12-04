@@ -69,7 +69,6 @@ def test_repo_with_readme_and_license_only_is_greenfield(tmp_path: Path) -> None
     _write(tmp_path / "LICENSE", "MIT")
     _write(tmp_path / "AGENTS.md", "")
     _write(tmp_path / "CLAUDE.md", "")
-    _write(tmp_path / ".graphifyignore", "")
     assert sv.is_greenfield(tmp_path) is True
 
 
