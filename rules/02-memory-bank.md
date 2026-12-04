@@ -28,9 +28,9 @@ docs/memory/
     learnings/               # One file per LEARN-NNN (incidents, root causes — harvest only) + INDEX.md
     deliveries/              # One file per harvested delivery + INDEX.md
   active_tasks/              # Open work only (PLANNING | IN_PROGRESS | REVIEW)
-    <sequential-number>-<descriptive-name>.md
+    <task_id>-<descriptive-name>.md
   completed_tasks/           # DONE tasks moved on harvest
-    <sequential-number>-<descriptive-name>.md
+    <task_id>-<descriptive-name>.md
 ```
 
 Projects created before the per-entry ledger may still hold the legacy single files `global/decision-log.md`, `ledger/learnings.md` and a legacy delivery log section in `progress.md`: they are frozen (§ Ledger entries).
@@ -210,9 +210,17 @@ superseded_by:
 | `progress.md` whole file (legacy delivery log included) | 6,000 | Legacy delivery log: split with `spine.py memory migrate`; other pre-v2.1 legacy sections: trim with human approval |
 | Legacy `learnings.md` | 6,000 | Frozen; split with `spine.py memory migrate` |
 
-**Open tasks:** the same command checks the frontmatter of `active_tasks/NNN-*.md` (template ignored) and prints one `WARNING:` per problem kind, naming up to 5 files: tasks without a valid `status:` (missing or not `PLANNING`, `IN_PROGRESS`, `REVIEW`, `DONE`) → add it, or harvest / move the file; `REVIEW` tasks whose `updated_at` is more than 14 days old (or missing) → run `/spine-harvest`, or set `status: IN_PROGRESS` if work resumed; `DONE` tasks still in `active_tasks/` → `git mv` them to `completed_tasks/`. `PLANNING` and `IN_PROGRESS` tasks are never flagged. The check never edits files: a human closes the tasks.
+**Open tasks:** the same command checks the frontmatter of `active_tasks/*.md` task files, legacy `NNN-` or `<prefix>-NNN-` (template ignored) and prints one `WARNING:` per problem kind, naming up to 5 files: tasks without a valid `status:` (missing or not `PLANNING`, `IN_PROGRESS`, `REVIEW`, `DONE`) → add it, or harvest / move the file; `REVIEW` tasks whose `updated_at` is more than 14 days old (or missing) → run `/spine-harvest`, or set `status: IN_PROGRESS` if work resumed; `DONE` tasks still in `active_tasks/` → `git mv` them to `completed_tasks/`. `PLANNING` and `IN_PROGRESS` tasks are never flagged. The check never edits files: a human closes the tasks.
 
 Task files, `roadmap.md`, `completed_tasks/` and whole `INDEX.md` files have no budget (an index grows by one line per entry; agents search it). The digest never shows budgets. `/spine-harvest` runs the validator, rewrites an over-budget Current state (which it owns) and reports every other warning as a follow-up. Never edit `global/` to meet a budget without showing the diff to the human first; a `summary:` written for a digest `SETUP:` block is not a budget edit.
+
+## Task IDs
+
+New tasks get `<prefix>-NNN` (`fj-001`), so developers planning on different branches never pick the same number.
+
+- **Allocate:** `python3 .spine/scripts/spine.py task next-id` prints the next ID. Prefix: `git config spine.prefix` (2-4 lowercase letters), else the initials of `git config user.name` (first letter of the first and last word, ASCII-folded: "Fernando Juste" → `fj`). Sequence: max + 1 for that prefix over `active_tasks/` and `completed_tasks/`, three digits, from `001`.
+- **Legacy:** `NNN` task files stay valid; there is no migration. Readers order legacy by number, then prefixed by prefix and number.
+- **Known limits:** the same developer planning on two branches at once can still collide on their own prefix (merge the first plan, or pick the next number by hand); two developers with the same initials must set `spine.prefix`. `spine.py task next-id` does not detect either.
 
 ## Template: active_tasks/_task-template.md
 
@@ -239,12 +247,12 @@ related_learnings: []
 
 | Property | Required | Notes |
 |---|---|---|
-| `task_id` | yes | Zero-padded number matching filename prefix |
+| `task_id` | yes | Legacy `NNN` or `<prefix>-NNN` (`fj-001`), matching the file name; allocate with `python3 .spine/scripts/spine.py task next-id` |
 | `title` | yes | Human-readable title |
 | `goal` | yes | Single outcome sentence |
 | `status` | yes | `PLANNING` \| `IN_PROGRESS` \| `REVIEW` \| `DONE` |
 | `tags` | yes | YAML list; 1–5 tags per `memory-tags-policy.md` |
-| `branch` | yes | GitFlow execution branch |
+| `branch` | yes | GitFlow execution branch; new tasks use `feature/<task_id>-<descriptive-name>` |
 | `base` | yes | GitFlow base (default `develop`) |
 | `execution_skill` | recommended | Without `@` prefix |
 | `created_at` / `updated_at` | yes | ISO date `YYYY-MM-DD` |

@@ -70,11 +70,13 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
 
 4. **Task Plan in the Memory Bank:**
    - **GitFlow is mandatory (not optional):** every plan must follow GitFlow branch conventions.
-   - **Mandatory branch policy:** `feature/<descriptive-name>` as execution branch, `develop` as base. Never create the branch during planning.
+   - **Mandatory branch policy:** `feature/<task_id>-<descriptive-name>` as execution branch (legacy `feature/<descriptive-name>` stays valid), `develop` as base. Never create the branch during planning.
    - Ensure `docs/memory/active_tasks/` exists.
-   - **Sequential numbering:** scan `docs/memory/active_tasks/` **and** `docs/memory/completed_tasks/` for max `NNN`. Ignore `_task-template.md` and files not matching `^\d{3}-`.
-   - Create: `docs/memory/active_tasks/<sequential-number>-<descriptive-name>.md`
-   - Example: `docs/memory/active_tasks/007-social-login-adjustment.md`
+   - **Task ID (collision-free):** run `python3 .spine/scripts/spine.py task next-id` and use the printed `<prefix>-NNN` as `task_id` (e.g. `fj-001`). The prefix is `git config spine.prefix`, else the initials of `git config user.name`; the sequence is per prefix, so developers planning on different branches never pick the same ID. If it exits 1, show its message (`git config spine.prefix <xx>`) and stop until the pilot sets a prefix.
+   - Fallback for an old `.spine` without `task next-id`: suggest `python3 .spine/scripts/spine.py update`; if the pilot declines, scan `active_tasks/` **and** `completed_tasks/` for the max legacy `NNN` (ignore `_task-template.md`) and use `NNN + 1`.
+   - Legacy `NNN` task files stay valid everywhere; never rename them.
+   - Create: `docs/memory/active_tasks/<task_id>-<descriptive-name>.md`
+   - Example: `docs/memory/active_tasks/fj-001-social-login-adjustment.md` with `branch: feature/fj-001-social-login-adjustment`
    - Create the task file with **Obsidian-style YAML frontmatter** per `02-memory-bank.md` and `docs/governance/memory-tags-policy.md`:
      - `task_id`, `title`, `goal`, `status: PLANNING`
      - `tags:` YAML list (1–5 tags; search `ledger/learnings/INDEX.md` and `ledger/deliveries/INDEX.md` for related tags before inventing new ones)
@@ -88,7 +90,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
      - When `roadmap_idea` is set and `docs/memory/ledger/roadmap.md` has an Idea Bank row for that ID:
        - set that row’s `Status` to `In Progress` (if not already `Done`);
        - update roadmap frontmatter `last_updated` (today);
-       - append one Review Log line: `YYYY-MM-DD | I<n> | Planned as task NNN-… (In Progress)`.
+       - append one Review Log line: `YYYY-MM-DD | I<n> | Planned as task <task_id>-… (In Progress)`.
      - Do **not** change ICE, Confidence, Impact, Goals, or invent new idea rows. Strategic edits stay in `/spine-roadmap`.
    - Body sections (no inline `## Branch`, `## Base`, or `## Status`; no top-level `**Status:**` / `**Branch:**` blocks):
      - `## Discovery notes` (when `@grill-me` ran)
@@ -117,7 +119,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - **Always execute** the validator from project root — never skip because file search or Glob did not find the script (`.spine` is gitignored in consumer projects). Valid path: `.spine/scripts/spine_validate.py`.
 
      ```bash
-     python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/<sequential-number>-<descriptive-name>.md
+     python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/<task_id>-<descriptive-name>.md
      ```
 
    - **On success:** proceed to the approval gate. Include any `WARNING:` lines in your summary (e.g. non-`feature/` branch) — user may accept or request fixes.
@@ -132,5 +134,5 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - **What it does not check:** scope quality, test design, or completeness of acceptance criteria — step 5 checklist and human review still apply.
 
 9. **Approval Gate:** Stop and ask for confirmation:
-   - "Plan created at docs/memory/active_tasks/<sequential-number>-<descriptive-name>.md. Can I execute?"
-   - Once the user answers, record the next step in the `docs/memory/ledger/progress.md` frontmatter, replacing the previous values: on approval `next_step` = `Execute task NNN — <title>` and `next_command` = `/spine-execute @docs/memory/active_tasks/NNN-<name>.md`; when the plan waits on changes, `next_step` names what the pilot must decide and `next_command` what to type then. Set `next_alternatives` (YAML list, at most 3, may be `[]`).
+   - "Plan created at docs/memory/active_tasks/<task_id>-<descriptive-name>.md. Can I execute?"
+   - Once the user answers, record the next step in the `docs/memory/ledger/progress.md` frontmatter, replacing the previous values: on approval `next_step` = `Execute task <task_id> — <title>` and `next_command` = `/spine-execute @docs/memory/active_tasks/<task_id>-<name>.md`; when the plan waits on changes, `next_step` names what the pilot must decide and `next_command` what to type then. Set `next_alternatives` (YAML list, at most 3, may be `[]`).

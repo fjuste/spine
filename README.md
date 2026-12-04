@@ -2,12 +2,12 @@
 
 SPINE is the backbone framework on top of which agents operate.
 
-It is a reusable instruction and workflow repository for local projects, designed for solo development with predictable execution, low coupling, and pragmatic quality controls. It started as a personal operating system and is now shared with the community.
+It is a reusable instruction and workflow repository for local projects, designed for one developer or a small team, with predictable execution, low coupling, and pragmatic quality controls. It started as a personal operating system and is now shared with the community.
 
 ## Why SPINE Exists
 
 This repository centralizes:
-- delivery workflow (adapted GitFlow for solo development);
+- delivery workflow (adapted GitFlow, one feature branch per task);
 - skill governance (minimal allowlist and controlled trials);
 - quality guardrails (test-first validation discipline);
 - memory-bank structure for context, decisions, and continuous learning.
@@ -557,9 +557,11 @@ docs/memory/
   completed_tasks/     # DONE tasks (moved at harvest via git mv)
 ```
 
+**Task IDs** are `<prefix>-NNN` (`fj-001`) so developers planning on different branches never collide: `python3 .spine/scripts/spine.py task next-id` prints the next one. The prefix is `git config spine.prefix`, else the initials of `git config user.name` ("Fernando Juste" → `fj`); the sequence is per prefix. Legacy `NNN` task files stay valid. Known limits: one developer planning on two branches at once can still collide on their own prefix, and two developers with the same initials must set `spine.prefix` (`git config spine.prefix fjs`).
+
 **Task files** use Obsidian-style YAML frontmatter (`tags`, `status`, `goal`, `branch`, `base`, …). Reference template: `templates/docs/memory/active_tasks/_task-template.md`. Optional `## Implementation Plan` holds bite-sized Task/Step detail for `/spine-execute`. Two sections follow it: `## Execution notes` (dated, typed, append-only entries written by `/spine-execute` when each deviation, incident, rework, decision, out-of-scope finding, or environment fact happens, plus a `resume` entry when execution stops midway — or `No deviations from plan.`) and `## Execution evidence` (tests executed, results, manual/external runs; never secrets). `/spine-harvest` reads both as its primary source, so it can run in a new session, and marks each note with its destination (`→ LEARN-NNN`, `→ DEC YYYY-MM-DD-slug`, `→ no promotion`).
 
-Validate a task file manually: `python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/NNN-name.md`. `/spine-plan` runs this automatically before the approval gate (structure only, not plan quality).
+Validate a task file manually: `python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/<task_id>-name.md`. `/spine-plan` runs this automatically before the approval gate (structure only, not plan quality).
 
 **Tiered SYNC** (see `rules/02-memory-bank.md`):
 
@@ -645,7 +647,7 @@ flowchart TD
     harvest --> intake
 ```
 
-## Solo Developer Daily Routine
+## Developer Daily Routine
 
 - Before starting:
   - run `python3 .spine/scripts/spine.py brief` to see where the project is and the next command;

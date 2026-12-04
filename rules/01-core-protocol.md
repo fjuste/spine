@@ -1,14 +1,14 @@
 ---
-description: "Core protocol for solo-lean operation: focus on delivery, testing, and memory."
+description: "Core protocol: focus on delivery, testing, and memory, for one or more developers."
 globs: 
 alwaysApply: true
 ---
 
-# CORE PROTOCOL (Solo Lean)
+# CORE PROTOCOL
 
 ## 1. Mandatory minimum flow
 1. **Sync & clarify:** Follow `02-memory-bank.md` — tiered SYNC, Core tier via `python3 .spine/scripts/spine.py memory digest` (do its `SETUP:` work when flagged; legacy file list only if the command fails); when `graphify-out/graph.json` exists, follow the **Graphify Discovery Protocol** (`GRAPH_REPORT.md` → `graphify query` → targeted file reads), then post-SYNC assumptions, ambiguities, and simplest approach.
-2. **Plan:** create/update `docs/memory/active_tasks/<sequential-number>-<descriptive-name>.md` matching `_task-template.md` (Obsidian frontmatter + body sections; optional `## Implementation Plan` for bite-sized steps). Do not create the branch during planning.
+2. **Plan:** create/update `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` matching `_task-template.md` (`task_id` from `python3 .spine/scripts/spine.py task next-id`) (Obsidian frontmatter + body sections; optional `## Implementation Plan` for bite-sized steps). Do not create the branch during planning.
 3. **Branch:** at execution time, create or switch to `branch` from task frontmatter, based on `base`.
 4. **Test (TDD):**
    a. Write a failing test for the first acceptance criterion.
@@ -20,7 +20,7 @@ alwaysApply: true
 
 ## 2. Definition of Done
 - [ ] Isolated branch created from `develop`
-- [ ] `docs/memory/active_tasks/<sequential-number>-<descriptive-name>.md` with frontmatter, scope, and acceptance criteria
+- [ ] `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` with frontmatter, scope, and acceptance criteria
 - [ ] Tests executed and passing
 - [ ] Task `## Execution notes` (or `No deviations from plan.`) and `## Execution evidence` filled before `REVIEW`
 - [ ] `docs/memory/ledger/progress.md` Current state updated and a delivery entry in `docs/memory/ledger/deliveries/`

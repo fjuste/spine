@@ -1,11 +1,11 @@
 ---
-task_id: 000
+task_id: xx-000  # <prefix>-NNN from `python3 .spine/scripts/spine.py task next-id`; legacy NNN stays valid
 title: Task title (human-readable)
 goal: One-line outcome the task must achieve
 status: PLANNING
 tags:
   - type/feature
-branch: feature/descriptive-name
+branch: feature/<task_id>-descriptive-name
 base: develop
 execution_skill: executing-plans
 roadmap_idea:  # required when task originates from an Idea Bank ID (e.g., I3); otherwise leave empty
@@ -15,7 +15,7 @@ completed_at:
 related_learnings: []
 ---
 
-# 000-descriptive-name
+# <task_id>-descriptive-name
 
 > Reference template only — not a numbered task. Copy structure when creating tasks via `/spine-plan`.
 > Only `_task-template.md` belongs under `templates/docs/memory/active_tasks/` (plus `.gitkeep` in seed).

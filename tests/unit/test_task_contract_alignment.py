@@ -91,3 +91,36 @@ def test_validate_task_script_is_python() -> None:
 def test_validate_bootstrap_ready_checks_validator_script() -> None:
     text = _read("scripts/spine_validate.py")
     assert '"scripts" / "spine_validate.py"' in text
+
+
+def test_spine_plan_allocates_ids_with_task_next_id() -> None:
+    text = _read("commands/spine-plan.md")
+    assert "task next-id" in text
+    assert "for max `NNN`" not in text
+    assert "feature/<task_id>-<descriptive-name>" in text
+
+
+def test_rule_and_template_describe_prefixed_task_ids() -> None:
+    for path in ("rules/02-memory-bank.md", "templates/docs/memory/active_tasks/_task-template.md"):
+        assert "<prefix>-NNN" in _read(path), path
+    rule = _read("rules/02-memory-bank.md")
+    assert "spine.prefix" in rule
+    assert "task next-id" in rule
+
+
+def test_readme_and_agents_describe_task_ids_and_known_limits() -> None:
+    for path in ("README.md", "AGENTS.md"):
+        text = _read(path)
+        assert "<prefix>-NNN" in text, path
+        assert "spine.prefix" in text, path
+        assert "task next-id" in text, path
+    assert "same initials" in _read("README.md")
+
+
+def test_no_solo_lean_framing_in_rules_and_readme() -> None:
+    for path in sorted(Path("rules").glob("*.md")) + [Path("README.md")]:
+        text = path.read_text(encoding="utf-8").lower()
+        assert "solo lean" not in text and "solo-lean" not in text, path
+    readme = _read("README.md")
+    assert "designed for solo development" not in readme
+    assert "## Solo Developer Daily Routine" not in readme

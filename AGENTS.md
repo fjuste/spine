@@ -291,6 +291,8 @@ docs/memory/
   completed_tasks/  # DONE (git mv at harvest)
 ```
 
+**Task IDs:** `<prefix>-NNN` (`fj-001`), allocated by `python3 .spine/scripts/spine.py task next-id`: prefix from `git config spine.prefix`, else the initials of `git config user.name`; sequence per prefix over `active_tasks/` and `completed_tasks/`. Legacy `NNN` files stay valid (no migration); new branches are `feature/<task_id>-<name>`. Known limits: one developer on two branches can still collide on their own prefix; two developers with the same initials must set `spine.prefix`. Logic: `scripts/spine_cli/task_ids.py`.
+
 **Task files:** Obsidian-style YAML frontmatter (`task_id`, `title`, `goal`, `status`, `tags`, `branch`, `base`, `roadmap_idea`, `created_at`, `updated_at`, …). Template: `templates/docs/memory/active_tasks/_task-template.md`.
 
 **Tiered SYNC:**

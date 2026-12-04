@@ -2,7 +2,7 @@
 task_id: 033
 title: Unique task IDs per developer
 goal: New tasks get a collision-free <prefix>-NNN ID from a script, so two developers planning on different branches never pick the same task number
-status: IN_PROGRESS
+status: REVIEW
 tags:
   - area/memory
   - area/workflow
@@ -56,19 +56,19 @@ Replace "scan for max NNN" with a deterministic ID allocator. `python3 .spine/sc
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] `spine.py task next-id` prints `<prefix>-<NNN>`: prefix from `git config spine.prefix`, else the initials of `user.name`; NNN is max + 1 for that prefix over active and completed tasks (legacy `NNN` files ignored); exit 1 with a `git config spine.prefix <xx>` instruction when neither is set or the prefix is invalid.
+- [x] `spine.py task next-id` prints `<prefix>-<NNN>`: prefix from `git config spine.prefix`, else the initials of `user.name`; NNN is max + 1 for that prefix over active and completed tasks (legacy `NNN` files ignored); exit 1 with a `git config spine.prefix <xx>` instruction when neither is set or the prefix is invalid.
   - Test: `test_task_ids.py` with temp git repos: `spine.prefix` wins over the name, "Fernando Juste" → `fj`, accented names fold to ASCII, `fj-001` + `fj-002` existing → `fj-003`, `ab-007` does not change `fj`'s sequence, no identity → exit 1 and message.
-- [ ] Two clones with different identities planning in parallel never produce the same ID.
+- [x] Two clones with different identities planning in parallel never produce the same ID.
   - Test: two temp clones of one origin, each allocates and commits a task on its own branch; both branches merge into develop with no file-name or `task_id` collision.
-- [ ] `spine_validate.py task` accepts `task_id: 007` with `007-x.md` and `task_id: fj-001` with `fj-001-x.md`; rejects a `task_id` that does not match the file name and malformed IDs (`FJ-1`, `f-001`, `fj-01`).
+- [x] `spine_validate.py task` accepts `task_id: 007` with `007-x.md` and `task_id: fj-001` with `fj-001-x.md`; rejects a `task_id` that does not match the file name and malformed IDs (`FJ-1`, `f-001`, `fj-01`).
   - Test: parametrized cases in `test_spine_validate.py`.
-- [ ] Digest, brief, `spine_validate.py memory` (open tasks), `staged` and `preflight --task` recognize prefixed task files next to legacy ones; legacy output is unchanged; ordering is stable (legacy by number, then prefixed by prefix and number).
+- [x] Digest, brief, `spine_validate.py memory` (open tasks), `staged` and `preflight --task` recognize prefixed task files next to legacy ones; legacy output is unchanged; ordering is stable (legacy by number, then prefixed by prefix and number).
   - Test: fixtures with `031-a.md`, `fj-001-b.md`, `ab-002-c.md` in `test_memory_digest.py`, `test_pilot_brief.py`, `test_memory_open_tasks.py`, `test_precommit_staged.py`, `test_preflight.py`.
-- [ ] `/spine-plan` step 4 calls `spine.py task next-id` (fallback text for an old `.spine`: legacy scan) and sets `branch: feature/<task_id>-<name>`; rule 02, the task template, README and AGENTS.md describe the format, the prefix setting and the known limits.
+- [x] `/spine-plan` step 4 calls `spine.py task next-id` (fallback text for an old `.spine`: legacy scan) and sets `branch: feature/<task_id>-<name>`; rule 02, the task template, README and AGENTS.md describe the format, the prefix setting and the known limits.
   - Test: `test_task_contract_alignment.py` asserts `/spine-plan` names `task next-id` and no longer says "scan … for max NNN"; rule 02 and template mention `<prefix>-NNN`.
-- [ ] No "Solo Lean" / solo-only framing remains in `rules/`, README intro and Spine's `project-brief.md` (the `global/` diff shown to the pilot before writing); `/spine-commit`'s solo PR default is left untouched and listed as a follow-up.
+- [x] No "Solo Lean" / solo-only framing remains in `rules/`, README intro and Spine's `project-brief.md` (the `global/` diff shown to the pilot before writing); `/spine-commit`'s solo PR default is left untouched and listed as a follow-up.
   - Test: `grep -rn -i "solo lean\|solo-lean" rules/ README.md` returns nothing (asserted in `test_task_contract_alignment.py`).
-- [ ] Full suite green.
+- [x] Full suite green.
   - Test: `pytest tests/`
 
 ## Test Strategy
@@ -118,4 +118,15 @@ Replace "scan for max NNN" with a deterministic ID allocator. `python3 .spine/sc
 
 ## Execution notes
 
+- 2026-12-04 — decision — A single-word `user.name` ("Madonna") gives its first two letters (`ma`) instead of failing; a name with fewer than two ASCII letters still exits 1 with the `spine.prefix` hint. Prefix pattern is 2-4 lowercase letters so `spine.prefix` can disambiguate same initials (`fjs`). → harvest decides on a decision entry
+- 2026-12-04 — deviation — `TASK_FILE_RE` now lives in `task_ids.py` and `memory.py` imports it, so every reader shares one definition (plan said "shared from one place"; no behavior change for legacy names).
+- 2026-12-04 — decision — `spine_validate.py task` checks `task_id` format always, and the `task_id` ↔ file name match only when the file name is a task name; fixtures named `task.md` keep validating.
+- 2026-12-04 — environment — `spine_validate.py task` already fails on pre-existing legacy completed tasks without frontmatter (008-012 and others); unrelated to this task, not touched.
+- 2026-12-04 — out-of-scope — `commands/spine-commit.md` "Solo workflow" PR default (lines 74-90), `templates/docs/workflow/gitflow-operacional.md` ("Solo Dev" title) and `tech-context.md` `WORKFLOW_MODE | solo-gitflow` still carry solo framing; behavior or wording change for a later team idea.
+- 2026-12-04 — out-of-scope — `commands/spine-execute.md` and `/spine-plan` checklist still say `feature/<descriptive-name>`; `feature/fj-001-x` already matches, so left unchanged.
+
 ## Execution evidence
+
+**Tests executed:** `pytest tests/unit/test_task_ids.py`, `pytest tests/` (full suite), `python3 scripts/spine_validate.py memory`
+**Test results:** `pytest tests/`: 545 passed. `test_task_ids.py`: 41 passed, including the two-clone parallel test (identities `Fernando Juste` and `Ana Borges` → `fj-001` / `ab-001`, both branches merge into develop with distinct files). `spine_validate.py memory`: OK (3 open tasks, within budget).
+**Manual / external evidence:** `docs/memory/global/project-brief.md` diff approved by the pilot in-session on 2026-12-04 before it was written.
