@@ -1,7 +1,7 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute task fj-001 — Remove Graphify from Spine
-next_command: /spine-execute @docs/memory/active_tasks/fj-001-remove-graphify.md
+next_step: Harvest task fj-001 so the Graphify removal is recorded and merged
+next_command: /spine-harvest @docs/memory/active_tasks/fj-001-remove-graphify.md
 next_alternatives: []
 ---
 # Progress

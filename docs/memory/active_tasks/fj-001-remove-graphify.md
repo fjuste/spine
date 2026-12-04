@@ -2,7 +2,7 @@
 task_id: fj-001
 title: Remove Graphify from Spine
 goal: No tracked Spine file outside the memory bank mentions Graphify, and the installer, validator and rules work without it.
-status: IN_PROGRESS
+status: REVIEW
 tags:
   - area/workflow
   - type/refactor
@@ -55,19 +55,19 @@ Remove every trace of Graphify from the framework so agents load a smaller conte
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] A guard test fails while any tracked source file mentions Graphify and passes once the removal is complete.
+- [x] A guard test fails while any tracked source file mentions Graphify and passes once the removal is complete.
   - Test: `tests/unit/test_no_graphify.py` walks `rules/`, `agents/`, `commands/`, `skills/`, `scripts/`, `templates/`, `tests/`, `README.md` and `AGENTS.md` (skipping `__pycache__` and itself) and asserts no file contains `graphify` (case-insensitive). Written first; fails on the current tree.
-- [ ] Rules, the `ask` agent and the commands carry no Graphify content, and the remaining numbering and cross-references stay coherent.
+- [x] Rules, the `ask` agent and the commands carry no Graphify content, and the remaining numbering and cross-references stay coherent.
   - Test: the guard test covers `rules/`, `agents/`, `commands/`; `git grep -n "3\.5" commands/spine-harvest.md` shows no dangling reference to the removed step; `tests/unit/test_ask_agent.py` and `tests/unit/test_bootstrap_refinement.py` pass with their Graphify assertions removed.
-- [ ] The installer and `update` have no Graphify option, prompt or setup code.
-  - Test: `spine.py install --with-graphify` and `spine.py install --no-graphify-prompt` exit with argparse status 2; `spine.py install --help` and `update --help` list no `graphify`; install and update tests pass without `--no-graphify-prompt`; `graphify_setup.py` and `merge-graphify-opencode.py` no longer exist and nothing imports them.
-- [ ] The validator has no `graphify` subcommand and bootstrap readiness no longer mentions a graph.
-  - Test: `spine_validate.py graphify` exits with status 2; `spine_validate.py bootstrap` output has no graph `NOTE`; the greenfield tests in `tests/unit/test_project_kickoff.py` pass with `.graphifyignore` out of the allow-list.
-- [ ] Templates, README and `AGENTS.md` describe Spine without Graphify.
+- [x] The installer and `update` have no Graphify option, prompt or setup code.
+  - Test: `spine.py install --with-graphify` and `spine.py install --no-graphify-prompt` are rejected with `unrecognized arguments` (the CLI exits 1, not argparse's 2); `spine.py install --help` and `update --help` list no `graphify`; install and update tests pass without `--no-graphify-prompt`; `graphify_setup.py` and `merge-graphify-opencode.py` no longer exist and nothing imports them.
+- [x] The validator has no `graphify` subcommand and bootstrap readiness no longer mentions a graph.
+  - Test: `spine_validate.py graphify` is rejected as an invalid subcommand (exit 1); `spine_validate.py bootstrap` output has no graph `NOTE`; the greenfield tests in `tests/unit/test_project_kickoff.py` pass with `.graphifyignore` out of the allow-list.
+- [x] Templates, README and `AGENTS.md` describe Spine without Graphify.
   - Test: the guard test covers `templates/`, `README.md` and `AGENTS.md`; `templates/dot.graphifyignore` is gone; the README table of contents and anchors still resolve (no link to `#optional-graphify`).
-- [ ] The whole suite passes and nothing else changed behavior.
+- [x] The whole suite passes and nothing else changed behavior.
   - Test: `pytest tests/` exits 0; `python3 scripts/spine_validate.py memory` still passes.
-- [ ] The memory bank stays valid (the decision entry already carries `task: fj-001-remove-graphify`).
+- [x] The memory bank stays valid (the decision entry already carries `task: fj-001-remove-graphify`).
   - Test: `python3 scripts/spine.py memory index` leaves no diff; `python3 scripts/spine_validate.py memory` passes.
 
 ## Test Strategy
@@ -109,3 +109,17 @@ Remove every trace of Graphify from the framework so agents load a smaller conte
 **Step 2:** Remove the Graphify blocks and rows from `AGENTS.md` (layout tree, install flags, Optional tooling, headroom line, slash-command line, gitignore notes).
 **Step 3:** Run the guard test and the full suite.
 **Commit:** `docs: remove Graphify from templates, README and AGENTS.md`
+
+## Execution notes
+- 2026-12-04 — deviation — Plan expected argparse status 2 for removed flags and for `spine_validate.py graphify`; both CLIs wrap argparse errors and exit 1. Same behavior (rejected), criteria text adjusted; no change of scope.
+- 2026-12-04 — decision — `_command_output` is shared with the MkDocs validator, so it stayed and moved under the mkdocs section of `scripts/spine_validate.py`; the `_fake_run` test helper moved the same way. `parse_semver`, `_file_contains`, `_exists` and `SEMVER_RE` were Graphify-only and went away.
+- 2026-12-04 — deviation — Removing `/spine-execute` step 5 and the first bootstrap discovery item left numbering gaps, so later steps were renumbered (execute 6→5 … 10→9, with the `see step 9` reference fixed; bootstrap list 3→2, 4→3). Harvest keeps 3.6/3.7 (no later step references 3.5).
+- 2026-12-04 — deviation — The guard scans README too, so the v2.2.0 history line lost "Graphify" and the new Unreleased bullet names the removal without the term, pointing at the decision by date.
+- 2026-12-04 — environment — `spine_validate.py bootstrap` run in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (this repo has no `docs/memory/epics/`); unrelated to this task.
+- 2026-12-04 — incident — A first check of the removed flags passed `"install --with-graphify"` as one shell word (zsh does not split), so it proved nothing; redone with separate arguments plus a valid-flag control.
+- 2026-12-04 — out-of-scope — Consumer artifacts of the removed integration (`graphify-out/`, the `CLAUDE.md` section, hooks, OpenCode plugin) still exist in the one existing consumer; to be removed by hand → no promotion.
+
+## Execution evidence
+**Tests executed:** `python3 -m pytest -q tests/unit/test_no_graphify.py` (red before the removal), then `python3 -m pytest -q tests` (full suite) after each group and at the end; `python3 scripts/spine_validate.py memory`; `python3 scripts/spine.py memory index`.
+**Test results:** guard test failed on the unmodified tree, then 600 passed (full suite) with no failures; memory bank within budget and `INDEX.md` files up to date. Manual: `install --with-graphify`, `install --no-graphify-prompt`, `update --graphify-init` and `install --graphify-uninstall` each exit 1 with `unrecognized arguments`, while the valid control `install --no-mkdocs-prompt --dry-run` exits 0; `install --help` and `update --help` list no Graphify option; `spine_validate.py graphify` is an invalid choice; `spine_validate.py mkdocs` still runs; `git grep -il graphify -- . ':!docs/memory'` lists only `tests/unit/test_no_graphify.py`.
+**Manual / external evidence:** none; no consumer project was touched. Commits on `feature/fj-001-remove-graphify`: plan record, guard test, instructions, validator, installer, templates and docs.
