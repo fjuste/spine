@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-01
+last_updated: 2026-12-04
 last_reviewed: 2026-11-17
 review_cadence: monthly
 goals_active: 6
@@ -25,6 +25,7 @@ sources:
 
 | Completed on | Type | ID | Title | Tasks |
 |---|---|---|---|---|
+| 2026-12-04 | Idea | I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | 032 |
 | 2026-12-01 | Idea | I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | 031 |
 | 2026-11-17 | Idea | I8 | git `pre-commit` memory validation (agent-neutral) | 026 |
 | 2026-11-16 | Idea | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | 025 |
@@ -114,7 +115,7 @@ sources:
 | I13 | Hook guard rails: protected branches, `completed_tasks/`, `.env` (H4) | G2 | 180 (5×6×6) | 6 | Candidate |  |
 | I14 | Command/prompt lint: repeated instructions, contradictions, actions without precondition | G2 | 144 (4×6×6) | 6 | Candidate |  |
 | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | G5 | 216 (6×6×6) | 6 | Done | 2026-11-16 |
-| I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | G3 | 252 (6×7×6) | 7 | In Progress |  |
+| I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | G3 | 252 (6×7×6) | 7 | Done | 2026-12-04 |
 | I17 | Formal quality gates in harvest → "partial harvest" with listed blockers (AgentHub A.2) | G3 | 252 (6×6×7) | 6 | Candidate |  |
 | I18 | Operational follow-ups with owner/ETA/closing criterion in execution evidence (AgentHub B.1/B.3 delta over v2.2.0) | G3 | 210 (5×6×7) | 6 | Candidate |  |
 | I19 | PR template mirrors execution evidence (AgentHub F) | G3 | 192 (4×6×8) | 6 | Candidate |  |
@@ -193,4 +194,5 @@ sources:
 | 2026-12-01 | I10 | Planned as task 031-preflight-sync-check (In Progress); script and command steps now, prompt hook deferred to I12 |
 | 2026-12-01 | I10 | Harvested task 031-preflight-sync-check → Done (script and command steps; the prompt hook part is left to I12) |
 | 2026-12-01 | I16 | Planned as task 032-harvest-docs-git-split (In Progress); one command in two parts; git closure stays in harvest, made explicit (ends on a clean develop) |
+| 2026-12-04 | I16 | Harvested task 032-harvest-docs-git-split → Done |
 | 2026-12-01 | I38 | Added via --add-ideas (G4). A consumer team recommended `AGENTS.md`/`CLAUDE.md` as the standard entry file. Scoped as a static seeded template, distinct from I7 (generated entry file, G1); decide at planning whether to merge the two. Impact 3: does not move G4's conflict metric, it helps teammates on a clean clone (`.spine` is gitignored, so `.claude/rules` and `.cursor/rules` symlinks dangle) and other agent tools. Confidence 4: one team recommendation plus the dangling-symlink analysis, no usage data. Ease 6: one template, an installer seed step, one bootstrap fill step. |

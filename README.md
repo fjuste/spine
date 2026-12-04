@@ -655,7 +655,7 @@ flowchart TD
 - During implementation:
   - avoid new abstractions without at least two real use cases;
   - record relevant technical decisions.
-- Before closing the task (`/spine-harvest`):
+- Before closing the task (`/spine-harvest`: Part A closes the docs, Part B commits, merges the feature branch into `develop`, deletes it and ends on `develop`; it never pushes):
   - write the delivery entry in `docs/memory/ledger/deliveries/` and refresh Current state in `docs/memory/ledger/progress.md`;
   - add or update `docs/memory/ledger/learnings/` entries when applicable;
   - record decisions as `docs/memory/ledger/decisions/` entries;

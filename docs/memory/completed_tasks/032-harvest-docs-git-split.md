@@ -2,7 +2,7 @@
 task_id: 032
 title: Harvest docs closure and git closure
 goal: /spine-harvest is organised in two parts, docs closure then git closure, drops its redundant steps, and ends on a clean develop ready for the next cycle
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -11,8 +11,8 @@ base: develop
 execution_skill: test-driven-development
 roadmap_idea: I16
 created_at: 2026-12-01
-updated_at: 2026-12-01
-completed_at:
+updated_at: 2026-12-04
+completed_at: 2026-12-04
 related_learnings: []
 ---
 
@@ -91,3 +91,21 @@ Restructure `commands/spine-harvest.md` into **Part A — Docs closure** (steps 
 **Files:** `README.md`, `AGENTS.md`
 **Step 1:** README daily routine and AGENTS.md line.
 **Step 2:** Full suite; update tests that pinned removed text and record each one in `## Execution notes`.
+
+## Execution notes
+
+- 2026-12-03 — environment — The plan was committed outside this session (`9ef2d3b`), which also added roadmap idea I38; execution started from that commit with a clean tree. → no promotion
+- 2026-12-03 — rework — The first order-of-parts test used `text.index("6. **")`, which matches `3.6. **MkDocs`; it now anchors on `"\n6. **Git Consolidation"`. → no promotion
+- 2026-12-03 — rework — Trimming harvest text to the 13,300-character ceiling removed two phrases other tests pin (`roadmap dates --apply` and `no date` in step 5.1); `test_roadmap_dates.py` caught both and the phrases were restored in a shorter form. The ceiling was met at 13,292. → no promotion
+- 2026-12-03 — decision — Step numbers and every pinned anchor were kept, so no existing test needed editing; only the new `test_harvest_split.py` was added. → no promotion
+- 2026-12-03 — out-of-scope — The divergence stays: `/spine-commit` asks before any merge, harvest merges without asking (pilot chose to keep harvest as is). → no promotion
+
+## Execution evidence
+
+**Tests executed:** `pytest -v tests/unit/test_harvest_split.py`; `pytest tests/`; `python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/032-harvest-docs-git-split.md`
+**Test results:** 12 new tests pass (Parts and anchors, Part B preconditions, order, prohibitions, pre-commit rule, final state, redundancies, size ceiling, AGENTS.md and README wording); full suite 482 passed. `commands/spine-harvest.md` went from 14,854 to 13,292 characters.
+**Manual / external evidence:** 2026-12-03, branch `feature/harvest-docs-git-split`: read the final `commands/spine-harvest.md` top to bottom (Part A steps 0 to 5.1, Part B step 6, step 7). The real run (`/spine-harvest` ending on a clean `develop`) happens when this task is harvested.
+
+## Delivery summary
+
+Harvested 2026-12-04. Evidence: 12 new tests plus the full suite (482 passed), harvest 14,854 to 13,292 characters; manual read of the final file. All five execution notes were routed as `no promotion` (environment, two rework slips caught by tests, a kept decision, and the known `/spine-commit` divergence the pilot accepted). No Graphify or MkDocs in this repo. Delivery entry: `ledger/deliveries/2026-12-04-032-harvest-docs-git-split.md`. I16 set to Done.

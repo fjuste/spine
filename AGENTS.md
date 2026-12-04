@@ -380,7 +380,7 @@ Available in `commands/`:
 - `/spine-bootstrap` — initial assessment and memory bank fill
 - `/spine-plan` — task plan in memory bank (native Plan draft as input; conditional `@grill-me` discovery)
 - `/spine-execute` — implement active task with validation
-- `/spine-harvest` — consolidate learnings and close task
+- `/spine-harvest` — consolidate learnings and close the task (Part A, docs), then commit, merge into `develop` and return to it (Part B, git; never pushes)
 - `/spine-roadmap` — fill or update roadmap with GIST-informed Goals and ICE-scored Idea Bank
 - `/spine-commit` — commit with branch safety checks
 - `/spine-promote` — GitFlow branch promotion

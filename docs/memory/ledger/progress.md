@@ -1,15 +1,15 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute task 032 - Harvest docs closure and git closure
-next_command: /spine-execute @docs/memory/active_tasks/032-harvest-docs-git-split.md
+next_step: Decide the open v2.3 ideas (I9 waits for I12, I5 and I2 low impact) with a roadmap review
+next_command: /spine-roadmap --review
 next_alternatives:
-  - /spine-roadmap --review
+  - /spine-plan I38
   - Run the manual IDE check for model tiers (task 029 evidence)
 ---
 # Progress
 
 ## Current state
-- In flight: none. 031-preflight-sync-check delivered (2026-12-01): `spine.py preflight` and step 0 in plan, execute and harvest. 029 and 030 delivered the same day.
+- In flight: none. 032-harvest-docs-git-split delivered (2026-12-04): harvest in Part A (docs) and Part B (git, ends on a clean develop). 031 preflight, 030 and 029 delivered 2026-12-01.
 - Blocked: nothing. Pending: manual IDE check of model tiers (task 029 evidence); the I10 prompt hook waits for I12.
 - Next: see the recorded next step (`spine.py brief`). Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
