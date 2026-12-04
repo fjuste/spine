@@ -2,7 +2,7 @@
 task_id: 033
 title: Unique task IDs per developer
 goal: New tasks get a collision-free <prefix>-NNN ID from a script, so two developers planning on different branches never pick the same task number
-status: REVIEW
+status: DONE
 tags:
   - area/memory
   - area/workflow
@@ -14,7 +14,7 @@ execution_skill: test-driven-development
 roadmap_idea: I23
 created_at: 2026-12-04
 updated_at: 2026-12-04
-completed_at:
+completed_at: 2026-12-04
 related_learnings: []
 ---
 
@@ -118,15 +118,21 @@ Replace "scan for max NNN" with a deterministic ID allocator. `python3 .spine/sc
 
 ## Execution notes
 
-- 2026-12-04 — decision — A single-word `user.name` ("Madonna") gives its first two letters (`ma`) instead of failing; a name with fewer than two ASCII letters still exits 1 with the `spine.prefix` hint. Prefix pattern is 2-4 lowercase letters so `spine.prefix` can disambiguate same initials (`fjs`). → harvest decides on a decision entry
-- 2026-12-04 — deviation — `TASK_FILE_RE` now lives in `task_ids.py` and `memory.py` imports it, so every reader shares one definition (plan said "shared from one place"; no behavior change for legacy names).
-- 2026-12-04 — decision — `spine_validate.py task` checks `task_id` format always, and the `task_id` ↔ file name match only when the file name is a task name; fixtures named `task.md` keep validating.
-- 2026-12-04 — environment — `spine_validate.py task` already fails on pre-existing legacy completed tasks without frontmatter (008-012 and others); unrelated to this task, not touched.
-- 2026-12-04 — out-of-scope — `commands/spine-commit.md` "Solo workflow" PR default (lines 74-90), `templates/docs/workflow/gitflow-operacional.md` ("Solo Dev" title) and `tech-context.md` `WORKFLOW_MODE | solo-gitflow` still carry solo framing; behavior or wording change for a later team idea.
-- 2026-12-04 — out-of-scope — `commands/spine-execute.md` and `/spine-plan` checklist still say `feature/<descriptive-name>`; `feature/fj-001-x` already matches, so left unchanged.
+- 2026-12-04 — decision — A single-word `user.name` ("Madonna") gives its first two letters (`ma`) instead of failing; a name with fewer than two ASCII letters still exits 1 with the `spine.prefix` hint. Prefix pattern is 2-4 lowercase letters so `spine.prefix` can disambiguate same initials (`fjs`). → DEC 2026-12-04-prefixed-task-ids
+- 2026-12-04 — deviation — `TASK_FILE_RE` now lives in `task_ids.py` and `memory.py` imports it, so every reader shares one definition (plan said "shared from one place"; no behavior change for legacy names). → no promotion
+- 2026-12-04 — decision — `spine_validate.py task` checks `task_id` format always, and the `task_id` ↔ file name match only when the file name is a task name; fixtures named `task.md` keep validating. → no promotion
+- 2026-12-04 — environment — `spine_validate.py task` already fails on pre-existing legacy completed tasks without frontmatter (008-012 and others); unrelated to this task, not touched. → no promotion
+- 2026-12-04 — out-of-scope — `commands/spine-commit.md` "Solo workflow" PR default (lines 74-90), `templates/docs/workflow/gitflow-operacional.md` ("Solo Dev" title) and `tech-context.md` `WORKFLOW_MODE | solo-gitflow` still carry solo framing; behavior or wording change for a later team idea. → Known Opportunities
+- 2026-12-04 — out-of-scope — `commands/spine-execute.md` and `/spine-plan` checklist still say `feature/<descriptive-name>`; `feature/fj-001-x` already matches, so left unchanged. → no promotion
 
 ## Execution evidence
 
 **Tests executed:** `pytest tests/unit/test_task_ids.py`, `pytest tests/` (full suite), `python3 scripts/spine_validate.py memory`
 **Test results:** `pytest tests/`: 545 passed. `test_task_ids.py`: 41 passed, including the two-clone parallel test (identities `Fernando Juste` and `Ana Borges` → `fj-001` / `ab-001`, both branches merge into develop with distinct files). `spine_validate.py memory`: OK (3 open tasks, within budget).
 **Manual / external evidence:** `docs/memory/global/project-brief.md` diff approved by the pilot in-session on 2026-12-04 before it was written.
+
+## Delivery summary
+
+Delivered on `feature/unique-task-ids`. Evidence: `pytest tests/` 545 passed (41 new in `test_task_ids.py`, including the two-clone parallel test); `spine_validate.py memory` OK; `project-brief.md` diff approved by the pilot.
+
+Execution notes routed: single-word prefix rule and prefix pattern → `DEC 2026-12-04-prefixed-task-ids`; shared `TASK_FILE_RE`, validator filename check, legacy-task validator failures, `feature/<descriptive-name>` wording → no promotion; solo wording left in `/spine-commit`, the gitflow template and `tech-context.md` → Known Opportunities. No learnings (no incident or rework). Follow-up suggested to the pilot, not recorded as an idea: `SPINE_PREFIX` env override for CI and agent sandboxes without a git identity.

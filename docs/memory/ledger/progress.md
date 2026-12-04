@@ -1,17 +1,17 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute task 033 — Unique task IDs per developer (035 epic model waits for it)
-next_command: /spine-execute @docs/memory/active_tasks/033-unique-task-ids.md
+next_step: Execute task 035 — Epic model (depends on 033, now delivered)
+next_command: /spine-execute @docs/memory/active_tasks/035-epic-model.md
 next_alternatives:
   - /spine-execute @docs/memory/active_tasks/034-project-kickoff.md
-  - /spine-roadmap --review (add the kickoff idea and link task 034)
+  - /spine-roadmap --review (I23 Done; consider an env override and duplicate-prefix detection with I24)
 ---
 # Progress
 
 ## Current state
-- In flight: none. 032-harvest-docs-git-split delivered (2026-12-04): harvest in Part A (docs) and Part B (git, ends on a clean develop). 031 preflight, 030 and 029 delivered 2026-12-01.
+- In flight: none. 033-unique-task-ids delivered (2026-12-04): new tasks get `<prefix>-NNN` from `spine.py task next-id`, legacy `NNN` stays valid. 032 harvest split delivered earlier today; 031, 030, 029 on 2026-12-01.
 - Blocked: nothing. Pending: manual IDE check of model tiers (task 029 evidence); the I10 prompt hook waits for I12.
-- Next: see the recorded next step (`spine.py brief`). Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
+- Next: see the recorded next step (`spine.py brief`). Candidates: `SPINE_PREFIX` env override for CI and agent sandboxes; `--no-pre-commit-prompt`; `vendor` refuses the Spine repo.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

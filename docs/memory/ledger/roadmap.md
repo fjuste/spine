@@ -26,6 +26,7 @@ sources:
 | Completed on | Type | ID | Title | Tasks |
 |---|---|---|---|---|
 | 2026-12-04 | Idea | I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | 032 |
+| 2026-12-04 | Idea | I23 | Unique task IDs (RFC SPN-22-01) | 033 |
 | 2026-12-01 | Idea | I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | 031 |
 | 2026-11-17 | Idea | I8 | git `pre-commit` memory validation (agent-neutral) | 026 |
 | 2026-11-16 | Idea | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | 025 |
@@ -122,7 +123,7 @@ sources:
 | I20 | Hook: execution-record nudge at end of turn while `IN_PROGRESS` (H5) | G3 | 150 (5×5×6) | 5 | Candidate |  |
 | I21 | `/spine-memory-audit` (AgentHub A.3) | G3 | 125 (5×5×5) | 5 | Candidate |  |
 | I22 | Skill usage record + scorecard + contextual recommendation (AgentHub C.1–C.3) | G3 | 80 (4×4×5) | 4 | Candidate |  |
-| I23 | Unique task IDs (RFC SPN-22-01) | G4 | 280 (7×8×5) | 8 | In Progress |  |
+| I23 | Unique task IDs (RFC SPN-22-01) | G4 | 280 (7×8×5) | 8 | Done | 2026-12-04 |
 | I24 | Ownership + claim via push (RFC SPN-22-03) | G4 | 216 (6×6×6) | 6 | Candidate |  |
 | I25 | One-entry-per-file ledgers; `progress`/`learnings` become generated views reusing the I3 generator (RFC SPN-22-02) — shipped as `ledger/{decisions,learnings,deliveries}/` + generated `INDEX.md` (merge=union) + `memory migrate` | G4 | 224 (7×8×4) | 8 | Done | 2026-11-14 |
 | I26 | `risk: low\|medium\|high` + proportional human gate; absorbs lite/full templates (RFC SPN-23-03, AgentHub B.2) | G5 | 252 (7×6×6) | 6 | Candidate |  |
@@ -198,3 +199,4 @@ sources:
 | 2026-12-01 | I38 | Added via --add-ideas (G4). A consumer team recommended `AGENTS.md`/`CLAUDE.md` as the standard entry file. Scoped as a static seeded template, distinct from I7 (generated entry file, G1); decide at planning whether to merge the two. Impact 3: does not move G4's conflict metric, it helps teammates on a clean clone (`.spine` is gitignored, so `.claude/rules` and `.cursor/rules` symlinks dangle) and other agent tools. Confidence 4: one team recommendation plus the dangling-symlink analysis, no usage data. Ease 6: one template, an installer seed step, one bootstrap fill step. |
 | 2026-12-04 | I23 | Planned as task 033-unique-task-ids (In Progress); `<prefix>-NNN` IDs from `spine.py task next-id`, default for all new tasks, legacy NNN stays valid; Solo Lean framing removed |
 | 2026-12-04 | I27 | Planned as task 035-epic-model (In Progress); epic file + PLANNING stubs with `epic`/`depends_on`, derived status and ready list; orchestrator and worktrees (I32) left for a follow-up; depends on 033 |
+| 2026-12-04 | I23 | Harvested task 033-unique-task-ids → Done |
