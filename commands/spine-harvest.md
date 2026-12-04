@@ -23,8 +23,6 @@ Act as a Tech Lead and Knowledge Manager.
 
 3. **Final Verification:** Run the full test suite to ensure there are no regressions.
 
-3.5. **Graphify refresh (only when Graphify is in use):** proceed only if `graphify-out/graph.json` exists. If the `graphify` CLI is available, run `graphify update .` from the project root; if it is missing or fails, note it in the summary and do not block harvest or Git consolidation.
-
 3.6. **MkDocs refresh (only when MkDocs is in use):**
     - Proceed only if `docs/mkdocs/mkdocs.yml` exists. Do **not** rely on bare `mkdocs` on PATH. From the project root run the first command that works:
       1. `uv run --extra docs mkdocs build -f docs/mkdocs/mkdocs.yml --strict` (preferred when `uv` + a `docs` extra / `requirements-docs.txt` exist)
@@ -115,4 +113,4 @@ Act as a Tech Lead and Knowledge Manager.
    - Never `git push` or `git push --force`: the pilot pushes, for example with `/spine-commit`.
    - Final state: `git branch --show-current` prints `develop` and `git status --short` prints nothing: ready for the next cycle. If not, report what is off in step 7.
 
-7. **Summary:** Present a concise summary of what was learned and improved: Graphify refresh status when step 3.5 ran (or was skipped/failed) and whether `graphify query` was used; MkDocs build status when step 3.6 ran; the execution record outcome of step 3.7 (notes promoted and where, or that a legacy task had no `## Execution notes` / `## Execution evidence`); for step 4d, whether the Idea Bank row was updated and to which Status (`Done` / `In Progress` / missing), and suggest `/spine-roadmap --review` for ICE re-score; the memory budget outcome of step 4c.1 (whether Current state was compacted; each remaining `WARNING:` as a follow-up with scope and suggested owner); and the final state of step 6: current branch `develop` and a clean tree, or what is off.
+7. **Summary:** Present a concise summary of what was learned and improved: MkDocs build status when step 3.6 ran; the execution record outcome of step 3.7 (notes promoted and where, or that a legacy task had no `## Execution notes` / `## Execution evidence`); for step 4d, whether the Idea Bank row was updated and to which Status (`Done` / `In Progress` / missing), and suggest `/spine-roadmap --review` for ICE re-score; the memory budget outcome of step 4c.1 (whether Current state was compacted; each remaining `WARNING:` as a follow-up with scope and suggested owner); and the final state of step 6: current branch `develop` and a clean tree, or what is off.

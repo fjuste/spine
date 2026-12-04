@@ -63,47 +63,11 @@ python3 .spine/scripts/spine.py update --no-pull
 python3 .spine/scripts/spine.py update --replace-opencode
 ```
 
-- Include Graphify setup:
-
-```bash
-python3 .spine/scripts/spine.py update --with-graphify
-```
-
 - Include MkDocs setup:
 
 ```bash
 python3 .spine/scripts/spine.py update --with-mkdocs
 ```
-
-- Include Graphify setup + initial graph build:
-
-```bash
-python3 .spine/scripts/spine.py update --graphify-init
-```
-
-### Adopt Graphify on an existing project
-
-When the consumer project already uses Spine but Graphify is not fully integrated:
-
-1. Install Graphify CLI on the machine if needed: `uv tool install graphifyy` (recommended).
-2. **Primary (interactive):** from project root, run install or update — answer **yes** at the Graphify prompt when integration is incomplete:
-
-```bash
-python3 .spine/scripts/spine.py install
-# or: python3 .spine/scripts/spine.py install --update
-```
-
-3. **Non-interactive:** `python3 .spine/scripts/spine.py update --graphify-init` (pulls Spine, reconciles symlinks, full co-install).
-
-This copies `.graphifyignore` if missing, runs `graphify update .`, co-installs Graphify for Cursor + OpenCode + Claude Code (default targets), merges OpenCode plugin into `opencode.json`, and preserves `docs/memory/`.
-
-4. Verify tri-platform integration:
-
-```bash
-python3 .spine/scripts/spine_validate.py graphify
-```
-
-5. Refresh after large refactors: `graphify update .`
 
 ### Adopt MkDocs on an existing project
 
@@ -144,7 +108,6 @@ Always report:
 - `opencode.json` mode used (merge or replace).
 - Confirmation that `docs/memory/` was preserved.
 - Whether update printed the legacy log files hint, and the `spine.py memory migrate` result when it was run.
-- Graphify status when `--with-graphify` or `--graphify-init` was used: `.graphifyignore`, `graphify-out/graph.json`, per-IDE integration (Cursor mdc, OpenCode plugin, Claude hook), result of `spine_validate.py graphify`, and refresh command if graph build failed.
 - MkDocs status when `--with-mkdocs` was used: `docs/mkdocs/mkdocs.yml`, `docs/mkdocs/index.md`, result of `spine_validate.py mkdocs`, and build command if build failed.
 - Any blockers and exact command to recover.
 

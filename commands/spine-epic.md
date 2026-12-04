@@ -27,7 +27,6 @@ Act as a Senior Software Architect. Break **one** Idea Bank item into an epic an
    - An epic file in `docs/memory/epics/` already carries `roadmap_idea: I<n>`: stop, show `python3 .spine/scripts/spine.py epic status <epic_id>` and ask whether to continue that epic instead.
 2. **Discovery (`@grill-me`):** Run `@grill-me` unless `$ARGUMENTS` contains `skip discovery`, `no grill` or `direct plan`. Aim it at the decomposition: what the idea must deliver, the smallest deliverable slices, which slices can run in parallel, what forces an order, what is out of scope. One question at a time, with a recommended answer; explore the code before asking what the code can answer.
    - Read the Core SYNC digest, `domain-glossary.md`, `system-patterns.md` and `ledger/decisions/INDEX.md`; promote terms and decisions per the skill.
-   - If `graphify-out/graph.json` exists, follow `02-memory-bank.md` **Graphify Discovery Protocol**.
    - Do not write any file until discovery is complete or skipped.
 3. **Epic file:** Run `python3 .spine/scripts/spine.py epic next-id` and use the printed `<prefix>-E<NN>` as `epic_id` (e.g. `fj-E01`). If it exits 1, show its message (`git config spine.prefix <xx>`) and stop. Copy `docs/memory/epics/_epic-template.md` to `docs/memory/epics/<epic_id>-<descriptive-name>.md` and fill it:
    - Frontmatter: `epic_id`, `title`, `goal`, `roadmap_idea: I<n>`, `tags` (1–5 per `docs/governance/memory-tags-policy.md`), `created_at`, `updated_at` (today).

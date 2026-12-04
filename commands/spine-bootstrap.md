@@ -11,7 +11,7 @@ model-tier: deep
 
 Act as the project's Initial Assessment Architect.
 
-**Goal:** Build a complete, **agent-ready** project context layer. Deep assessment of source code and Graphify (when present), then fill memory bank documents with maximal detail for **agent consumption** (tiered SYNC), not human storytelling.
+**Goal:** Build a complete, **agent-ready** project context layer. Deep assessment of source code, then fill memory bank documents with maximal detail for **agent consumption** (tiered SYNC), not human storytelling.
 
 **Bootstrap is not planning.** Do not create active tasks, plans, or modify `roadmap.md`. Delivery starts with `/spine-plan`.
 
@@ -67,9 +67,8 @@ Goal: **complete project understanding**. Do not write memory bank files until a
 **Discovery order:**
 
 1. `$ARGUMENTS` (if non-empty)
-2. **Graphify** when `graphify-out/graph.json` exists: follow `02-memory-bank.md` **Graphify Discovery Protocol** — read `GRAPH_REPORT.md`, run `graphify query` for architecture/modules/entry points/integrations, confirm with targeted file reads. Run `python3 .spine/scripts/spine_validate.py graphify` and report per-IDE status in the summary.
-3. **Source and configs:** README, manifests, CI, infra, entry points, layer structure, tests, env patterns
-4. Existing memory bank (re-bootstrap) — conflicts → **Gaps**, do not silently overwrite
+2. **Source and configs:** README, manifests, CI, infra, entry points, layer structure, tests, env patterns
+3. Existing memory bank (re-bootstrap) — conflicts → **Gaps**, do not silently overwrite
 
 **Assessment must cover:**
 
@@ -84,9 +83,8 @@ Goal: **complete project understanding**. Do not write memory bank files until a
 | **Opportunities** (unplanned improvements, not scheduled work) | `product-context.md` § Known Opportunities (unplanned) |
 | Scope, goals, boundaries | `project-brief.md`, `product-context.md` |
 | Git default branch vs Spine GitFlow (`develop` + `feature/*`) | `tech-context.md`, summary **Gaps** if mismatch |
-| Graphify status (active / stale / absent; check `graphify-out/`, `graphify-out/graph.json`, `.graphifyignore`) | `system-patterns.md`, summary |
 
-**Hunt signals:** Graphify clusters; grep `TODO|FIXME|HACK|override|custom`; payment/checkout/auth/shipping directories; `$ARGUMENTS`.
+**Hunt signals:** grep `TODO|FIXME|HACK|override|custom`; payment/checkout/auth/shipping directories; `$ARGUMENTS`.
 
 **Depth bar:** If any global section would still read like `[Fill in]` after Step 2, assessment was insufficient — explore deeper.
 
@@ -128,7 +126,7 @@ Goal: **complete project understanding**. Do not write memory bank files until a
 - `docs/memory/global/project-brief.md`
 - `docs/memory/global/product-context.md` (incl. § Known Opportunities (unplanned))
 - `docs/memory/global/domain-glossary.md`
-- `docs/memory/global/system-patterns.md` (preserve Graphify section; incl. § Project-Specific Alterations)
+- `docs/memory/global/system-patterns.md` (incl. § Project-Specific Alterations)
 - `docs/memory/global/tech-context.md` (incl. § Known Risks)
 - `docs/memory/ledger/decisions/` (baseline entry; see `02-memory-bank.md` § Ledger entries)
 
@@ -163,7 +161,6 @@ Always include:
 - **Created vs. updated vs. preserved**
 - **Gaps:** Credentials, business rules, stakeholder intent, branch policy exceptions, unresolved domain terms
 - **Setup status:** `spine_validate.py bootstrap` result
-- **Graphify status:** active / partial / absent; per-IDE integration (Cursor mdc, OpenCode plugin, Claude hook); whether `GRAPH_REPORT.md` was read and sample `graphify query` commands run; suggest README § Optional: Graphify if medium/large repo without Graphify
 - **GitFlow note:** default branch vs Spine target (`develop` + `feature/*`)
 - **Next step:** `/spine-plan <goal>` — bootstrap does not produce plans or tasks (greenfield kickoff: `/spine-roadmap` first, to turn the MVP scope into goals and ideas)
 - **Re-bootstrap:** idempotent enrichment only
@@ -188,7 +185,7 @@ If user asks for a plan, task, or roadmap: "Bootstrap builds agent context only.
 ## Acceptance criteria (command behavior)
 
 - [ ] Runs `spine_validate.py bootstrap` before assessment
-- [ ] Deep assessment of source code and Graphify (when present) before writing
+- [ ] Deep assessment of source code before writing
 - [ ] `greenfield: yes`: runs the `project-kickoff` interview from `.spine/skills/project-kickoff/` in place of the assessment; code-bearing repos keep Step 1 unchanged
 - [ ] Fills `global/*`, `progress.md` Current state and the baseline `ledger/decisions/` entry (plus `ledger/learnings/` if applicable) with agent-optimized detail
 - [ ] Documents alterations, risks, and opportunities when evidence exists

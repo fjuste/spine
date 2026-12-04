@@ -254,7 +254,6 @@ def test_bootstrap_branches_on_greenfield_to_the_kickoff_skill() -> None:
 def test_bootstrap_keeps_the_code_assessment_path() -> None:
     text = _bootstrap_text()
     assert "## Step 1 — Deep assessment" in text
-    assert "Graphify Discovery Protocol" in text
     assert "**No `@grill-me`:**" in text
 
 

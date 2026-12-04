@@ -7,7 +7,7 @@ alwaysApply: true
 # CORE PROTOCOL
 
 ## 1. Mandatory minimum flow
-1. **Sync & clarify:** Follow `02-memory-bank.md` — tiered SYNC, Core tier via `python3 .spine/scripts/spine.py memory digest` (do its `SETUP:` work when flagged; legacy file list only if the command fails); when `graphify-out/graph.json` exists, follow the **Graphify Discovery Protocol** (`GRAPH_REPORT.md` → `graphify query` → targeted file reads), then post-SYNC assumptions, ambiguities, and simplest approach.
+1. **Sync & clarify:** Follow `02-memory-bank.md` — tiered SYNC, Core tier via `python3 .spine/scripts/spine.py memory digest` (do its `SETUP:` work when flagged; legacy file list only if the command fails), then post-SYNC assumptions, ambiguities, and simplest approach.
 2. **Plan:** create/update `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` matching `_task-template.md` (`task_id` from `python3 .spine/scripts/spine.py task next-id`) (Obsidian frontmatter + body sections; optional `## Implementation Plan` for bite-sized steps). Do not create the branch during planning.
 3. **Branch:** at execution time, create or switch to `branch` from task frontmatter, based on `base`.
 4. **Test (TDD):**
@@ -31,7 +31,6 @@ alwaysApply: true
 - [ ] `docs/memory/global/domain-glossary.md` updated (if canonical domain terms were promoted during discovery)
 
 ## 3. Guard rails
-- When the user types `/graphify`, invoke the graphify skill before other work (rebuild, query, or explain per skill).
 - **Pilot brief:** when the pilot asks where the project stands or what is next, or resumes after a break, run `python3 .spine/scripts/spine.py brief` and show its output verbatim in a code block, then add at most two lines of your own. Do not rebuild that answer from memory files. If the command fails, use the digest's Current state and suggest `python3 .spine/scripts/spine.py update`.
 - Never use `git push --force`.
 - Never bypass git hooks with `git commit --no-verify`. When the pre-commit memory check (`spine_validate.py staged`) rejects a commit, fix the files it names, `git add` them, and commit again.
