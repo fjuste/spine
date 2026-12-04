@@ -13,6 +13,7 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py memory migrate [--apply]
     python3 .spine/scripts/spine.py roadmap dates [--apply]
     python3 .spine/scripts/spine.py brief
+    python3 .spine/scripts/spine.py task next-id
 
 ``update`` pulls the Spine clone and then reconciles wiring.
 ``install --update`` only reconciles wiring; it does not run ``git pull``.
@@ -39,6 +40,7 @@ from spine_cli.roadmap_dates import run_roadmap
 from spine_cli.migrate import run_migrate
 from spine_cli.options import Options
 from spine_cli.preflight import run_preflight
+from spine_cli.task_ids import run_task_next_id
 from spine_cli.uninstall import run_uninstall
 from spine_cli.update import run_update
 
@@ -130,6 +132,10 @@ def _cmd_brief(args: argparse.Namespace) -> int:
 
 def _cmd_preflight(args: argparse.Namespace) -> int:
     return run_preflight(args.project_root, args.task, not args.no_fetch)
+
+
+def _cmd_task(args: argparse.Namespace) -> int:
+    return run_task_next_id(args.project_root)
 
 
 def _cmd_roadmap(args: argparse.Namespace) -> int:
@@ -236,6 +242,11 @@ def build_parser() -> argparse.ArgumentParser:
     preflight.add_argument("--task", default=None, help="Task file whose branch and base are checked")
     preflight.add_argument("--no-fetch", action="store_true", help="Skip git fetch (offline)")
     preflight.set_defaults(handler=_cmd_preflight)
+
+    task = sub.add_parser("task", help="Task helpers")
+    task.add_argument("action", choices=["next-id"], help="next-id: print the next collision-free <prefix>-NNN task ID")
+    task.add_argument("--project-root", default=None, help="Consumer project root")
+    task.set_defaults(handler=_cmd_task)
     return parser
 
 
