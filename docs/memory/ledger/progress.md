@@ -1,10 +1,8 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Add the greenfield kickoff idea to the roadmap and set roadmap_idea on task 034 (completed_tasks)
-next_command: /spine-roadmap --review
-next_alternatives:
-  - /spine-epic I<n> (verify the command end to end, task 035's open criterion)
-  - Run /spine-bootstrap on a real empty repo to try the kickoff interview live
+next_step: Execute task fj-001 — Remove Graphify from Spine
+next_command: /spine-execute @docs/memory/active_tasks/fj-001-remove-graphify.md
+next_alternatives: []
 ---
 # Progress
 
