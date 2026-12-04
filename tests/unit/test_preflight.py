@@ -192,3 +192,15 @@ def test_command_runs_preflight_before_its_first_other_step(name):
     first_step_block = text.split(steps[0][1], 1)[1].split("\n2.", 1)[0]
     assert "spine.py preflight" in first_step_block
     assert "exit" in first_step_block.lower()
+
+
+def test_preflight_accepts_a_prefixed_task_file_with_a_prefixed_branch(clones, capsys):
+    first, _ = clones
+    path = first.parent / "fj-001-demo.md"
+    path.write_text(
+        TASK_TEXT.format(branch="feature/fj-001-demo", base="develop").replace("task_id: 001", "task_id: fj-001"),
+        encoding="utf-8",
+    )
+    code, out = run(first, capsys, "--task", str(path))
+    assert code == EXIT_OK
+    assert "feature/fj-001-demo" in out

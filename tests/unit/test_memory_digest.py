@@ -572,3 +572,34 @@ def test_rule_02_core_step_setup_covers_read_only_tasks() -> None:
 def test_docs_describe_setup_as_preapproved(name: str) -> None:
     paragraph = _digest_paragraph(memory.read_text(REPO_ROOT / name))
     assert "pre-approved" in paragraph
+
+
+# =============================================================================
+# Prefixed task IDs next to legacy ones
+# =============================================================================
+
+
+def test_digest_lists_prefixed_tasks_after_legacy_in_stable_order(bank: Path) -> None:
+    _write(bank, "active_tasks/fj-002-second.md", _task("fj-002", "IN_PROGRESS", "FJ second", "Do fj2"))
+    _write(bank, "active_tasks/fj-001-first.md", _task("fj-001", "IN_PROGRESS", "FJ first", "Do fj1"))
+    _write(bank, "active_tasks/ab-002-other.md", _task("ab-002", "IN_PROGRESS", "AB other", "Do ab2"))
+
+    block = _open_tasks_block(memory.build_digest(bank))
+    ids = [line.split(" | ")[0] for line in block if " | IN_PROGRESS | " in line]
+
+    assert ids == ["009", "ab-002", "fj-001", "fj-002"]
+
+
+def test_digest_task_id_falls_back_to_filename_id(bank: Path) -> None:
+    _write(bank, "active_tasks/fj-003-no-id.md", "---\ntitle: No id\nstatus: PLANNING\n---\n")
+
+    block = _open_tasks_block(memory.build_digest(bank))
+
+    assert any(line.startswith("fj-003 No id") for line in block)
+
+
+def test_digest_counts_prefixed_completed_tasks(bank: Path) -> None:
+    _write(bank, "completed_tasks/001-old.md", _task("001", "DONE", "Old", "x"))
+    _write(bank, "completed_tasks/fj-001-new.md", _task("fj-001", "DONE", "New", "x"))
+
+    assert "completed_tasks/: 2 task file(s)" in memory.build_digest(bank)

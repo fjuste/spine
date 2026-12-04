@@ -15,6 +15,7 @@ from pathlib import Path
 
 from spine_cli.log import SpineExit
 from spine_cli.paths import resolve_project_root
+from spine_cli.task_ids import TASK_FILE_RE, task_id_from_stem, task_sort_key
 
 # File kinds -------------------------------------------------------------------
 NARRATIVE = "narrative"
@@ -28,7 +29,6 @@ MEMORY_DIR = Path("docs") / "memory"
 LOG_FILES = frozenset({"global/decision-log.md", "ledger/progress.md", "ledger/learnings.md"})  # legacy
 EXTENDED_FILES = frozenset({"ledger/roadmap.md"})
 NARRATIVE_DIRS = ("global", "ledger")
-TASK_FILE_RE = re.compile(r"^\d{3}-.+\.md$")
 SCANNED_DIRS = ("global", "ledger", "active_tasks")
 COMPLETED_DIR = "completed_tasks"
 CORE_NARRATIVE_ORDER = (
@@ -289,14 +289,13 @@ class TaskLine:
                 line = f"{line} — {self.goal}"
         return _cap(" ".join(line.split()), TASK_LINE_MAX_CHARS)
 
-    def sort_key(self) -> tuple[int, int, str]:
-        """IN_PROGRESS, REVIEW, other statuses, then PLANNING; each by task id."""
+    def sort_key(self) -> tuple[int, int, str, int, str]:
+        """IN_PROGRESS, REVIEW, other statuses, then PLANNING; each by task id (legacy first)."""
         if self.status == PLANNING_STATUS:
             rank = PLANNING_STATUS_RANK
         else:
             rank = OPEN_STATUS_RANK.get(self.status, OTHER_STATUS_RANK)
-        number = int(self.task_id) if self.task_id.isdigit() else 0
-        return (rank, number, self.task_id)
+        return (rank, *task_sort_key(self.task_id), self.task_id)
 
 
 def open_tasks(files: list[MemoryFile]) -> list[TaskLine]:
@@ -319,7 +318,7 @@ def open_tasks(files: list[MemoryFile]) -> list[TaskLine]:
         stem = item.relative.rsplit("/", 1)[1][: -len(".md")]
         tasks.append(
             TaskLine(
-                task_id=fields.get("task_id", "").strip() or stem[:3],
+                task_id=fields.get("task_id", "").strip() or task_id_from_stem(stem),
                 status=status,
                 title=fields.get("title", "").strip() or stem,
                 goal=fields.get("goal", "").strip(),

@@ -2,7 +2,7 @@
 task_id: 033
 title: Unique task IDs per developer
 goal: New tasks get a collision-free <prefix>-NNN ID from a script, so two developers planning on different branches never pick the same task number
-status: PLANNING
+status: IN_PROGRESS
 tags:
   - area/memory
   - area/workflow

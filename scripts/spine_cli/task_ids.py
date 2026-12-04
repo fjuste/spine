@@ -23,7 +23,7 @@ _NUMBER = rf"\d{{{SEQUENCE_DIGITS}}}"
 _ID_PATTERN = rf"(?:{PREFIX_PATTERN}-)?{_NUMBER}"
 _ID_RE = re.compile(rf"^{_ID_PATTERN}$")
 _PREFIX_RE = re.compile(rf"^{PREFIX_PATTERN}$")
-_FILENAME_RE = re.compile(rf"^(?P<id>{_ID_PATTERN})-.+\.md$")
+TASK_FILE_RE = re.compile(rf"^(?P<id>{_ID_PATTERN})-.+\.md$")
 _PARTS_RE = re.compile(rf"^(?:(?P<prefix>{PREFIX_PATTERN})-)?(?P<number>{_NUMBER})$")
 
 TASK_FOLDERS = (Path("docs/memory/active_tasks"), Path("docs/memory/completed_tasks"))
@@ -51,8 +51,17 @@ def task_id_from_filename(name: str) -> str | None:
     Returns:
         ``007`` or ``fj-001``; ``None`` for ``_task-template.md`` and other names.
     """
-    match = _FILENAME_RE.match(name)
+    match = TASK_FILE_RE.match(name)
     return match.group("id") if match else None
+
+
+def task_id_from_stem(stem: str) -> str:
+    """Return the task ID a file stem starts with (``fj-001-x`` → ``fj-001``).
+
+    Falls back to the first three characters, the legacy behaviour, when the
+    stem is not a task file name.
+    """
+    return task_id_from_filename(f"{stem}.md") or stem[:SEQUENCE_DIGITS]
 
 
 def is_task_filename(name: str) -> bool:

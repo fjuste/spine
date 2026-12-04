@@ -43,10 +43,12 @@ from spine_cli.memory import (
     check_open_tasks,
     collect_entries,
     index_path,
+    read_frontmatter,
     read_frontmatter_list,
     render_index,
 )
 from spine_cli.roadmap_dates import check_roadmap
+from spine_cli.task_ids import is_valid_task_id, task_id_from_filename
 
 VALIDATE_CMD = "python3 .spine/scripts/spine_validate.py"
 
@@ -144,6 +146,19 @@ def _first_line(pattern: str, text: str) -> str:
     return match.group(0) if match else ""
 
 
+def _check_task_id(task_file: Path, content: str, report: Report) -> None:
+    """Check ``task_id`` is ``NNN`` or ``<prefix>-NNN`` and matches the file name when that names a task."""
+    task_id = read_frontmatter(content).get("task_id", "").strip()
+    if not task_id:
+        return
+    if not is_valid_task_id(task_id):
+        report.fail(f"task_id {task_id!r} is not NNN or <prefix>-NNN (e.g. 007, fj-001)")
+        return
+    name_id = task_id_from_filename(task_file.name)
+    if name_id is not None and name_id != task_id:
+        report.fail(f"task_id {task_id} does not match the file name ({task_file.name})")
+
+
 def validate_task(task_file: Path, report: Report | None = None) -> Report:
     """Validate a Memory Bank active task file against the v2.1 contract.
 
@@ -164,6 +179,8 @@ def validate_task(task_file: Path, report: Report | None = None) -> Report:
         for key in TASK_REQUIRED_KEYS:
             if not re.search(rf"^{key}:", frontmatter, flags=re.MULTILINE):
                 report.fail(f"frontmatter missing key: {key}")
+
+        _check_task_id(task_file, content, report)
 
         branch_line = _first_line(r"^branch:.*$", frontmatter)
         if branch_line and "feature/" not in branch_line:

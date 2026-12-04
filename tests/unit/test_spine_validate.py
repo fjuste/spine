@@ -81,6 +81,28 @@ def test_task_valid_file_passes(tmp_path: Path) -> None:
     assert report.warnings == 0
 
 
+@pytest.mark.parametrize(
+    ("task_id", "file_name", "errors"),
+    [
+        ("007", "007-x.md", 0),
+        ("fj-001", "fj-001-x.md", 0),
+        ("fj-001", "task.md", 0),
+        ("007", "008-x.md", 1),
+        ("fj-001", "fj-002-x.md", 1),
+        ("fj-001", "001-x.md", 1),
+        ("FJ-1", "task.md", 1),
+        ("f-001", "task.md", 1),
+        ("fj-01", "task.md", 1),
+    ],
+)
+def test_task_id_format_and_filename_match(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], task_id: str, file_name: str, errors: int
+) -> None:
+    text = VALID_TASK.replace("task_id: 007", f"task_id: {task_id}")
+    report = sv.validate_task(_write(tmp_path / file_name, text), sv.Report(quiet=True))
+    assert report.errors == errors
+
+
 def test_task_missing_frontmatter_key_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     report = sv.validate_task(_task(tmp_path, VALID_TASK.replace("goal: Prove the validator works\n", "")))
     assert report.errors == 1

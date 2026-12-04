@@ -17,6 +17,7 @@ from pathlib import Path
 from spine_cli.log import SpineExit
 from spine_cli.memory import COMPLETED_DIR, LEDGER_DIR, MEMORY_DIR, TASK_FILE_RE, read_frontmatter, read_text
 from spine_cli.paths import resolve_project_root
+from spine_cli.task_ids import task_id_from_stem
 
 ROADMAP_FILE = "roadmap.md"
 DATE_COLUMN = "Completed on"
@@ -55,7 +56,7 @@ class TaskRef:
     """A task file linked to an idea through ``roadmap_idea``.
 
     Args:
-        number: Zero-padded task number (``018``).
+        number: Task ID (``018`` or ``fj-001``).
         idea: Idea Bank ID the task links to.
         completed_at: ISO completion date; empty for open tasks.
         done: True when the task lives in ``completed_tasks/``.
@@ -119,7 +120,7 @@ def load_tasks(memory_dir: Path) -> list[TaskRef]:
             fields = read_frontmatter(read_text(path))
             idea = fields.get("roadmap_idea", "").strip()
             if idea:
-                refs.append(TaskRef(path.name[:3], idea, fields.get("completed_at", "").strip(), done))
+                refs.append(TaskRef(task_id_from_stem(path.stem), idea, fields.get("completed_at", "").strip(), done))
     return refs
 
 
