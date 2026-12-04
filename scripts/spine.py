@@ -68,7 +68,6 @@ def _options_from(args: argparse.Namespace) -> Options:
     skills = args.skills if getattr(args, "skills", None) else "all"
     if getattr(args, "core", False) and not getattr(args, "skills", None):
         skills = "core"
-    with_graphify = bool(getattr(args, "with_graphify", False) or getattr(args, "graphify_init", False))
     return Options(
         project_root=Path(args.project_root) if getattr(args, "project_root", None) else None,
         spine_dir=Path(args.spine_dir) if getattr(args, "spine_dir", None) else None,
@@ -82,12 +81,6 @@ def _options_from(args: argparse.Namespace) -> Options:
         remove_skill=getattr(args, "remove_skill", "") or "",
         list_skills=bool(getattr(args, "list_skills", False)),
         targets=getattr(args, "targets", None) or DEFAULT_TARGETS,
-        with_graphify=with_graphify,
-        graphify_init=with_graphify,
-        graphify_hooks=bool(getattr(args, "graphify_hooks", False)),
-        graphify_uninstall=bool(getattr(args, "graphify_uninstall", False)),
-        purge_graphify=bool(getattr(args, "purge_graphify", False)),
-        no_graphify_prompt=bool(getattr(args, "no_graphify_prompt", False)),
         with_mkdocs=bool(getattr(args, "with_mkdocs", False)),
         mkdocs_uninstall=bool(getattr(args, "mkdocs_uninstall", False)),
         purge_mkdocs=bool(getattr(args, "purge_mkdocs", False)),
@@ -170,12 +163,6 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--targets", default=DEFAULT_TARGETS)
     install.add_argument("--update", action="store_true", help="Reconcile wiring; does not git pull")
     install.add_argument("--uninstall", action="store_true")
-    install.add_argument("--with-graphify", action="store_true")
-    install.add_argument("--graphify-init", action="store_true")
-    install.add_argument("--graphify-hooks", action="store_true")
-    install.add_argument("--graphify-uninstall", action="store_true")
-    install.add_argument("--purge-graphify", action="store_true")
-    install.add_argument("--no-graphify-prompt", action="store_true")
     install.add_argument("--with-mkdocs", action="store_true")
     install.add_argument("--mkdocs-uninstall", action="store_true")
     install.add_argument("--purge-mkdocs", action="store_true")
@@ -199,10 +186,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_project_flags(update)
     update.add_argument("--no-pull", action="store_true")
     update.add_argument("--replace-opencode", action="store_true")
-    update.add_argument("--with-graphify", action="store_true")
-    update.add_argument("--graphify-init", action="store_true")
     update.add_argument("--with-mkdocs", action="store_true")
-    update.add_argument("--no-graphify-prompt", action="store_true")
     update.add_argument("--no-mkdocs-prompt", action="store_true")
     update.add_argument("--with-pre-commit", action="store_true", help="Install the git pre-commit memory check")
     update.set_defaults(handler=_cmd_update)

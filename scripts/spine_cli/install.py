@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from spine_cli import docs as docs_seed
-from spine_cli import graphify_setup, mkdocs_setup, precommit
+from spine_cli import mkdocs_setup, precommit
 from spine_cli.constants import LEDGER_GITATTRIBUTES_LINE
 from spine_cli.gitignore import adjust_install_gitignore, ensure_gitattributes_line
 from spine_cli.log import Log, SpineExit, die
@@ -49,7 +49,6 @@ def _install_side_command(options: Options) -> bool:
         options.list_skills
         or options.add_skill
         or options.remove_skill
-        or options.graphify_uninstall
         or options.mkdocs_uninstall
         or options.pre_commit_uninstall
     )
@@ -90,8 +89,8 @@ def _run_windows_vendor_install(options: Options) -> int:
     if options.spine_dir is None:
         options.spine_dir = package_spine_root()
     print("Windows detected: install uses vendor mode.")
-    if options.with_graphify or options.with_mkdocs or options.graphify_hooks or options.with_pre_commit:
-        print("Graphify, MkDocs and the pre-commit memory check are not co-installed by vendor mode.")
+    if options.with_mkdocs or options.with_pre_commit:
+        print("MkDocs and the pre-commit memory check are not co-installed by vendor mode.")
     return run_vendor(options)
 
 
@@ -106,37 +105,6 @@ def _prompt_yes(question: str) -> bool:
         if response in {"n", "no"}:
             return False
         print("Please answer y or n.")
-
-
-def _maybe_prompt_graphify(project: Path, options: Options) -> None:
-    if options.no_graphify_prompt or options.with_graphify or options.dry_run:
-        return
-    if options.list_skills or options.add_skill or options.remove_skill:
-        return
-    if not sys.stdin.isatty():
-        return
-    import spine_validate
-
-    quiet = spine_validate.Report(quiet=True)
-    if spine_validate.validate_graphify(project, "cursor,opencode,claude", quiet).passed:
-        print("\nGraphify: integration complete (graph + Cursor/OpenCode/Claude). Skipping opt-in prompt.")
-        return
-    graph_exists = (project / "graphify-out" / "graph.json").is_file()
-    title = "Complete Graphify integration?" if graph_exists else "Optional: Graphify"
-    question = (
-        "Complete Graphify integration for this project? [Y/n]: "
-        if graph_exists
-        else "Enable Graphify for this project? [Y/n]: "
-    )
-    print(f"\n===========================================\n  {title}\n===========================================\n")
-    print("Graphify is an optional code-structure layer (Spine owns docs/memory; Graphify maps source).")
-    print("Recommended for medium/large codebases. The memory bank remains the source of truth.\n")
-    if _prompt_yes(question):
-        options.with_graphify = True
-        options.graphify_init = True
-        print("\nGraphify: enabled (graph build + tri-platform co-install)")
-    else:
-        print("\nGraphify: skipped. Re-run with --with-graphify")
 
 
 def _maybe_prompt_mkdocs(options: Options) -> None:
@@ -316,16 +284,6 @@ def run_install(options: Options) -> int:
                 force=options.force,
             )
             return 0
-        if options.graphify_uninstall:
-            content = ensure_layout(project, spine, options, log)
-            graphify_setup.uninstall_graphify(
-                project,
-                log,
-                targets=options.targets,
-                purge=options.purge_graphify,
-            )
-            del content
-            return 0
         if options.mkdocs_uninstall:
             ensure_layout(project, spine, options, log)
             mkdocs_setup.uninstall_mkdocs(project, log, purge=options.purge_mkdocs)
@@ -393,16 +351,6 @@ def run_install(options: Options) -> int:
         if not same_path(project, spine):
             ensure_gitattributes_line(project, LEDGER_GITATTRIBUTES_LINE, log)
 
-        _maybe_prompt_graphify(project, options)
-        if options.with_graphify or options.graphify_init:
-            graphify_setup.setup_graphify(
-                project,
-                spine,
-                log,
-                targets=options.targets,
-                init_graph=options.graphify_init or options.with_graphify,
-                hooks=options.graphify_hooks,
-            )
         _maybe_prompt_mkdocs(options)
         if options.with_mkdocs:
             mkdocs_setup.setup_mkdocs(project, spine, log)

@@ -104,7 +104,6 @@ COPY_SKIP_ANYWHERE: frozenset[str] = frozenset(
         ".claude",
         ".opencode",
         ".agents",
-        "graphify-out",
         "node_modules",
         ".venv",
         "__pycache__",
@@ -124,4 +123,3 @@ VENDOR_SKIP_ROOT: frozenset[str] = frozenset({"docs", ".spine"})
 CANONICAL_SOURCE_FILE = ".spine-canonical-source"
 VENDOR_MARKER = ".spine-vendor"
 MKDOCS_GITIGNORE_ENTRY = "docs/mkdocs/site/"
-MIN_GRAPHIFY_VERSION = (0, 7, 16)

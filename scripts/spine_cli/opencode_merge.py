@@ -62,38 +62,3 @@ def replace_project_opencode(spine: Path, project: Path, log: Log) -> None:
     dest.write_bytes(template.read_bytes())
     print(f"  Replaced with template: {dest}")
 
-
-def merge_graphify_plugin(project: Path, log: Log) -> None:
-    """Merge Graphify plugin keys into the project ``opencode.json``.
-
-    Args:
-        project: Consumer project root.
-        log: Progress logger.
-    """
-    dest = project / "opencode.json"
-    if not dest.is_file():
-        return
-    if log.dry_run:
-        log.dry("Would merge graphify plugin into opencode.json")
-        return
-    module = _load("merge-graphify-opencode.py", "spine_merge_graphify_opencode")
-    local = project / ".opencode" / "opencode.json"
-    local_path = local if local.is_file() else None
-    print(f"    {module.merge_graphify_into_opencode(dest, local_path)}")
-
-
-def strip_graphify_plugin(project: Path, log: Log) -> None:
-    """Remove Graphify plugin keys from the project ``opencode.json``.
-
-    Args:
-        project: Consumer project root.
-        log: Progress logger.
-    """
-    dest = project / "opencode.json"
-    if not dest.is_file():
-        return
-    if log.dry_run:
-        log.dry("Would strip graphify plugin from opencode.json")
-        return
-    module = _load("merge-graphify-opencode.py", "spine_merge_graphify_opencode")
-    print(f"    {module.strip_graphify_from_opencode(dest)}")

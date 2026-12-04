@@ -202,7 +202,6 @@ def _install(project: Path, *extra: str) -> int:
         str(REPO_ROOT),
         "--skills=writing-plans",
         "--targets=cursor",
-        "--no-graphify-prompt",
         "--no-mkdocs-prompt",
         *extra,
     )

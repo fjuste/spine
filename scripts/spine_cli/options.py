@@ -25,12 +25,6 @@ class Options:
         remove_skill: Remove one skill and return.
         list_skills: Print the skill catalog and return.
         targets: Comma-separated IDE targets.
-        with_graphify: Run Graphify co-install.
-        graphify_init: Build the graph during Graphify setup.
-        graphify_hooks: Install the Graphify git hook.
-        graphify_uninstall: Remove Graphify platform artifacts only.
-        purge_graphify: Also remove ``graphify-out/`` and ``.graphifyignore``.
-        no_graphify_prompt: Do not ask on a TTY.
         with_mkdocs: Run MkDocs setup.
         mkdocs_uninstall: Remove MkDocs templates only.
         purge_mkdocs: Also remove ``docs/mkdocs/site/``.
@@ -55,12 +49,6 @@ class Options:
     remove_skill: str = ""
     list_skills: bool = False
     targets: str = DEFAULT_TARGETS
-    with_graphify: bool = False
-    graphify_init: bool = False
-    graphify_hooks: bool = False
-    graphify_uninstall: bool = False
-    purge_graphify: bool = False
-    no_graphify_prompt: bool = False
     with_mkdocs: bool = False
     mkdocs_uninstall: bool = False
     purge_mkdocs: bool = False

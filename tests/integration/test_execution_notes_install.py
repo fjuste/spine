@@ -24,7 +24,6 @@ def _install(project: Path, *extra: str) -> int:
             str(project),
             "--spine-dir",
             str(REPO_ROOT),
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
             "--core",
             *extra,

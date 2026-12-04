@@ -20,11 +20,9 @@ REMOVED_SHELL = (
     "scripts/update.sh",
     "scripts/link-spine.sh",
     "scripts/spine-init.sh",
-    "scripts/install-graphify.sh",
     "scripts/install-mkdocs.sh",
     "scripts/validate-task.sh",
     "scripts/validate-bootstrap-ready.sh",
-    "scripts/validate-graphify-integration.sh",
     "scripts/validate-mkdocs-integration.sh",
 )
 
@@ -69,7 +67,6 @@ def _install(project: Path, spine_dir: Path, *extra: str) -> int:
             str(spine_dir),
             "--skills=writing-plans",
             "--targets=cursor,opencode",
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
             *extra,
         ]
@@ -181,7 +178,6 @@ def test_add_remove_and_list_skills(tmp_path: Path, capsys: pytest.CaptureFixtur
             "--spine-dir",
             str(source),
             "--add-skill=writing-plans",
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
         ]
     ) == 0
@@ -289,7 +285,6 @@ def test_rsync_install_writes_canonical_source_without_nested_git(tmp_path: Path
             str(source),
             "--rsync",
             "--skills=writing-plans",
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
         ]
     )
@@ -319,7 +314,6 @@ def test_update_no_pull_does_not_call_git(tmp_path: Path, monkeypatch: pytest.Mo
             "--project-root",
             str(project),
             "--no-pull",
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
         ]
     )
@@ -349,7 +343,6 @@ def test_update_pulls_via_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
             "update",
             "--project-root",
             str(project),
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
         ]
     )
@@ -375,62 +368,6 @@ def test_update_refuses_vendor_mode(tmp_path: Path) -> None:
     ) == 0
     code = spine.main(["update", "--project-root", str(project), "--no-pull"])
     assert code == 1
-
-
-def test_graphify_flag_invokes_cli_and_validator(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source = tmp_path / "spine"
-    project = tmp_path / "proj"
-    _spine_fixture(source)
-    template = source / "templates" / "dot.graphifyignore"
-    template.write_text(".spine\n", encoding="utf-8")
-    project.mkdir()
-    calls: list[list[str]] = []
-
-    def fake_which(name: str) -> str | None:
-        return "/usr/bin/graphify" if name == "graphify" else None
-
-    def fake_run(args: list[str], **_kwargs: object) -> object:
-        calls.append(list(args))
-
-        class _Result:
-            returncode = 0
-            stdout = "graphifyy 0.8.0\n"
-            stderr = ""
-
-        return _Result()
-
-    monkeypatch.setattr("spine_cli.graphify_setup.shutil.which", fake_which)
-    monkeypatch.setattr("spine_cli.graphify_setup.subprocess.run", fake_run)
-    validated: list[str] = []
-    import spine_validate
-
-    original = spine_validate.validate_graphify
-
-    def wrapped(root: Path, targets: str, report: object = None) -> object:
-        validated.append(targets)
-        return original(root, targets, report)
-
-    monkeypatch.setattr(spine_validate, "validate_graphify", wrapped)
-    code = spine.main(
-        [
-            "install",
-            "--project-root",
-            str(project),
-            "--spine-dir",
-            str(source),
-            "--skills=writing-plans",
-            "--targets=cursor",
-            "--with-graphify",
-            "--no-mkdocs-prompt",
-        ]
-    )
-    assert code == 0
-    assert ["graphify", "update", "."] in calls
-    assert ["graphify", "cursor", "install"] in calls
-    assert validated
-    assert (project / ".graphifyignore").is_file()
 
 
 def test_core_skills_match_constant() -> None:
@@ -464,7 +401,6 @@ def _install_default(project: Path, source: Path, *extra: str) -> int:
             str(project),
             "--spine-dir",
             str(source),
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
             *extra,
         ]
@@ -675,7 +611,7 @@ def test_update_adds_gitattributes_union(tmp_path: Path) -> None:
     assert _install(project, source) == 0
     (project / ".gitattributes").unlink()
 
-    assert spine.main(["update", "--project-root", str(project), "--no-pull", "--no-graphify-prompt", "--no-mkdocs-prompt"]) == 0
+    assert spine.main(["update", "--project-root", str(project), "--no-pull", "--no-mkdocs-prompt"]) == 0
 
     assert GITATTRIBUTES_UNION in _gitattributes_lines(project)
 
@@ -691,7 +627,7 @@ def test_self_install_skips_gitattributes(tmp_path: Path) -> None:
 
 def _update_output(project: Path, capsys: pytest.CaptureFixture[str]) -> str:
     capsys.readouterr()
-    assert spine.main(["update", "--project-root", str(project), "--no-pull", "--no-graphify-prompt", "--no-mkdocs-prompt"]) == 0
+    assert spine.main(["update", "--project-root", str(project), "--no-pull", "--no-mkdocs-prompt"]) == 0
     return capsys.readouterr().out
 
 
