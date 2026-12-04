@@ -72,6 +72,28 @@ TASK_REQUIRED_SECTIONS = ("## Objective", "## Acceptance Criteria")
 
 BOOTSTRAP_REQUIRED_DIRS = ("docs/memory/active_tasks", "docs/memory/completed_tasks")
 
+# Top-level names that do not count as project code when deciding "greenfield".
+GREENFIELD_ALLOWED_NAMES = frozenset(
+    {
+        "docs",
+        ".git",
+        ".spine",
+        ".spine-vendor",
+        ".agents",
+        ".cursor",
+        ".claude",
+        ".opencode",
+        "opencode.json",
+        ".gitignore",
+        ".gitattributes",
+        ".graphifyignore",
+        "AGENTS.md",
+        "CLAUDE.md",
+    }
+)
+GREENFIELD_ALLOWED_PREFIXES = ("README", "LICENSE")
+GREENFIELD_LINE = "greenfield: {answer}"
+
 GRAPHIFY_DEFAULT_TARGETS = "cursor,opencode,claude"
 GRAPHIFY_KNOWN_TARGETS = ("cursor", "opencode", "claude")
 MIN_GRAPHIFY_VERSION = (0, 7, 16)
@@ -321,6 +343,45 @@ def validate_bootstrap(root: Path, report: Report | None = None) -> Report:
     return report
 
 
+def _top_level_names(root: Path) -> set[str]:
+    """Return the first path component of every project file outside .gitignore.
+
+    Uses ``git ls-files`` (tracked plus untracked, ignores applied) when ``root``
+    is a git repo, else lists the top-level directory entries.
+    """
+    if (root / ".git").exists():
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                capture_output=True,
+                check=True,
+                timeout=SUBPROCESS_TIMEOUT_SECONDS,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+        else:
+            paths = result.stdout.decode("utf-8", errors="replace").split("\0")
+            return {path.split("/", 1)[0] for path in paths if path}
+    return {entry.name for entry in root.iterdir()}
+
+
+def is_greenfield(root: Path) -> bool:
+    """Tell whether the project has no code yet, only Spine wiring, docs and README/LICENSE.
+
+    Args:
+        root: Consumer project root.
+
+    Returns:
+        True when every top-level entry is on the allowlist; False as soon as one
+        source file, manifest or directory outside it exists.
+    """
+    for name in _top_level_names(root):
+        if name in GREENFIELD_ALLOWED_NAMES or name.upper().startswith(GREENFIELD_ALLOWED_PREFIXES):
+            continue
+        return False
+    return True
+
+
 def _bootstrap_soft_notes(root: Path) -> None:
     if (root / "graphify-out" / "graph.json").is_file():
         if not validate_graphify(root, GRAPHIFY_DEFAULT_TARGETS, Report(quiet=True)).passed:
@@ -348,6 +409,7 @@ def run_bootstrap(args: argparse.Namespace) -> int:
         print(f"Bootstrap readiness check failed with {report.errors} error(s).", file=sys.stderr)
         return 1
     print("OK: project is ready for /spine-bootstrap.")
+    print(GREENFIELD_LINE.format(answer="yes" if is_greenfield(root) else "no"))
     _bootstrap_soft_notes(root)
     return 0
 
