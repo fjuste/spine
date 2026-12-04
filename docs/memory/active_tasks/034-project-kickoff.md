@@ -2,7 +2,7 @@
 task_id: 034
 title: Project kickoff interview for greenfield repos
 goal: On an empty repo, /spine-bootstrap runs a grill-me style kickoff interview that fills docs/memory/global/ from the pilot's answers instead of assessing code that does not exist
-status: PLANNING
+status: REVIEW
 tags:
   - area/workflow
   - type/feature
@@ -54,19 +54,19 @@ Give a pilot starting from an empty repo a guided first session. The agent inter
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] `spine_validate.py bootstrap` prints `greenfield: yes` when the repo has no tracked or untracked files outside Spine wiring and docs (`docs/`, `.spine`, `.agents/`, `.cursor/`, `.claude/`, `.opencode/`, `opencode.json`, `.gitignore`, `.gitattributes`, `.graphifyignore`, `README*`, `LICENSE*`, `AGENTS.md`, `CLAUDE.md`), else `greenfield: no`; exit code unchanged.
+- [x] `spine_validate.py bootstrap` prints `greenfield: yes` when the repo has no tracked or untracked files outside Spine wiring and docs (`docs/`, `.spine`, `.agents/`, `.cursor/`, `.claude/`, `.opencode/`, `opencode.json`, `.gitignore`, `.gitattributes`, `.graphifyignore`, `README*`, `LICENSE*`, `AGENTS.md`, `CLAUDE.md`), else `greenfield: no`; exit code unchanged.
   - Test: `test_project_kickoff.py` on temp repos: freshly installed empty repo → yes; one `src/app.py` or `package.json` → no; only README + LICENSE → yes.
-- [ ] `skills/project-kickoff/SKILL.md` has valid frontmatter, follows grill-me's protocol by reading `.spine/skills/grill-me/SKILL.md`, lists the topic tree in order (reference products with URLs inside scope), the decide-later rule, and maps each topic to its target file or decision entry.
+- [x] `skills/project-kickoff/SKILL.md` has valid frontmatter, follows grill-me's protocol by reading `.spine/skills/grill-me/SKILL.md`, lists the topic tree in order (reference products with URLs inside scope), the decide-later rule, and maps each topic to its target file or decision entry.
   - Test: asserts frontmatter `name`/`description`, the `.spine/skills/grill-me/` reference, every topic heading, "Reference products", "decide later".
-- [ ] `/spine-bootstrap` branches on `greenfield: yes` to read `.spine/skills/project-kickoff/SKILL.md` and run the interview in place of the deep assessment; the code-found path is unchanged; a non-empty `$ARGUMENTS` briefing pre-answers topics.
+- [x] `/spine-bootstrap` branches on `greenfield: yes` to read `.spine/skills/project-kickoff/SKILL.md` and run the interview in place of the deep assessment; the code-found path is unchanged; a non-empty `$ARGUMENTS` briefing pre-answers topics.
   - Test: contract assertions on `commands/spine-bootstrap.md` (greenfield branch, `.spine/skills/project-kickoff/` path, assessment path still present).
-- [ ] Kickoff outputs: `global/*` with `summary:` frontmatter, `## Reference products` in `product-context.md`, decision entries for stack/hosting/auth when the three criteria hold, Current state, `next_step`/`next_command: /spine-roadmap`; never `roadmap.md`, `active_tasks/` or source files.
+- [x] Kickoff outputs: `global/*` with `summary:` frontmatter, `## Reference products` in `product-context.md`, decision entries for stack/hosting/auth when the three criteria hold, Current state, `next_step`/`next_command: /spine-roadmap`; never `roadmap.md`, `active_tasks/` or source files.
   - Test: skill and command text assert the output list and the three prohibitions; template `product-context.md` has the new section and still passes `spine_validate.py bootstrap`.
-- [ ] Catalog and docs: `skills/README.md`, `templates/docs/governance/skills-policy.md`, README (bootstrap section) and AGENTS.md mention kickoff; `install --list-skills` lists `project-kickoff`; the generated `spine-bootstrap` workflow skill still builds.
+- [x] Catalog and docs: `skills/README.md`, `templates/docs/governance/skills-policy.md`, README (bootstrap section) and AGENTS.md mention kickoff; `install --list-skills` lists `project-kickoff`; the generated `spine-bootstrap` workflow skill still builds.
   - Test: `test_spine_cli.py` list-skills case; existing workflow-skill / model-tier tests stay green.
-- [ ] One kickoff run on an empty scratch repo produces filled `global/` files that pass `spine_validate.py bootstrap` and `memory`.
+- [x] One kickoff run on an empty scratch repo produces filled `global/` files that pass `spine_validate.py bootstrap` and `memory`. (simulated run with a fictional briefing; a live pilot interview is still pending)
   - Test: manual run, recorded in Execution evidence (scratch path, topics covered, validator output).
-- [ ] Full suite green.
+- [x] Full suite green.
   - Test: `pytest tests/`
 
 ## Test Strategy
@@ -115,5 +115,22 @@ Give a pilot starting from an empty repo a guided first session. The agent inter
 **Step 3:** Manual scratch-repo run; commit.
 
 ## Execution notes
+- 2026-12-04 — decision — Greenfield = every top-level entry is on the allowlist (`GREENFIELD_ALLOWED_NAMES` plus README*/LICENSE* prefixes), read from `git ls-files --cached --others --exclude-standard` when `.git` exists (gitignored files such as `node_modules/` do not count), else from the top-level directory listing. `.spine-vendor` added to the allowlist so vendor installs stay greenfield.
+- 2026-12-04 — decision — The `project-kickoff` entry in `skills-policy.md` is written in English, although the surrounding Trial list is Portuguese, per the repo's English-only rule.
+- 2026-12-04 — environment — The kickoff run could not be an interactive interview inside this session: the manual criterion was exercised with a fictional briefing standing in for the pilot's answers (see evidence). A real pilot session on a new project is still the end-to-end check of the interview itself.
+- 2026-12-04 — out-of-scope — `spine_validate.py` module docstring usage list does not mention that `bootstrap` now prints `greenfield:`; harmless, left for the next edit of that file.
 
 ## Execution evidence
+
+**Tests executed:**
+- `python3 -m pytest tests/unit/test_project_kickoff.py -q` (new: greenfield shapes, git/untracked/ignored handling, CLI line and exit code, skill contract, bootstrap contract, list-skills, docs mentions)
+- `python3 -m pytest tests/ -q` (full suite, including `test_model_tier.py` and workflow-skill generation tests)
+
+**Test results:** new file 29 passed; full suite 625 passed. Tests were written first and seen failing (11 failed on detection, 8 on skill/template, 7 on bootstrap/docs) before each implementation.
+
+**Manual / external evidence:**
+- Who/when: Claude Code agent session, 2026-12-04, branch `feature/project-kickoff`, commits `1dd95ea`, `0c0e9a2`, `9b5d373`.
+- Scratch repo: `/tmp/claude-1000/s/986315113350/scratchpad/kickoff-scratch` (`git init`, then `spine.py install --core --no-graphify-prompt --no-mkdocs-prompt` from this branch).
+- Commands: `spine_validate.py bootstrap` right after install printed `OK: project is ready for /spine-bootstrap.` and `greenfield: yes`.
+- Simulated kickoff: the agent filled `global/*` (all five files with `summary:`, `## Reference products`, glossary terms, Known Risks `[Open]` bullets for deferred topics) and the baseline decision entry from a fictional briefing (a pizzeria pickup queue), following the skill's output mapping; it did not conduct a live Q&A with a pilot. After `spine.py memory index`: `spine_validate.py bootstrap` exit 0 (`greenfield: yes`), `spine_validate.py memory` exit 0 (digest 1,295 / 8,000 chars, all files within budget), `spine.py memory digest` shows no `SETUP:` and no `summary missing`. `roadmap.md` byte-identical to the template, `active_tasks/` holds only `_task-template.md`, no source files created.
+- Raw output: terminal only; reproduce with the commands above.
