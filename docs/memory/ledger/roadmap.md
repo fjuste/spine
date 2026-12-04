@@ -1,9 +1,9 @@
 ---
 last_updated: 2026-12-04
-last_reviewed: 2026-11-17
+last_reviewed: 2026-12-04
 review_cadence: monthly
 goals_active: 6
-ideas_total: 38
+ideas_total: 42
 ice_method: "Impact × Confidence × Ease (1–10 each). See templates/docs/governance/ice-scoring-guide.md."
 sources:
   - docs/documentation/evolucao/feedback-261111.txt
@@ -28,6 +28,8 @@ sources:
 | 2026-12-04 | Idea | I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | 032 |
 | 2026-12-04 | Idea | I23 | Unique task IDs (RFC SPN-22-01) | 033 |
 | 2026-12-04 | Idea | I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | 035 |
+| 2026-12-04 | Idea | I40 | Greenfield project kickoff: `spine_validate.py bootstrap` prints `greenfield: yes\|no` and `/spine-bootstrap` runs the `project-kickoff` interview on an empty repo — registered after delivery (task 034) | 034 |
+| 2026-12-04 | Idea | I41 | Remove Graphify from Spine (rules, `ask` agent, commands, installer, validator, templates, docs) with a guard test — registered after delivery (task fj-001, DEC 2026-12-04-remove-graphify) | fj-001 |
 | 2026-12-01 | Idea | I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | 031 |
 | 2026-11-17 | Idea | I8 | git `pre-commit` memory validation (agent-neutral) | 026 |
 | 2026-11-16 | Idea | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | 025 |
@@ -98,7 +100,7 @@ sources:
 
 ## Idea Bank
 
-**Status lifecycle:** `/spine-plan` sets `In Progress` when a task links `roadmap_idea`; `/spine-harvest` sets `Done` when no other open linked tasks remain.
+**Status lifecycle:** `/spine-plan` sets `In Progress` when a task links `roadmap_idea`; `/spine-harvest` sets `Done` when no other open linked tasks remain; `/spine-roadmap --review` sets `Dropped` when a recorded decision retires an idea (scores stay as they were; no date).
 
 | ID  | Idea | Goal | ICE | Confidence | Status | Completed on |
 |-----|------|------|-----|------------|--------|--------------|
@@ -110,18 +112,18 @@ sources:
 | I6  | Rolling window + archive (`progress`, `decision-log`, roadmap Review Log) via `spine.py memory compact`; agent writes period summary — log archive replaced by I25 entries; remaining: roadmap Review Log, pre-v2.1 `progress.md` sections | G1 | 90 (3×5×6) | 5 | Candidate |  |
 | I7  | Generated short `AGENTS.md` entry file (summary + pointers, ≤ 4k chars, never rule copies) + `CLAUDE.md` `@AGENTS.md`; optional per-directory | G1 | 210 (6×5×7) | 5 | Candidate |  |
 | I8  | git `pre-commit` memory validation (agent-neutral) | G2 | 320 (5×8×8) | 8 | Done | 2026-11-17 |
-| I9  | Hook: validate-on-edit for `docs/memory/**` (H2) | G2 | 294 (6×7×7) | 7 | Candidate |  |
+| I9  | Hook: validate-on-edit for `docs/memory/**` (H2) | G2 | 294 (6×7×7) | 7 | Dropped |  |
 | I10 | Preflight script (fetch, ahead/behind, branch vs task) + prompt hook on `/spine-*` (H3, RFC SPN-22-04) | G2 | 294 (6×7×7) | 7 | Done | 2026-12-01 |
-| I11 | Hook: inject digest at session start and before compaction (H1) — needs I3, I12 | G2 | 252 (7×6×6) | 6 | Candidate |  |
-| I12 | Hook runtime `spine.py hook <event>` with per-agent adapters + `install --with-hooks` + `spine_validate.py hooks` | G2 | 210 (7×6×5) | 6 | Candidate |  |
-| I13 | Hook guard rails: protected branches, `completed_tasks/`, `.env` (H4) | G2 | 180 (5×6×6) | 6 | Candidate |  |
+| I11 | Hook: inject digest at session start and before compaction (H1) — needs I3, I12 | G2 | 252 (7×6×6) | 6 | Dropped |  |
+| I12 | Hook runtime `spine.py hook <event>` with per-agent adapters + `install --with-hooks` + `spine_validate.py hooks` | G2 | 210 (7×6×5) | 6 | Dropped |  |
+| I13 | Hook guard rails: protected branches, `completed_tasks/`, `.env` (H4) | G2 | 180 (5×6×6) | 6 | Dropped |  |
 | I14 | Command/prompt lint: repeated instructions, contradictions, actions without precondition | G2 | 144 (4×6×6) | 6 | Candidate |  |
 | I15 | Pilot brief: `spine.py brief` prints where the project is, recent deliveries with a one-line `why:`, what waits on the human and the recommended next command, with links to the files; `/spine-harvest` and `/spine-plan` write a structured next step in `progress.md`; agents show it verbatim when the pilot asks (replaces the chat-only summary block of RFC SPN-23-04) | G5 | 216 (6×6×6) | 6 | Done | 2026-11-16 |
-| I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | G3 | 252 (6×7×6) | 7 | Done | 2026-12-04 |
+| I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | G3 | 240 (5×8×6) | 8 | Done | 2026-12-04 |
 | I17 | Formal quality gates in harvest → "partial harvest" with listed blockers (AgentHub A.2) | G3 | 252 (6×6×7) | 6 | Candidate |  |
 | I18 | Operational follow-ups with owner/ETA/closing criterion in execution evidence (AgentHub B.1/B.3 delta over v2.2.0) | G3 | 210 (5×6×7) | 6 | Candidate |  |
 | I19 | PR template mirrors execution evidence (AgentHub F) | G3 | 192 (4×6×8) | 6 | Candidate |  |
-| I20 | Hook: execution-record nudge at end of turn while `IN_PROGRESS` (H5) | G3 | 150 (5×5×6) | 5 | Candidate |  |
+| I20 | Hook: execution-record nudge at end of turn while `IN_PROGRESS` (H5) | G3 | 150 (5×5×6) | 5 | Dropped |  |
 | I21 | `/spine-memory-audit` (AgentHub A.3) | G3 | 125 (5×5×5) | 5 | Candidate |  |
 | I22 | Skill usage record + scorecard + contextual recommendation (AgentHub C.1–C.3) | G3 | 80 (4×4×5) | 4 | Candidate |  |
 | I23 | Unique task IDs (RFC SPN-22-01) | G4 | 280 (7×8×5) | 8 | Done | 2026-12-04 |
@@ -140,6 +142,10 @@ sources:
 | I36 | Narrative body budget 3,000 → 12,000 chars so the warning flags only outlier files worth splitting (`NARRATIVE_BODY_BUDGET_CHARS`, rule 02 table, README) | G1 | 168 (3×7×8) | 7 | Candidate |  |
 | I37 | Experiment: use a structured-decision model (e.g. TypeSafe Jev, early-access API, vendor claims only) behind an optional flag to triage the idea inbox into goals, suggest tags and detect learning recurrence with calibrated confidence; evaluate on public Spine data (ideas, deliveries) against current goals and tags before any decision. Concerns: external API vs stdlib/offline Spine, privacy of consumer memory, no independent benchmark | G2 | 48 (4×3×4) | 3 | Candidate — parked |  |
 | I38 | Consumer `AGENTS.md` template: `templates/AGENTS.md` (≤ 25 lines: what the project is, test/run commands, pointer to `docs/memory/` and `.spine/rules/01-03`, `spine.py install` fallback) seeded at root by `spine.py install` (never overwrite) and filled by `/spine-bootstrap`; `CLAUDE.md` with `@AGENTS.md`. Static template, not the generated file of I7. Covers clean clones where `.spine` symlinks dangle and tools that read `AGENTS.md` but not Spine rules | G4 | 72 (3×4×6) | 4 | Candidate |  |
+| I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | G2 | 168 (7×6×4) | 6 | Candidate |  |
+| I40 | Greenfield project kickoff: `spine_validate.py bootstrap` prints `greenfield: yes\|no` and `/spine-bootstrap` runs the `project-kickoff` interview on an empty repo — registered after delivery (task 034) | — | 75 (3×5×5) | 5 | Done | 2026-12-04 |
+| I41 | Remove Graphify from Spine (rules, `ask` agent, commands, installer, validator, templates, docs) with a guard test — registered after delivery (task fj-001, DEC 2026-12-04-remove-graphify) | G1 | 245 (5×7×7) | 7 | Done | 2026-12-04 |
+| I42 | PR-based promotion: replace `/spine-promote`'s direct merge and push with a pull-request flow from `develop` to staging, production and master, while the feature flow keeps its local merge into `develop`; open: batch versus per-task review, who reviews, a shared `develop` | G4 | 45 (3×3×5) | 3 | Candidate |  |
 
 ## Release sequence (proposed)
 
@@ -202,3 +208,14 @@ sources:
 | 2026-12-04 | I27 | Planned as task 035-epic-model (In Progress); epic file + PLANNING stubs with `epic`/`depends_on`, derived status and ready list; orchestrator and worktrees (I32) left for a follow-up; depends on 033 |
 | 2026-12-04 | I23 | Harvested task 033-unique-task-ids → Done |
 | 2026-12-04 | I27 | Harvested task 035-epic-model → Done |
+| 2026-12-04 | — | Review (--review). Delivered since 2026-11-17: I10 (031), I16 (032), I23 (033), I27 (035); tasks 029, 030, 034 and fj-001 carry no `roadmap_idea`. No new goals or ideas (`--add-ideas` is next: lifecycle scripts, project kickoff, Graphify removal, PR-based promotion). Counts unchanged: 38 ideas, 6 active goals (G7 Paused). |
+| 2026-12-04 | I9, I11, I12, I13, I20 | Dropped by DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks: mechanical steps run as scripts that the commands call, the git `pre-commit` check (I8) stays as the agent-neutral net, and agent hooks need adapters for four agents to save about one call per session. I9 and I20 are covered by the `task close` gate and the pre-commit check; I13 conflicts with harvest committing docs on `develop`. Scores left as they were. |
+| 2026-12-04 | I10 | Score unchanged at 294 (6×7×7). Delivery confirmed the check works (preflight ran clean at plan, execute and harvest of one cycle), but no real "behind" case has been caught yet, so Confidence stays 7. The prompt-hook part named in the idea is dropped with I12; the script and the command steps remain the delivery. |
+| 2026-12-04 | I16 | Impact 6→5, Confidence 7→8 (ICE 252→240). Confidence: a full harvest ran Part A and Part B end to end (fj-001) and ended on a clean `develop`. Impact: the file is 10% shorter and its behavior is unchanged, which does not move G3's evidence-completeness metric; the lever stays in I17 and I18. |
+| 2026-12-04 | I23, I27 | Scores unchanged (280 and 168). I23: `fj-001` was allocated live by `task next-id`, but the collision it prevents (two developers) is untested and its known limits remain until I24. I27: no live `/spine-epic` session yet (pending in progress.md), so Confidence stays 6. |
+| 2026-12-04 | I37 | Still parked. Its trigger (a grill-me session on scripts) took place on 2026-12-04, but the session did not cover structured-decision triage; decide separately whether to evaluate it. |
+| 2026-12-04 | G2 | Stays Active. I8 and I10 are Done and the lifecycle scripts are decided, so the metric (command steps run by a script) should move once they ship. The Outcome wording still says "scripts/hooks": after the drop it means scripts plus the git hook; reword it at the next goal edit, not in review mode. |
+| 2026-12-04 | I39–I42 | Added via --add-ideas (G2, —, G1, G4). I39 (G2): the decision of the 2026-12-04 grill-me session on scripts. Impact 7: it moves G2's metric (command steps run by a script) across three commands. Confidence 6: sampled agent sessions of the largest consumer show a noticeable share of calls going to memory and git bookkeeping, but the numbers are heuristic, from an older Spine, and no prototype exists; preflight, digest and brief worked as scripts. Ease 4: four verbs with git operations, idempotency and tests, plus rewriting three commands; a natural epic. |
+| 2026-12-04 | I40 | Registered after delivery (task 034, `roadmap_idea` set retroactively). Goal is `—` on purpose: no active goal has an outcome metric that new-project onboarding moves. Gap: consider a goal for first-session quality of a new project in a future fill session. Impact 3 is scored against no metric; Confidence 5: only a simulated interview so far, no live run with a pilot; Ease 5: one task. |
+| 2026-12-04 | I41 | Registered after delivery (task fj-001, `roadmap_idea` set retroactively). G1: the graph report was the largest single context read seen in the biggest consumer, and rule 02 plus the commands lose their Graphify steps. Impact 5, Confidence 7: guard test and 600 tests pass, but no consumer has updated yet, so the saving is not measured. Ease 7: one task. |
+| 2026-12-04 | I42 | Added from the pilot's view: keep the feature flow as is (branch, close the cycle, local merge into `develop`) and adopt PRs from the promotion onward. G4: Impact 3, because PRs on promotion do not reduce G4's conflict and duplicate-ID metrics directly. Confidence 3: an opinion with no evidence yet. Ease 5. ICE 45 (won't-do now) until a team uses the workflow. |

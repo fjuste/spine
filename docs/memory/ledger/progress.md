@@ -1,15 +1,15 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Add the kickoff and Graphify-removal work to the roadmap (roadmap_idea is empty on 034 and fj-001)
-next_command: /spine-roadmap --review
+next_step: Break the lifecycle scripts idea (I39) into an epic of linked tasks
+next_command: /spine-epic I39
 next_alternatives:
-  - /spine-commit (push develop, 30+ commits ahead of origin)
+  - /spine-commit (commit the roadmap work; develop is 38+ commits ahead of origin)
 ---
 # Progress
 
 ## Current state
 - In flight: none. fj-001-remove-graphify delivered (2026-12-04): Graphify is out of Spine (rules, `ask`, commands, installer, validator, templates, docs) and a guard test keeps it out. 034 project kickoff, 035 epic model, 033 unique task IDs and 032 harvest split earlier today; 031, 030, 029 on 2026-12-01.
-- Blocked: nothing. Pending: a live kickoff interview (034's run was simulated); a live `/spine-epic` session (035); manual IDE check of model tiers (029); 034 and fj-001 have no `roadmap_idea`; the I10 prompt hook waits for I12; `spine_validate.py bootstrap` in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (run `spine.py update`).
+- Blocked: nothing. Pending: a live kickoff interview (034's run was simulated); a live `/spine-epic` session (035); manual IDE check of model tiers (029); the I10 prompt hook waits for I12; `spine_validate.py bootstrap` in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (run `spine.py update`).
 - Next: see the recorded next step (`spine.py brief`). Candidates: `SPINE_PREFIX` env override for CI and agent sandboxes; `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; add `greenfield:` to the `spine_validate.py` docstring.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 

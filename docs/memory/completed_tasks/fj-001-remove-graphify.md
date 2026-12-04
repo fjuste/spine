@@ -9,7 +9,7 @@ tags:
 branch: feature/fj-001-remove-graphify
 base: develop
 execution_skill: executing-plans
-roadmap_idea:
+roadmap_idea: I41
 epic:
 depends_on: []
 created_at: 2026-12-04
