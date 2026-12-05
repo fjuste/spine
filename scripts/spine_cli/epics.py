@@ -38,6 +38,13 @@ _EPIC_ID_RE = re.compile(rf"^{_EPIC_ID_PATTERN}$")
 _EPIC_FILE_RE = re.compile(rf"^(?P<id>{_EPIC_ID_PATTERN})-.+\.md$")
 _EPIC_NUMBER_RE = re.compile(rf"^(?P<prefix>{PREFIX_PATTERN})-E(?P<number>\d+)$")
 _FRONTMATTER_START = "---\n"
+# Whole lines only: prose that quotes these strings (as this feature's own task does) must not match.
+_STUB_NOTE_RE = re.compile(r"^>\s*Stub written by\b", re.MULTILINE)
+_SKELETON_RE = re.compile(
+    r"^(?:- \[ \] \[Criterion 1\]|- Command: `pytest \.\.\.`|- \[Input files/data\])\s*$",
+    re.MULTILINE,
+)
+_TEST_STRATEGY_RE = re.compile(r"^## Test Strategy\b", re.MULTILINE)
 _COMPLETED_FOLDER = TASK_FOLDERS[1]
 
 
@@ -54,6 +61,7 @@ class EpicTask:
     epic: str
     depends_on: tuple[str, ...]
     path: Path
+    unplanned: bool = False
 
 
 @dataclass
@@ -66,6 +74,7 @@ class EpicStatus:
     ready: list[str] = field(default_factory=list)
     blocked: dict[str, list[str]] = field(default_factory=dict)
     done: list[str] = field(default_factory=list)
+    unplanned: list[str] = field(default_factory=list)
 
 
 def is_valid_epic_id(epic_id: str) -> bool:
@@ -107,6 +116,17 @@ def epic_files(root: Path) -> dict[str, Path]:
     return found
 
 
+def _is_unplanned(text: str) -> bool:
+    """Return whether a task body is still unplanned.
+
+    That is the case with the stub note, without a ``## Test Strategy`` section,
+    or while the section texts of the ``task new`` skeleton are still in place.
+    """
+    if _STUB_NOTE_RE.search(text) or not _TEST_STRATEGY_RE.search(text):
+        return True
+    return bool(_SKELETON_RE.search(text))
+
+
 def load_tasks(root: Path) -> dict[str, EpicTask]:
     """Load every task in ``active_tasks/`` and ``completed_tasks/``.
 
@@ -134,6 +154,7 @@ def load_tasks(root: Path) -> dict[str, EpicTask]:
                 epic=fields.get("epic", "").strip(),
                 depends_on=tuple(read_frontmatter_list(text, "depends_on")),
                 path=path,
+                unplanned=_is_unplanned(text),
             )
     return tasks
 
@@ -230,7 +251,9 @@ def derive_status(root: Path, epic_id: str) -> EpicStatus:
     The epic is ``DONE`` when every task is, ``PLANNING`` when every task is
     (or there is none), else ``IN_PROGRESS``. A task is ready when it is not
     DONE and all its dependencies are; a dependency that is unknown or not
-    DONE blocks it.
+    DONE blocks it. A task that is not DONE is unplanned while its file holds
+    the ``Stub written by`` note, lacks a ``## Test Strategy`` section or still
+    holds the placeholder text of the ``task new`` skeleton.
 
     Args:
         root: Project root.
@@ -254,6 +277,8 @@ def derive_status(root: Path, epic_id: str) -> EpicStatus:
         if task.status == STATUS_DONE:
             result.done.append(task.task_id)
             continue
+        if task.unplanned:
+            result.unplanned.append(task.task_id)
         waiting = [
             dep for dep in task.depends_on if dep not in all_tasks or all_tasks[dep].status != STATUS_DONE
         ]
@@ -298,7 +323,7 @@ def format_status(result: EpicStatus) -> str:
         result: Output of :func:`derive_status`.
 
     Returns:
-        Multi-line text: header, then ready, blocked and done lists.
+        Multi-line text: header, then ready, blocked, unplanned and done lists.
     """
     header = f"{result.epic_id} | {result.status}" + (f" | {result.title}" if result.title else "")
     blocked = "; ".join(f"{task} (waiting on {', '.join(deps)})" for task, deps in result.blocked.items())
@@ -306,6 +331,7 @@ def format_status(result: EpicStatus) -> str:
         header,
         f"Ready ({len(result.ready)}): {', '.join(result.ready) or '-'}",
         f"Blocked ({len(result.blocked)}): {blocked or '-'}",
+        f"Unplanned ({len(result.unplanned)}): {', '.join(result.unplanned) or '-'}",
         f"Done ({len(result.done)}): {', '.join(result.done) or '-'}",
     ]
     return "\n".join(lines)

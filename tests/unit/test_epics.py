@@ -92,14 +92,20 @@ def add_task(
     epic: str = "fj-E01",
     depends_on: tuple[str, ...] = (),
     folder: Path = ACTIVE,
+    body_suffix: str = "",
 ) -> Path:
     """Write a task file with epic and depends_on frontmatter."""
     path = root / folder / f"{task_id}-sample.md"
     path.write_text(
-        TASK_TEMPLATE.format(task_id=task_id, status=status, epic=epic, depends_on=f"[{', '.join(depends_on)}]"),
+        TASK_TEMPLATE.format(task_id=task_id, status=status, epic=epic, depends_on=f"[{', '.join(depends_on)}]")
+        + body_suffix,
         encoding="utf-8",
     )
     return path
+
+
+PLANNED_BODY = "\n## Test Strategy\n\n- Command: `pytest tests/`\n"
+STUB_BODY = "\n> Stub written by `/spine-epic` for epic fj-E01.\n" + PLANNED_BODY
 
 
 def diamond(root: Path) -> None:
@@ -263,6 +269,70 @@ def test_tasks_of_other_epics_are_excluded(tmp_path: Path) -> None:
     add_task(root, "fj-002", epic="fj-E02")
     result = epics.derive_status(root, "fj-E01")
     assert result.ready == ["fj-001"]
+
+
+def test_epic_status_lists_unplanned_tasks(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = make_bank(tmp_path)
+    add_epic(root, "fj-E01")
+    add_task(root, "fj-001", body_suffix=PLANNED_BODY)
+    add_task(root, "fj-002")  # no Test Strategy
+    add_task(root, "fj-003", body_suffix=STUB_BODY)  # stub note, even with a Test Strategy
+    result = epics.derive_status(root, "fj-E01")
+    assert result.unplanned == ["fj-002", "fj-003"]
+    assert "Unplanned (2): fj-002, fj-003" in epics.format_status(result)
+    code = spine.main(["epic", "status", "fj-E01", f"--project-root={root}"])
+    assert code == 0
+    assert "Unplanned (2): fj-002, fj-003" in capsys.readouterr().out
+
+
+def test_epic_status_unplanned_empty_for_planned_tasks(tmp_path: Path) -> None:
+    root = make_bank(tmp_path)
+    add_epic(root, "fj-E01")
+    add_task(root, "fj-001", body_suffix=PLANNED_BODY)
+    add_task(root, "fj-002", depends_on=("fj-001",), body_suffix=PLANNED_BODY)
+    result = epics.derive_status(root, "fj-E01")
+    assert result.unplanned == []
+    assert "Unplanned (0): -" in epics.format_status(result)
+
+
+def test_epic_status_never_lists_done_tasks_as_unplanned(tmp_path: Path) -> None:
+    root = make_bank(tmp_path)
+    add_epic(root, "fj-E01")
+    add_task(root, "fj-001", status="DONE", folder=COMPLETED)  # legacy: no Test Strategy
+    add_task(root, "fj-002", status="DONE", body_suffix=STUB_BODY)  # DONE in active_tasks
+    assert epics.derive_status(root, "fj-E01").unplanned == []
+
+
+def test_epic_status_lists_a_fresh_task_new_skeleton_as_unplanned(tmp_path: Path) -> None:
+    """The template already has a ``## Test Strategy`` heading, so the heading alone proves nothing."""
+    root = make_bank(tmp_path)
+    add_epic(root, "fj-E01")
+    template = (REPO_ROOT / "templates/docs/memory/active_tasks/_task-template.md").read_text(encoding="utf-8")
+    skeleton_body = template.split("---\n", 2)[2]
+    add_task(root, "fj-001", body_suffix="\n" + skeleton_body)
+    assert epics.derive_status(root, "fj-E01").unplanned == ["fj-001"]
+
+
+def test_epic_status_ignores_marker_text_quoted_in_prose(tmp_path: Path) -> None:
+    root = make_bank(tmp_path)
+    add_epic(root, "fj-E01")
+    prose = (
+        "\n- [ ] Lists tasks with the `Stub written by` note or `[Criterion 1]` left over.\n"
+        "  - Test: a task with `pytest ...` in the command line and `[Input files/data]` is unplanned.\n"
+    )
+    add_task(root, "fj-001", body_suffix=prose + PLANNED_BODY)
+    assert epics.derive_status(root, "fj-E01").unplanned == []
+
+
+def test_epic_status_keeps_the_other_lines(tmp_path: Path) -> None:
+    root = make_bank(tmp_path)
+    diamond(root)
+    lines = epics.format_status(epics.derive_status(root, "fj-E01")).splitlines()
+    assert lines[0].startswith("fj-E01 | IN_PROGRESS")
+    assert lines[1] == "Ready (2): fj-003, fj-004"
+    assert lines[2] == "Blocked (1): fj-005 (waiting on fj-003, fj-004)"
+    assert lines[3].startswith("Unplanned (")
+    assert lines[4] == "Done (1): fj-002"
 
 
 def test_unknown_epic_raises(tmp_path: Path) -> None:

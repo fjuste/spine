@@ -2,7 +2,7 @@
 task_id: fj-007
 title: /spine-epic plans every task of the epic and a re-run completes the unplanned ones
 goal: Calling /spine-epic leaves the whole epic planned (each task with a complete plan, discovery included), behind one final approval gate, and a re-run plans only the tasks still unplanned.
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -14,9 +14,9 @@ roadmap_idea: I39
 epic: fj-E01
 depends_on: [fj-002]
 created_at: 2026-12-04
-updated_at: 2026-12-04
-completed_at:
-related_learnings: []
+updated_at: 2026-12-05
+completed_at: 2026-12-05
+related_learnings: [LEARN-010]
 ---
 
 # fj-007-epic-planning
@@ -54,16 +54,18 @@ Grill-me skipped: the pilot's feedback on the first `/spine-epic` run fixes the 
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] `/spine-epic` creates each task with `task new --epic … --depends-on …` and then runs the `/spine-plan` procedure on it (discovery per its triggers, `@writing-plans`, execution skill, scope check, test strategy, contract validation), in dependency order, finishing one task file before starting the next; the stub note and the "`/spine-plan` refines it" wording are gone.
+- [x] `/spine-epic` creates each task with `task new --epic … --depends-on …` and then runs the `/spine-plan` procedure on it (discovery per its triggers, `@writing-plans`, execution skill, scope check, test strategy, contract validation), in dependency order, finishing one task file before starting the next; the stub note and the "`/spine-plan` refines it" wording are gone.
   - Test: `test_epic_command_runs_the_plan_procedure_per_task`, `test_epic_command_has_no_stub_note`, `test_epic_command_finishes_each_task_before_the_next`.
-- [ ] Per-task discovery may ask the pilot questions (`@grill-me`), `skip discovery` / `no grill` / `direct plan` skips it for every task, and no per-task approval gate exists: the only gate is the final one on the epic; a failed scope check sends the run back to the decomposition step.
+- [x] Per-task discovery may ask the pilot questions (`@grill-me`), `skip discovery` / `no grill` / `direct plan` skips it for every task, and no per-task approval gate exists: the only gate is the final one on the epic; a failed scope check sends the run back to the decomposition step.
   - Test: `test_epic_command_allows_discovery_per_task_and_one_gate`, `test_epic_command_scope_failure_returns_to_decomposition`.
-- [ ] The final gate lists the epic, a table (ID, title, `depends_on`, criteria count), the waves and the ready list, and on approval the next step in `progress.md` is `/spine-execute @docs/memory/active_tasks/<first ready id>-<name>.md`.
+- [x] The final gate lists the epic, a table (ID, title, `depends_on`, criteria count), the waves and the ready list, and on approval the next step in `progress.md` is `/spine-execute @docs/memory/active_tasks/<first ready id>-<name>.md`.
   - Test: `test_epic_gate_lists_tasks_waves_and_next_step`.
-- [ ] `spine.py epic status <id>` prints `Unplanned (n): <ids>` (`-` when none) for open tasks with the `Stub written by` note or without `## Test Strategy`; `DONE` tasks are never listed and the other lines keep their format.
+- [x] `spine.py epic status <id>` prints `Unplanned (n): <ids>` (`-` when none) for open tasks with the `Stub written by` note or without `## Test Strategy`; `DONE` tasks are never listed and the other lines keep their format.
   - Test: `test_epic_status_lists_unplanned_tasks`, `test_epic_status_unplanned_empty_for_planned_tasks`, `test_epic_status_never_lists_done_tasks_as_unplanned`.
-- [ ] `/spine-epic <epic_id>`, or an `I<n>` whose epic exists, plans exactly the tasks listed `Unplanned` in dependency order and leaves planned tasks untouched; with none unplanned it says so and points at execution; an unknown epic ID stops with the message.
+- [x] `/spine-epic <epic_id>`, or an `I<n>` whose epic exists, plans exactly the tasks listed `Unplanned` in dependency order and leaves planned tasks untouched; with none unplanned it says so and points at execution; an unknown epic ID stops with the message.
   - Test: `test_epic_command_accepts_epic_id_and_plans_only_unplanned_tasks`, `test_epic_command_with_nothing_unplanned_points_at_execute`.
+- [x] Discovery runs in the main session with the pilot; each plan is then written by a fresh subagent that reads the epic, its task file and the earlier task files from disk, never asks the pilot anything and returns a report of at most 10 lines; the main session waits for it before the next task, takes a failed scope check back to the pilot, and runs the same steps inline on a host without subagents.
+  - Test: `test_epic_command_writes_each_plan_in_a_fresh_subagent`, `test_epic_command_keeps_discovery_in_the_main_session`, `test_epic_command_has_inline_planning_fallback`.
 
 ## Test Strategy
 
@@ -101,4 +103,18 @@ Grill-me skipped: the pilot's feedback on the first `/spine-epic` run fixes the 
 
 ## Execution notes
 
+- 2026-12-05 — deviation — The plan defined "unplanned" as the `Stub written by` note or no `## Test Strategy` heading. `task new` writes the full template, which already has that heading, so a fresh skeleton would count as planned. `epics.py` also treats the template placeholders (`[Criterion 1]`, `` `pytest ...` ``, `[Input files/data]`) as unplanned; the criterion's wording is unchanged and still satisfied (test `test_epic_status_lists_a_fresh_task_new_skeleton_as_unplanned`). Not a contradiction of the plan, so execution continues. → no promotion
+- 2026-12-05 — incident — Running `epic status fj-E01` on the real epic listed fj-007 (fully planned) as unplanned. Root cause: the first detector matched the marker strings anywhere in the file, and this task's own criteria and notes quote them. Fix: match whole lines only (`> Stub written by`, `- [ ] [Criterion 1]`, ``- Command: `pytest ...` ``, `- [Input files/data]`); regression test `test_epic_status_ignores_marker_text_quoted_in_prose`. The test was written together with the fix, so it was not seen failing against the old detector; the real-epic run is the evidence of the old failure. → LEARN-010
+- 2026-12-05 — out-of-scope — `commands/spine-epic.md` step 1 and the `/spine-plan` stub-refine paragraph (`commands/spine-plan.md` step 4) still describe stubs for epics written before this change; kept on purpose so old epics (fj-003..006) keep working. fj-006 (docs pass) should decide whether to drop the stub wording once no stubs remain. → suggested task (fj-006)
+- 2026-12-05 — deviation — Pilot-approved change of approach (option 1 of three discussed): planning ran every task inline in one session, so context grew with each plan. Now discovery (`@grill-me`) stays in the main session, because a subagent cannot talk to the pilot, and each plan is written by a fresh subagent that reads the earlier task files from disk, mirroring the one-subagent-per-task execution of fj-008. Added criterion 6; the five original criteria are unchanged. The task went back to `IN_PROGRESS` for the change. → no promotion
+
 ## Execution evidence
+**Tests executed:** `python3 -m pytest tests/` · `python3 scripts/spine_validate.py task docs/memory/active_tasks/fj-007-epic-planning.md` · `python3 scripts/spine_validate.py epic` · `python3 scripts/spine_validate.py memory` · `python3 scripts/spine.py epic status fj-E01`
+**Test results:** `pytest tests/`: 677 passed (after the fresh-subagent change); the task, epic and memory validators exit 0; `epic status fj-E01` prints `Unplanned (4): fj-003, fj-004, fj-005, fj-006`.
+**Manual / external evidence:** the manual `/spine-epic <epic_id>` run from the Test Strategy was **not** performed: it plans fj-003..006 interactively with the pilot (`@grill-me`) and cannot run unattended in the execution session. A first attempt on 2026-12-05 was stopped by the pilot before any file was written, which led to the fresh-subagent change; it should be re-run in a new session. What was checked instead: `epic status fj-E01` on the real epic lists exactly the four stub tasks and not fj-007 (branch `feature/fj-007-epic-planning`, 2026-12-05). The pilot should run `/spine-epic fj-E01` to close this check.
+
+## Delivery summary
+
+Delivered on `feature/fj-007-epic-planning`; delivery entry `2026-12-05-fj-007-epic-planning`. Evidence (see `## Execution evidence`): `pytest tests/` 677 passed, task, epic and memory validators exit 0, `epic status fj-E01` lists exactly fj-003 to fj-006. The manual `/spine-epic fj-E01` run was not performed; it is the next step.
+
+Execution notes routed: placeholder-lines deviation → no promotion; false-positive incident → LEARN-010; stub-wording out-of-scope → suggested task (fj-006 docs pass); fresh-subagent planning deviation (pilot-approved) → no promotion.

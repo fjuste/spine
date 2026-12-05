@@ -12,6 +12,8 @@ variant: high
 
 Act as a Senior Software Architect. Follow the instructions provided in $ARGUMENTS.
 
+**Scope:** this command plans a single task. To plan every task of an epic in one session, behind one approval gate (or to finish the tasks of an epic that are still unplanned), run `/spine-epic <epic_id>`: it runs this procedure per task.
+
 **Native Plan input:** If `$ARGUMENTS` contains a native Plan draft (from Cursor Plan mode or similar), treat it as input to normalize into the active task artifact. Native Plan = draft; `/spine-plan` = versioned contract in `docs/memory/active_tasks/`. Discovery and GitFlow rules below still apply.
 
 **Precondition:** `.spine` symlink present and `python3 .spine/scripts/spine.py install` completed (same as `/spine-bootstrap`). The contract validator lives at `.spine/scripts/spine_validate.py` — **not** at `scripts/` in the consumer tree. It is cross-platform Python 3.9+ (on Windows, if `python3` is unavailable, use `py -3` or `python`); `python3 .spine/scripts/spine_validate.py task` remains a thin wrapper.

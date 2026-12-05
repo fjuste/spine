@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-04
+last_updated: 2026-12-05
 last_reviewed: 2026-12-04
 review_cadence: monthly
 goals_active: 6
@@ -221,3 +221,4 @@ sources:
 | 2026-12-04 | I42 | Added from the pilot's view: keep the feature flow as is (branch, close the cycle, local merge into `develop`) and adopt PRs from the promotion onward. G4: Impact 3, because PRs on promotion do not reduce G4's conflict and duplicate-ID metrics directly. Confidence 3: an opinion with no evidence yet. Ease 5. ICE 45 (won't-do now) until a team uses the workflow. |
 | 2026-12-04 | I39 | Epic fj-E01 created with 5 tasks (In Progress) |
 | 2026-12-04 | I39 | Harvested task fj-002-task-new — still In Progress (open tasks remain) |
+| 2026-12-05 | I39 | Harvested task fj-007-epic-planning — still In Progress (open tasks remain) |
