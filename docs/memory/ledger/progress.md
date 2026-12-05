@@ -1,9 +1,9 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Break the lifecycle scripts idea (I39) into an epic of linked tasks
-next_command: /spine-epic I39
+next_step: Plan task fj-002 — spine.py task new creates the task file and links the idea
+next_command: /spine-plan @docs/memory/active_tasks/fj-002-task-new.md
 next_alternatives:
-  - /spine-commit (commit the roadmap work; develop is 38+ commits ahead of origin)
+  - /spine-roadmap --add-ideas (register the update-loses-core-profile idea)
 ---
 # Progress
 
