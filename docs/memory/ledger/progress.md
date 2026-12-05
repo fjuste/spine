@@ -1,16 +1,17 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Plan task fj-002 — spine.py task new creates the task file and links the idea
-next_command: /spine-plan @docs/memory/active_tasks/fj-002-task-new.md
+next_step: Execute task fj-007 — /spine-epic plans every task and a re-run completes the unplanned ones
+next_command: /spine-execute @docs/memory/active_tasks/fj-007-epic-planning.md
 next_alternatives:
-  - /spine-roadmap --add-ideas (register the update-loses-core-profile idea)
+  - /spine-plan @docs/memory/active_tasks/fj-003-task-start.md
+  - /spine-plan @docs/memory/active_tasks/fj-004-task-close.md
 ---
 # Progress
 
 ## Current state
-- In flight: none. fj-001-remove-graphify delivered (2026-12-04): Graphify is out of Spine (rules, `ask`, commands, installer, validator, templates, docs) and a guard test keeps it out. 034 project kickoff, 035 epic model, 033 unique task IDs and 032 harvest split earlier today; 031, 030, 029 on 2026-12-01.
-- Blocked: nothing. Pending: a live kickoff interview (034's run was simulated); a live `/spine-epic` session (035); manual IDE check of model tiers (029); the I10 prompt hook waits for I12; `spine_validate.py bootstrap` in this repo reports a missing `docs/memory/epics/_epic-template.md` seed (run `spine.py update`).
-- Next: see the recorded next step (`spine.py brief`). Candidates: `SPINE_PREFIX` env override for CI and agent sandboxes; `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; add `greenfield:` to the `spine_validate.py` docstring.
+- In flight: epic fj-E01 (lifecycle scripts, I39). fj-002 delivered (2026-12-04): `spine.py task new` plus the shared frontmatter writer and report; `/spine-plan` and `/spine-epic` call it. fj-003 to fj-008 are open (fj-007 and fj-008 planned, the rest stubs). Earlier today: fj-001 remove Graphify, 034, 035, 033, 032.
+- Blocked: nothing. Pending: a live kickoff interview (034); a live `/spine-epic` session (035); manual IDE check of model tiers (029); the I10 prompt hook waits for I12; `spine_validate.py bootstrap` here reports a missing `docs/memory/epics/_epic-template.md` seed (run `spine.py update`).
+- Next: see the recorded next step (`spine.py brief`). Run fj-007 first so `/spine-epic fj-E01` can plan fj-003 to fj-006 in one session, or plan them by hand.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

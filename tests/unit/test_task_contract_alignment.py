@@ -93,11 +93,31 @@ def test_validate_bootstrap_ready_checks_validator_script() -> None:
     assert '"scripts" / "spine_validate.py"' in text
 
 
-def test_spine_plan_allocates_ids_with_task_next_id() -> None:
+def test_spine_plan_creates_tasks_with_task_new() -> None:
     text = _read("commands/spine-plan.md")
-    assert "task next-id" in text
-    assert "for max `NNN`" not in text
-    assert "feature/<task_id>-<descriptive-name>" in text
+    assert "spine.py task new" in text
+    assert "--idea" in text and "--tags" in text
+    assert "feature/<task_id>-<descriptive-name>" in text  # branch policy stays: the verb writes it
+
+
+def test_spine_plan_no_longer_describes_the_task_skeleton_in_prose() -> None:
+    text = _read("commands/spine-plan.md")
+    for gone in (
+        "task next-id",  # the verb allocates the ID
+        "NNN + 1",  # legacy fallback scan
+        "Fallback for an old `.spine`",
+        "Planned as task",  # Review Log line the verb appends
+        "`last_updated`",  # roadmap frontmatter the verb sets
+        "Create the task file with **Obsidian-style YAML frontmatter**",
+    ):
+        assert gone not in text, gone
+
+
+def test_spine_plan_stops_and_suggests_update_when_task_new_is_missing() -> None:
+    text = _read("commands/spine-plan.md")
+    new_step = text[text.index("spine.py task new") :]
+    assert "python3 .spine/scripts/spine.py update" in new_step
+    assert "stop" in new_step.lower()
 
 
 def test_rule_and_template_describe_prefixed_task_ids() -> None:

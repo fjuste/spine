@@ -35,7 +35,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - Use the `@grill-me` skill: one question at a time; provide a recommended answer; explore the codebase when the answer is discoverable there.
    - Read memory bank global files (`domain-glossary.md`, `product-context.md`, `system-patterns.md`) and `ledger/decisions/INDEX.md` (open only the decision entries that matter); promote canonical terms and architectural decisions per the skill's knowledge-promotion rules.
    - Do **not** write the full plan until discovery is complete.
-   - Record outcomes in `## Discovery notes` on the task file (create the file early with frontmatter `status: PLANNING` if needed to capture notes incrementally). Note any updates made to `domain-glossary.md` or `ledger/decisions/`.
+   - Record outcomes in `## Discovery notes` on the task file (create the file early with the `task new` verb of step 4 if needed to capture notes incrementally). Note any updates made to `domain-glossary.md` or `ledger/decisions/`.
 
    **Retroactive opt-in:** if the user asks to be grilled mid-session before the plan is written, switch to `@grill-me` and resume planning after discovery completes.
 
@@ -72,30 +72,24 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - **Mandatory branch policy:** `feature/<task_id>-<descriptive-name>` as execution branch (legacy `feature/<descriptive-name>` stays valid), `develop` as base. Never create the branch during planning.
    - Ensure `docs/memory/active_tasks/` exists.
    - **Epic stub (refine in place):** if `$ARGUMENTS` names an existing file in `docs/memory/active_tasks/` whose frontmatter has `epic:` and `status: PLANNING` (a stub written by `/spine-epic`), refine that file instead of creating one:
-     - Keep the same `task_id`, file name and `branch`; do **not** run `task next-id`. Keep `epic`, `depends_on` and `roadmap_idea` exactly as they are; change `depends_on` only if the user asks.
+     - Keep the same `task_id`, file name and `branch`; do **not** allocate a new ID. Keep `epic`, `depends_on` and `roadmap_idea` exactly as they are; change `depends_on` only if the user asks.
      - Fill the template sections around the stub's `## Objective` and draft acceptance criteria (Inputs, Expected Outputs, Test Strategy, optional Implementation Plan), refine `goal` and `tags` if needed, and set `execution_skill`.
      - **Dependency check:** run `python3 .spine/scripts/spine.py epic status <epic_id>`. If the stub is listed under **blocked** (a `depends_on` task is not `DONE`), warn with the tasks it waits on and ask whether to plan it now anyway; planning does not need the dependencies done, executing does.
-     - Skip the Idea Bank update in "Roadmap linkage": `/spine-epic` already set the row to `In Progress`.
-   - **Task ID (collision-free):** (new task, not a stub) run `python3 .spine/scripts/spine.py task next-id` and use the printed `<prefix>-NNN` as `task_id` (e.g. `fj-001`). The prefix is `git config spine.prefix`, else the initials of `git config user.name`; the sequence is per prefix, so developers planning on different branches never pick the same ID. If it exits 1, show its message (`git config spine.prefix <xx>`) and stop until the pilot sets a prefix.
-   - Fallback for an old `.spine` without `task next-id`: suggest `python3 .spine/scripts/spine.py update`; if the pilot declines, scan `active_tasks/` **and** `completed_tasks/` for the max legacy `NNN` (ignore `_task-template.md`) and use `NNN + 1`.
+     - Do not run `task new` and do not touch the Idea Bank: `/spine-epic` already created the file and set the row to `In Progress`.
+   - **Create the task file with the verb (new task, not a stub):** from the project root run
+
+     ```bash
+     python3 .spine/scripts/spine.py task new <descriptive-name> --title "<title>" --goal "<one-sentence outcome>" --tags <tag1,tag2> [--idea I<n>]
+     ```
+
+     The verb allocates the ID (`<prefix>-NNN`: prefix from `git config spine.prefix`, else the initials of `git config user.name`; sequence max + 1 over `active_tasks/` and `completed_tasks/`), writes `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` from the template (frontmatter per `02-memory-bank.md`, `status: PLANNING`, `branch: feature/<task_id>-<descriptive-name>`, `base: develop`, today's dates) and, with `--idea`, links the Idea Bank. You fill the body next.
+     - `--tags`: 1–5 tags per `docs/governance/memory-tags-policy.md`; search `ledger/learnings/INDEX.md` and `ledger/deliveries/INDEX.md` for related tags before inventing new ones.
+     - `--idea I<n>`: pass it only when `$ARGUMENTS` or attached context names a specific Idea Bank ID (`I\d+`) or clearly selects one idea from `docs/memory/ledger/roadmap.md`; never fuzzy-match by title alone. With several IDs mentioned, ask which one to link before running the verb. The verb sets the idea's row to `In Progress`, never changes ICE, Confidence, Impact or Goals and invents no rows: strategic edits stay in `/spine-roadmap`.
+     - `--dry-run` prints what the verb would do and writes nothing. Re-running with the same name reuses the file and finishes any roadmap step still missing, so it is safe after an interruption.
+     - Exit `0`: continue. Exit `1` (blocked, nothing written): show the `BLOCKED:` line (for a missing prefix it names `git config spine.prefix <xx>`) and stop until it is fixed. Exit `2` (done, needs a look, e.g. no Idea Bank row for the ID): show the `WARN:` lines and continue.
+     - Script missing (older `.spine` without `task new`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never hand-write the skeleton, the ID or the Idea Bank edit.
+   - After the verb, set `execution_skill` (step 3) and refine `goal` and `tags` in the frontmatter if planning changed them.
    - Legacy `NNN` task files stay valid everywhere; never rename them.
-   - Create: `docs/memory/active_tasks/<task_id>-<descriptive-name>.md`
-   - Example: `docs/memory/active_tasks/fj-001-social-login-adjustment.md` with `branch: feature/fj-001-social-login-adjustment`
-   - Create the task file with **Obsidian-style YAML frontmatter** per `02-memory-bank.md` and `docs/governance/memory-tags-policy.md`:
-     - `task_id`, `title`, `goal`, `status: PLANNING`
-     - `tags:` YAML list (1–5 tags; search `ledger/learnings/INDEX.md` and `ledger/deliveries/INDEX.md` for related tags before inventing new ones)
-     - `branch`, `base: develop`, `execution_skill`
-     - `roadmap_idea:` — set when planning from the Idea Bank (see Roadmap linkage below); otherwise leave empty
-     - `created_at`, `updated_at` (today, `YYYY-MM-DD`)
-     - `completed_at:` (empty), `related_learnings: []`
-   - **Roadmap linkage (Idea Bank):**
-     - If `$ARGUMENTS` or attached context references a specific Idea Bank ID (`I\d+`) or clearly selects one idea from `docs/memory/ledger/roadmap.md`, set `roadmap_idea: I<n>` (never fuzzy-match by title alone).
-     - If multiple idea IDs are mentioned, ask which ID to link before writing the task.
-     - When `roadmap_idea` is set and `docs/memory/ledger/roadmap.md` has an Idea Bank row for that ID:
-       - set that row’s `Status` to `In Progress` (if not already `Done`);
-       - update roadmap frontmatter `last_updated` (today);
-       - append one Review Log line: `YYYY-MM-DD | I<n> | Planned as task <task_id>-… (In Progress)`.
-     - Do **not** change ICE, Confidence, Impact, Goals, or invent new idea rows. Strategic edits stay in `/spine-roadmap`.
    - Body sections (no inline `## Branch`, `## Base`, or `## Status`; no top-level `**Status:**` / `**Branch:**` blocks):
      - `## Discovery notes` (when `@grill-me` ran)
      - `## Objective`, `## Inputs`, `## Expected Outputs`, `## Acceptance Criteria (verifiable, TDD-ready)`, `## Test Strategy`

@@ -14,6 +14,7 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py roadmap dates [--apply]
     python3 .spine/scripts/spine.py brief
     python3 .spine/scripts/spine.py task next-id
+    python3 .spine/scripts/spine.py task new <name> --title T --goal G --tags a,b [--idea I<n> | --epic E [--depends-on ids]] [--dry-run]
     python3 .spine/scripts/spine.py epic status <epic_id>
     python3 .spine/scripts/spine.py epic next-id
 
@@ -31,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 from typing import NoReturn
 
@@ -44,6 +46,7 @@ from spine_cli.migrate import run_migrate
 from spine_cli.options import Options
 from spine_cli.preflight import run_preflight
 from spine_cli.task_ids import run_task_next_id
+from spine_cli.task_new import run_task_new
 from spine_cli.uninstall import run_uninstall
 from spine_cli.update import run_update
 
@@ -131,6 +134,19 @@ def _cmd_preflight(args: argparse.Namespace) -> int:
 
 
 def _cmd_task(args: argparse.Namespace) -> int:
+    if args.task_action == "new":
+        return run_task_new(
+            args.project_root,
+            args.name,
+            args.title,
+            args.goal,
+            args.tags,
+            args.idea,
+            args.epic,
+            args.depends_on,
+            args.dry_run,
+            date.today().isoformat(),
+        )
     return run_task_next_id(args.project_root)
 
 
@@ -234,10 +250,24 @@ def build_parser() -> argparse.ArgumentParser:
     preflight.add_argument("--no-fetch", action="store_true", help="Skip git fetch (offline)")
     preflight.set_defaults(handler=_cmd_preflight)
 
-    task = sub.add_parser("task", help="Task helpers")
-    task.add_argument("action", choices=["next-id"], help="next-id: print the next collision-free <prefix>-NNN task ID")
-    task.add_argument("--project-root", default=None, help="Consumer project root")
-    task.set_defaults(handler=_cmd_task)
+    task = sub.add_parser("task", help="Task lifecycle verbs and helpers")
+    task_sub = task.add_subparsers(dest="task_action", required=True, metavar="{next-id,new}")
+
+    next_id = task_sub.add_parser("next-id", help="Print the next collision-free <prefix>-NNN task ID")
+    next_id.add_argument("--project-root", default=None, help="Consumer project root")
+    next_id.set_defaults(handler=_cmd_task)
+
+    task_new = task_sub.add_parser("new", help="Create a PLANNING task file and link its idea or epic")
+    task_new.add_argument("name", help="Descriptive name: lowercase words joined by '-'")
+    task_new.add_argument("--title", default=None, help="Human-readable title")
+    task_new.add_argument("--goal", default=None, help="One-sentence outcome")
+    task_new.add_argument("--tags", default=None, help="1-5 comma-separated tags")
+    task_new.add_argument("--idea", default=None, help="Idea Bank ID to link (e.g. I39)")
+    task_new.add_argument("--epic", default=None, help="Epic ID to link (e.g. fj-E01); the roadmap is not touched")
+    task_new.add_argument("--depends-on", default=None, help="Comma-separated task IDs that must be DONE first (needs --epic)")
+    task_new.add_argument("--dry-run", action="store_true", help="Print what would happen, write nothing")
+    task_new.add_argument("--project-root", default=None, help="Consumer project root")
+    task_new.set_defaults(handler=_cmd_task)
 
     epic = sub.add_parser("epic", help="Epic helpers: derived status with ready tasks, next epic ID")
     epic.add_argument(

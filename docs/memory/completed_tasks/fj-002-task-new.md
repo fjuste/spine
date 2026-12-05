@@ -2,7 +2,7 @@
 task_id: fj-002
 title: spine.py task new creates the task file and links the idea
 goal: One call creates a valid PLANNING task file (ID, branch, dates, roadmap or epic link) and /spine-plan and /spine-epic stop hand-writing that skeleton.
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -15,7 +15,7 @@ epic: fj-E01
 depends_on: []
 created_at: 2026-12-04
 updated_at: 2026-12-04
-completed_at:
+completed_at: 2026-12-04
 related_learnings: []
 ---
 
@@ -62,19 +62,19 @@ Add `spine.py task new` and the shared lifecycle pieces the later verbs (`start`
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] `task new <name> --title … --goal …` writes `active_tasks/<id>-<name>.md` from the package template with the ID from `next_task_id`, `branch: feature/<id>-<name>`, `base: develop`, today's `created_at`/`updated_at`, `status: PLANNING`, the given tags, and the file passes `spine_validate.py task`.
+- [x] `task new <name> --title … --goal …` writes `active_tasks/<id>-<name>.md` from the package template with the ID from `next_task_id`, `branch: feature/<id>-<name>`, `base: develop`, today's `created_at`/`updated_at`, `status: PLANNING`, the given tags, and the file passes `spine_validate.py task`.
   - Test: `test_task_new_writes_valid_planning_task` (tmp git repo, prefix `fj`; asserts fields and `validate_task(...).errors == []`); `test_task_new_rejects_invalid_name_with_code_1`.
-- [ ] With `--idea I<n>` it sets `roadmap_idea`, sets the Idea Bank row `Status` to `In Progress` (a `Done` row stays `Done`), sets roadmap `last_updated` to today and appends `YYYY-MM-DD | I<n> | Planned as task <id>-<name> (In Progress)` to the Review Log; ICE, Confidence, Impact and Goals cells stay unchanged. An idea without a row exits 2 with a `WARN:` line and the task still written.
+- [x] With `--idea I<n>` it sets `roadmap_idea`, sets the Idea Bank row `Status` to `In Progress` (a `Done` row stays `Done`), sets roadmap `last_updated` to today and appends `YYYY-MM-DD | I<n> | Planned as task <id>-<name> (In Progress)` to the Review Log; ICE, Confidence, Impact and Goals cells stay unchanged. An idea without a row exits 2 with a `WARN:` line and the task still written.
   - Test: `test_task_new_links_idea_bank_row`, `test_task_new_keeps_done_idea_done`, `test_task_new_warns_when_idea_row_missing`.
-- [ ] With `--epic <epic_id> [--depends-on a,b]` it sets `epic`, `depends_on` and the epic's `roadmap_idea` and leaves `roadmap.md` byte-identical; an unknown epic or a malformed dependency ID exits 1 and writes nothing.
+- [x] With `--epic <epic_id> [--depends-on a,b]` it sets `epic`, `depends_on` and the epic's `roadmap_idea` and leaves `roadmap.md` byte-identical; an unknown epic or a malformed dependency ID exits 1 and writes nothing.
   - Test: `test_task_new_links_epic_without_touching_roadmap`, `test_task_new_rejects_unknown_epic`.
-- [ ] Re-running with the same name creates no second file, adds no second Review Log line, exits 0 and reports that the task exists; a run interrupted before the roadmap step completes it on re-run.
+- [x] Re-running with the same name creates no second file, adds no second Review Log line, exits 0 and reports that the task exists; a run interrupted before the roadmap step completes it on re-run.
   - Test: `test_task_new_is_idempotent`, `test_task_new_rerun_finishes_missing_roadmap_step`.
-- [ ] The report has at most 10 lines, `--dry-run` writes nothing (file tree and roadmap unchanged) and prints what it would do, and exit codes are 0 ok, 1 blocked (invalid name, prefix error, unknown epic), 2 warn.
+- [x] The report has at most 10 lines, `--dry-run` writes nothing (file tree and roadmap unchanged) and prints what it would do, and exit codes are 0 ok, 1 blocked (invalid name, prefix error, unknown epic), 2 warn.
   - Test: `test_task_new_dry_run_writes_nothing`, `test_task_new_report_is_short`, `test_task_new_prefix_error_exits_1`.
-- [ ] `frontmatter.set_field` replaces one scalar or list field, or inserts a missing one before the closing `---`, and leaves every other line, comment and the body byte-identical (a body holding `---` or `key:` lines included).
+- [x] `frontmatter.set_field` replaces one scalar or list field, or inserts a missing one before the closing `---`, and leaves every other line, comment and the body byte-identical (a body holding `---` or `key:` lines included).
   - Test: `tests/unit/test_frontmatter_writer.py` (scalar, block list, empty list as `[]`, insert, body untouched, no frontmatter → `ValueError`).
-- [ ] `/spine-plan` creates new tasks with `spine.py task new` and `/spine-epic` creates its stubs with `task new --epic … --depends-on …`; the skeleton, ID, branch, dates and Idea Bank prose and the legacy `NNN` fallback leave `/spine-plan`; with the script missing both stop and suggest `python3 .spine/scripts/spine.py update`.
+- [x] `/spine-plan` creates new tasks with `spine.py task new` and `/spine-epic` creates its stubs with `task new --epic … --depends-on …`; the skeleton, ID, branch, dates and Idea Bank prose and the legacy `NNN` fallback leave `/spine-plan`; with the script missing both stop and suggest `python3 .spine/scripts/spine.py update`.
   - Test: contract tests in `test_task_contract_alignment.py` and `test_epic_command.py` (verb present, fallback text absent, update hint present).
 
 ## Test Strategy
@@ -142,3 +142,28 @@ Add `spine.py task new` and the shared lifecycle pieces the later verbs (`start`
 
 **Step 1:** `pytest tests/`, `python3 scripts/spine_validate.py memory`, a manual `--dry-run` of `task new` in this repo.
 **Step 2:** Fill `## Execution notes` and `## Execution evidence`.
+
+## Execution notes
+
+- 2026-12-04 — deviation — `frontmatter.set_field` gained a `flow=True` option that renders `[a, b]`. The plan listed only block and empty lists, but `depends_on` in the epic stubs and `read_frontmatter_list` use the flow form, so `task new` writes `depends_on: [fj-001, 007]` to stay consistent. No criterion changes. → no promotion
+- 2026-12-04 — deviation — the plan's test note `validate_task(...).errors == []` is wrong: `Report.errors` is a count. Tests assert `.errors == 0`. → no promotion
+- 2026-12-04 — decision — `--title`, `--goal` and `--tags` are not argparse-required. A missing value is a `BLOCKED:` line with exit 1, so every refusal uses the verb's report (the repo's `_Parser` already maps usage errors to exit 1). At least one tag is required instead of a silent default tag that could be wrong. → no promotion
+- 2026-12-04 — decision — `--idea` with `--epic`, and `--depends-on` without `--epic`, are blocked by the verb (exit 1, nothing written). A `Done` idea still gets its `Planned as task` Review Log line, as `/spine-plan` did before. → no promotion
+- 2026-12-04 — deviation — removing the legacy ID fallback from `/spine-plan` also removed its only `completed_tasks/` mention, which `test_spine_plan_v21_contract` asserts. The verb's ID rule now says the sequence is max + 1 over `active_tasks/` and `completed_tasks/`, so the test stays as it was. → no promotion
+- 2026-12-04 — out-of-scope — `task_new.py` imports four private helpers (`_cells`, `_idea_table`, `_set_cell`, `_is_done`) from `roadmap_dates.py`, as the plan said. A public table API there would be cleaner once `task close` (fj-004) is the third caller. → suggested task
+
+## Execution evidence
+
+**Tests executed:** `python3 -m pytest tests/` (written first for each unit: `tests/unit/test_frontmatter_writer.py`, `tests/unit/test_task_new.py`, contract changes in `test_task_contract_alignment.py` and `test_epic_command.py`); `python3 scripts/spine_validate.py memory`; `python3 scripts/spine_validate.py task` on a file generated by `task new`.
+**Test results:** 660 passed (baseline 600: 15 frontmatter writer, 41 `task new` and report, 4 net contract tests). `spine_validate.py memory`: OK, within budget. Each new test file failed first with `ModuleNotFoundError` and the contract tests failed before the command text changed.
+**Manual / external evidence:** on 2026-12-04 on branch `feature/fj-002-task-new`: `spine.py task new demo-check … --epic fj-E01 --depends-on fj-002,fj-007 --dry-run` in this repo printed the 4-line report, exit 0, and `git status` showed no new task file; `--idea I39 --epic fj-E01` and `Bad_Name` both exited 1 with a `BLOCKED:` line; in a scratch git project (prefix `fj`, copy of the fj-E01 epic) `task new social-login … --epic fj-E01 --depends-on fj-001` wrote a file whose frontmatter has no template comments, `depends_on: [fj-001]` and `roadmap_idea: I39`, and `spine_validate.py task` printed `OK`.
+
+## Delivery summary
+
+Delivered `spine.py task new` with the shared frontmatter writer, report and exit codes; `/spine-plan` and `/spine-epic` call it. Delivery entry: `ledger/deliveries/2026-12-04-fj-002-task-new.md`.
+
+- **Evidence (from `## Execution evidence`):** `pytest tests/` 660 passed (baseline 600, tests written first); `spine_validate.py memory` OK; manual dry run in this repo wrote nothing; a task generated in a scratch project passes `spine_validate.py task`.
+- **Notes promoted:** five notes (two `deviation` on the writer's `flow` option and the validator's error count, one `deviation` on the kept `completed_tasks/` mention, two `decision` on argparse and blocked option combinations) stay in the task → no promotion; the `out-of-scope` note on private `roadmap_dates` helpers → suggested task (decide in fj-004, the third caller).
+- **Learnings and decisions:** none (no incident or rework; no decision met the three `@grill-me` criteria).
+- **Idea Bank:** I39 stays `In Progress` (fj-003 to fj-008 are open).
+- **MkDocs:** not in use in this repo.

@@ -33,10 +33,17 @@ Act as a Senior Software Architect. Break **one** Idea Bank item into an epic an
    - Body: `## Goal`, `## Acceptance Criteria` (observable results that prove the epic done), `## Decomposition rationale`, `## Out of scope`. No task list and no status.
 4. **Decompose:** Choose 3–7 tasks. Each is one deliverable small enough for a single `/spine-plan` (≤ 7 acceptance criteria, at most 2 execution skills, one domain). Declare a dependency only when the task needs another task's output; leave independent tasks without `depends_on` so they can run in parallel. Fewer than 3 or more than 7 tasks: say so and propose merging or splitting the epic.
 5. **Write the stubs, in dependency order** (a task before the tasks that depend on it), so every `depends_on` names an ID that already exists. For each stub:
-   - **ID:** run `python3 .spine/scripts/spine.py task next-id` and write the stub file **before** asking for the next stub's ID. `next-id` reads the files on disk, so two IDs requested before either file exists come out equal.
-   - **File:** `docs/memory/active_tasks/<task_id>-<descriptive-name>.md`, following `_task-template.md`.
-   - **Frontmatter:** `task_id`, `title`, `goal`, `status: PLANNING`, `tags`, `branch: feature/<task_id>-<descriptive-name>`, `base: develop`, `execution_skill`, `roadmap_idea: I<n>` (inherited from the epic, so `/spine-harvest` marks the idea `Done` when the last open linked task is harvested), `epic: <epic_id>`, `depends_on: [<task_id>, …]` (`[]` when none), `created_at`, `updated_at`, `completed_at:`, `related_learnings: []`.
-   - **Body:** `## Objective` and `## Acceptance Criteria (verifiable, TDD-ready)` with draft criteria. A one-line note under the title says the file is a stub for `/spine-plan` to refine. No `## Implementation Plan`: that is `/spine-plan`'s job.
+   - **Create it with the verb:** one call per stub, each finished before the next so IDs never collide:
+
+     ```bash
+     python3 .spine/scripts/spine.py task new <descriptive-name> --title "<title>" --goal "<one-sentence outcome>" --tags <tag1,tag2> --epic <epic_id> [--depends-on <task_id>,<task_id>]
+     ```
+
+     The verb allocates the ID (`<prefix>-NNN`) and writes `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` from the template: `status: PLANNING`, `branch: feature/<task_id>-<descriptive-name>`, `base: develop`, `epic`, `depends_on` (`[]` when none), the epic's `roadmap_idea` (so `/spine-harvest` marks the idea `Done` when the last open linked task is harvested) and today's dates. It never touches `roadmap.md`: the approval gate below updates the Idea Bank once. Re-running with the same name reuses the file.
+     - `--tags`: 1–5 per `docs/governance/memory-tags-policy.md`. `--depends-on`: only task IDs already created in this run.
+     - Exit `0`: continue. Exit `1` (blocked, nothing written): show the `BLOCKED:` line and stop until it is fixed. Exit `2`: show the `WARN:` lines and continue.
+     - Script missing (older `.spine` without `task new`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never hand-write the skeleton or the ID.
+   - **Then fill the stub:** set `execution_skill`, and write `## Objective` and `## Acceptance Criteria (verifiable, TDD-ready)` with draft criteria. Add a one-line note under the title saying the file is a stub for `/spine-plan` to refine. Leave `## Implementation Plan` out: that is `/spine-plan`'s job.
 6. **Validate (mandatory):** From the project root, always execute the validators; never skip them because file search did not find the script (`.spine` is gitignored in consumer projects).
 
    ```bash

@@ -220,3 +220,4 @@ sources:
 | 2026-12-04 | I41 | Registered after delivery (task fj-001, `roadmap_idea` set retroactively). G1: the graph report was the largest single context read seen in the biggest consumer, and rule 02 plus the commands lose their Graphify steps. Impact 5, Confidence 7: guard test and 600 tests pass, but no consumer has updated yet, so the saving is not measured. Ease 7: one task. |
 | 2026-12-04 | I42 | Added from the pilot's view: keep the feature flow as is (branch, close the cycle, local merge into `develop`) and adopt PRs from the promotion onward. G4: Impact 3, because PRs on promotion do not reduce G4's conflict and duplicate-ID metrics directly. Confidence 3: an opinion with no evidence yet. Ease 5. ICE 45 (won't-do now) until a team uses the workflow. |
 | 2026-12-04 | I39 | Epic fj-E01 created with 5 tasks (In Progress) |
+| 2026-12-04 | I39 | Harvested task fj-002-task-new — still In Progress (open tasks remain) |

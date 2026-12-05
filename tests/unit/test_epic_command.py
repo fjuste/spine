@@ -29,17 +29,31 @@ def test_epic_command_runs_preflight_first() -> None:
     assert step_zero < text.index("@grill-me")
 
 
-def test_epic_command_allocates_ids_with_the_cli() -> None:
+def test_epic_command_allocates_the_epic_id_with_the_cli() -> None:
     text = _read(EPIC_COMMAND)
     assert "spine.py epic next-id" in text
-    assert "spine.py task next-id" in text
-    # next-id reads files on disk: each stub must exist before the next ID is asked for
-    assert "before" in text.lower() and "next stub" in text.lower()
+    assert "task next-id" not in text  # `task new` allocates each stub's ID
+
+
+def test_epic_command_creates_stubs_with_task_new() -> None:
+    text = _read(EPIC_COMMAND)
+    assert "spine.py task new" in text
+    for flag in ("--epic <epic_id>", "--depends-on", "--title", "--goal", "--tags"):
+        assert flag in text, flag
+    assert "--idea" not in text  # an epic carries its own idea; the gate updates the Idea Bank
+    # one call per stub, each finished before the next, so IDs never collide
+    assert "one call per stub" in text.lower()
+
+
+def test_epic_command_stops_and_suggests_update_when_task_new_is_missing() -> None:
+    text = _read(EPIC_COMMAND)
+    step = text[text.index("spine.py task new") :]
+    assert "python3 .spine/scripts/spine.py update" in step
 
 
 def test_epic_command_writes_linked_stubs() -> None:
     text = _read(EPIC_COMMAND)
-    for needle in ("epic: <epic_id>", "depends_on:", "roadmap_idea", "status: PLANNING", "_epic-template.md"):
+    for needle in ("--epic <epic_id>", "--depends-on", "roadmap_idea", "PLANNING", "_epic-template.md"):
         assert needle in text, needle
     assert "dependency order" in text.lower()
 
