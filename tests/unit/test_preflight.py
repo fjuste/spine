@@ -25,7 +25,7 @@ GIT_ENV = [
     "-c", "init.defaultBranch=develop",
 ]
 COMMANDS_DIR = REPO_ROOT / "commands"
-PREFLIGHT_COMMANDS = ("spine-plan", "spine-execute", "spine-harvest")
+PREFLIGHT_COMMANDS = ("spine-plan", "spine-harvest")
 TASK_TEXT = """---
 task_id: 001
 title: Demo

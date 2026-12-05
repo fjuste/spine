@@ -8,11 +8,21 @@ writes nothing. Standard library only, Python 3.9+.
 
 from __future__ import annotations
 
+import contextlib
+import io
 from dataclasses import dataclass, field
+from pathlib import Path
 
+from spine_cli.memory import read_frontmatter, read_text
 from spine_cli.preflight import EXIT_BLOCKED, EXIT_OK, EXIT_WARN
+from spine_cli.task_ids import TASK_FILE_RE
 
+ACTIVE_FOLDER = Path("docs/memory/active_tasks")
+BASE_BRANCH = "develop"
+FEATURE_PREFIX = "feature/"
 MAX_REPORT_LINES = 10
+MAX_VALIDATION_ERRORS_SHOWN = 3
+ERROR_PREFIX = "ERROR: "
 DRY_RUN_HEADER = "[DRY-RUN] nothing is written"
 BLOCKED_PREFIX = "BLOCKED: "
 WARN_PREFIX = "WARN: "
@@ -68,3 +78,64 @@ class Report:
         problems += [f"{WARN_PREFIX}{item}" for item in self.warnings]
         room = max(MAX_REPORT_LINES - len(head) - len(problems), 0)
         return "\n".join((head + self.lines[:room] + problems)[:MAX_REPORT_LINES])
+
+
+def _resolve_task_path(root: Path, file: str) -> Path:
+    """Resolve ``file`` against ``root`` first, then the current directory."""
+    given = Path(file)
+    if given.is_absolute():
+        return given
+    return root / given if (root / given).exists() else given
+
+
+def _validation_errors(path: Path) -> list[str]:
+    """Return the messages ``spine_validate.py task`` reports as errors for ``path``."""
+    import spine_validate
+
+    captured = io.StringIO()
+    with contextlib.redirect_stderr(captured):
+        spine_validate.validate_task(path)
+    return [
+        line[len(ERROR_PREFIX):]
+        for line in captured.getvalue().splitlines()
+        if line.startswith(ERROR_PREFIX)
+    ]
+
+
+def load_active_task(root: Path, file: str, report: Report) -> tuple[Path, dict[str, str]] | None:
+    """Check ``file`` is a valid open task and return its path and frontmatter.
+
+    Shared precondition of the lifecycle verbs that act on an existing task
+    (``task start``, ``task review``, ``task close``). Every reason it fails is
+    recorded on ``report`` as a blocking reason; nothing is written.
+
+    Args:
+        root: Project root.
+        file: Task file path, absolute or relative to ``root``.
+        report: Report that receives the blocking reasons.
+
+    Returns:
+        The resolved path and the frontmatter fields, or ``None`` when blocked.
+    """
+    path = _resolve_task_path(root, file)
+    if not path.is_file():
+        report.block(f"task file not found: {file}")
+        return None
+    active = (root / ACTIVE_FOLDER).resolve()
+    if path.resolve().parent != active or not TASK_FILE_RE.match(path.name):
+        report.block(f"{file} is not a task file under {ACTIVE_FOLDER.as_posix()}/")
+        return None
+    errors = _validation_errors(path)
+    if errors:
+        shown = errors[:MAX_VALIDATION_ERRORS_SHOWN]
+        more = len(errors) - len(shown)
+        suffix = f" (+{more} more)" if more else ""
+        report.block(f"{path.name} fails spine_validate.py task: {'; '.join(shown)}{suffix}")
+        return None
+    fields = read_frontmatter(read_text(path))
+    base, branch = fields.get("base", "").strip(), fields.get("branch", "").strip()
+    if base != BASE_BRANCH:
+        report.block(f"base is {base!r}: GitFlow requires {BASE_BRANCH!r}; fix the plan")
+    if not branch.startswith(FEATURE_PREFIX) or branch == FEATURE_PREFIX:
+        report.block(f"branch is {branch!r}: GitFlow requires {FEATURE_PREFIX}<task_id>-<name>; fix the plan")
+    return None if report.blocked else (path, fields)

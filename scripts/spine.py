@@ -15,6 +15,8 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py brief
     python3 .spine/scripts/spine.py task next-id
     python3 .spine/scripts/spine.py task new <name> --title T --goal G --tags a,b [--idea I<n> | --epic E [--depends-on ids]] [--dry-run]
+    python3 .spine/scripts/spine.py task start <task-file> [--dry-run]
+    python3 .spine/scripts/spine.py task review <task-file> [--dry-run]
     python3 .spine/scripts/spine.py epic status <epic_id>
     python3 .spine/scripts/spine.py epic next-id
 
@@ -47,6 +49,8 @@ from spine_cli.options import Options
 from spine_cli.preflight import run_preflight
 from spine_cli.task_ids import run_task_next_id
 from spine_cli.task_new import run_task_new
+from spine_cli.task_review import run_task_review
+from spine_cli.task_start import run_task_start
 from spine_cli.uninstall import run_uninstall
 from spine_cli.update import run_update
 
@@ -147,6 +151,10 @@ def _cmd_task(args: argparse.Namespace) -> int:
             args.dry_run,
             date.today().isoformat(),
         )
+    if args.task_action == "start":
+        return run_task_start(args.project_root, args.file, args.dry_run, date.today().isoformat())
+    if args.task_action == "review":
+        return run_task_review(args.project_root, args.file, args.dry_run, date.today().isoformat())
     return run_task_next_id(args.project_root)
 
 
@@ -251,7 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
     preflight.set_defaults(handler=_cmd_preflight)
 
     task = sub.add_parser("task", help="Task lifecycle verbs and helpers")
-    task_sub = task.add_subparsers(dest="task_action", required=True, metavar="{next-id,new}")
+    task_sub = task.add_subparsers(dest="task_action", required=True, metavar="{next-id,new,start,review}")
 
     next_id = task_sub.add_parser("next-id", help="Print the next collision-free <prefix>-NNN task ID")
     next_id.add_argument("--project-root", default=None, help="Consumer project root")
@@ -268,6 +276,16 @@ def build_parser() -> argparse.ArgumentParser:
     task_new.add_argument("--dry-run", action="store_true", help="Print what would happen, write nothing")
     task_new.add_argument("--project-root", default=None, help="Consumer project root")
     task_new.set_defaults(handler=_cmd_task)
+
+    task_start = task_sub.add_parser(
+        "start", help="Sync develop, prepare the task branch and set the task IN_PROGRESS"
+    )
+    task_review = task_sub.add_parser("review", help="Run the Completion Gate and set the task REVIEW")
+    for verb in (task_start, task_review):
+        verb.add_argument("file", help="Task file under docs/memory/active_tasks/")
+        verb.add_argument("--dry-run", action="store_true", help="Print what would happen, write nothing")
+        verb.add_argument("--project-root", default=None, help="Consumer project root")
+        verb.set_defaults(handler=_cmd_task)
 
     epic = sub.add_parser("epic", help="Epic helpers: derived status with ready tasks, next epic ID")
     epic.add_argument(

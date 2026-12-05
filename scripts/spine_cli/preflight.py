@@ -44,9 +44,9 @@ def _fetch(root: Path) -> bool:
         return False
 
 
-def _ahead_behind(root: Path, ref: str) -> tuple[int, int] | None:
-    """Commits HEAD is ahead of and behind ``ref``, or None when ``ref`` is unknown."""
-    result = _git(root, "rev-list", "--left-right", "--count", f"HEAD...{ref}")
+def _ahead_behind(root: Path, ref: str, left: str = "HEAD") -> tuple[int, int] | None:
+    """Commits ``left`` (default HEAD) is ahead of and behind ``ref``, or None when a ref is unknown."""
+    result = _git(root, "rev-list", "--left-right", "--count", f"{left}...{ref}")
     if result.returncode != 0:
         return None
     ahead, behind = result.stdout.split()

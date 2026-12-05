@@ -1,5 +1,6 @@
 """Cross-file invariants for Memory Bank task contract alignment."""
 
+import re
 from pathlib import Path
 
 
@@ -58,6 +59,49 @@ def test_spine_plan_lists_implementation_plan() -> None:
 def test_spine_execute_reads_implementation_plan() -> None:
     text = _read("commands/spine-execute.md")
     assert "## Implementation Plan" in text
+
+
+def _execute_steps() -> list[tuple[str, str, str]]:
+    """Return (number, title, body) for each numbered step of the execute command."""
+    text = _read("commands/spine-execute.md")
+    parts = re.split(r"^(\d+(?:\.\d+)?)\.\s+\*\*(.+?)\*\*", text, flags=re.MULTILINE)
+    return [(parts[i], parts[i + 1], parts[i + 2]) for i in range(1, len(parts) - 2, 3)]
+
+
+def test_spine_execute_starts_with_task_start() -> None:
+    number, title, body = _execute_steps()[0]
+    assert number == "0"
+    assert title.lower().startswith("start")
+    assert "spine.py task start <plan_file_path>" in body
+    assert "exit" in body.lower()
+    assert "BLOCKED:" in body and "WARN:" in body
+    assert "preflight" not in body.lower()
+
+
+def test_spine_execute_drops_branch_setup_and_status_prose() -> None:
+    text = _read("commands/spine-execute.md")
+    assert "Branch Setup" not in text
+    for prose in ("git checkout", "git pull", "git merge", "Execution Status", "add both headings"):
+        assert prose not in text, prose
+    assert "Update frontmatter at start and end" not in text
+    assert "At beginning" not in text and "When complete:" not in text
+
+
+def test_spine_execute_completion_gate_runs_task_review() -> None:
+    gate = next(body for _, title, body in _execute_steps() if title.startswith("Completion Gate"))
+    assert "spine.py task review <plan_file_path>" in gate
+    for named in ("## Execution notes", "No deviations from plan.", "## Execution evidence", "Tests executed", "Test results"):
+        assert named in gate, named
+
+
+def test_spine_execute_stops_and_suggests_update_without_the_script() -> None:
+    text = _read("commands/spine-execute.md")
+    assert text.count("python3 .spine/scripts/spine.py update") >= 1
+    start = _execute_steps()[0][2].lower()
+    assert "spine.py task start" in start
+    assert "missing" in start and "stop" in start
+    gate = next(body for _, title, body in _execute_steps() if title.startswith("Completion Gate")).lower()
+    assert "missing" in gate and "stop" in gate and "spine.py update" in gate
 
 
 def test_spine_harvest_and_execute_share_frontmatter_fields() -> None:

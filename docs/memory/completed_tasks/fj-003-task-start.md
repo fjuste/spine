@@ -2,7 +2,7 @@
 task_id: fj-003
 title: spine.py task start prepares the branch and opens execution
 goal: One call syncs develop with the remote, prepares the task branch and switches the task to IN_PROGRESS, task review gates and moves it to REVIEW, and /spine-execute stops describing those steps in prose.
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -15,7 +15,7 @@ epic: fj-E01
 depends_on: [fj-002]
 created_at: 2026-12-04
 updated_at: 2026-12-05
-completed_at:
+completed_at: 2026-12-05
 related_learnings: []
 ---
 
@@ -70,19 +70,19 @@ Add two lifecycle verbs on the fj-002 foundation (`lifecycle.Report`, `frontmatt
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] **Preconditions before any change.** `task start` stops with code 1, naming the reason and changing nothing (branch, refs of `develop`, file bytes), when: the file is not a task file under `docs/memory/active_tasks/`, `spine_validate.py task` reports errors, `base` is not `develop` or `branch` is not `feature/…`, `status` is `REVIEW` or `DONE`, the project is not a git work tree, or a tracked change exists while the current branch is not the task branch (the files are named, `/spine-commit` is suggested). Untracked files never block. On the task branch, tracked changes other than the task file skip the sync with `WARN:` (uncommitted work, `develop` not synced), exit 2, and only status and sections are ensured.
+- [x] **Preconditions before any change.** `task start` stops with code 1, naming the reason and changing nothing (branch, refs of `develop`, file bytes), when: the file is not a task file under `docs/memory/active_tasks/`, `spine_validate.py task` reports errors, `base` is not `develop` or `branch` is not `feature/…`, `status` is `REVIEW` or `DONE`, the project is not a git work tree, or a tracked change exists while the current branch is not the task branch (the files are named, `/spine-commit` is suggested). Untracked files never block. On the task branch, tracked changes other than the task file skip the sync with `WARN:` (uncommitted work, `develop` not synced), exit 2, and only status and sections are ensured.
   - Test: `test_task_start_blocks_on_invalid_task_file`, `test_task_start_blocks_on_non_gitflow_branch_or_base`, `test_task_start_blocks_on_review_or_done_status`, `test_task_start_blocks_tracked_changes_off_the_task_branch`, `test_task_start_ignores_untracked_files`, `test_task_start_on_task_branch_with_uncommitted_work_warns_and_skips_sync`.
-- [ ] **Remote sync is `ff-only`.** It runs `git fetch origin`; a `develop` only behind `origin/develop` is fast-forwarded with `git pull --ff-only origin develop`; a `develop` that diverged stops with code 1 before any checkout and prints `git merge origin/develop`, creating no merge commit; a failed fetch prints `WARN:` (offline), exits 2 and continues on the local `develop`.
+- [x] **Remote sync is `ff-only`.** It runs `git fetch origin`; a `develop` only behind `origin/develop` is fast-forwarded with `git pull --ff-only origin develop`; a `develop` that diverged stops with code 1 before any checkout and prints `git merge origin/develop`, creating no merge commit; a failed fetch prints `WARN:` (offline), exits 2 and continues on the local `develop`.
   - Test: `test_task_start_fast_forwards_develop_from_origin`, `test_task_start_blocks_when_develop_diverged_from_origin`, `test_task_start_offline_warns_and_uses_local_develop`.
-- [ ] **Branch setup.** A missing branch is created from the updated `develop` and checked out; an existing branch is checked out and, when behind `develop`, receives `git merge --no-edit develop` (merge commit on the feature branch only); a conflict runs `git merge --abort`, exits 1 and prints `git merge develop`, leaving a clean tree on the feature branch with no merge in progress.
+- [x] **Branch setup.** A missing branch is created from the updated `develop` and checked out; an existing branch is checked out and, when behind `develop`, receives `git merge --no-edit develop` (merge commit on the feature branch only); a conflict runs `git merge --abort`, exits 1 and prints `git merge develop`, leaving a clean tree on the feature branch with no merge in progress.
   - Test: `test_task_start_creates_branch_from_updated_develop`, `test_task_start_switches_to_existing_branch_and_merges_develop`, `test_task_start_aborts_merge_on_conflict`.
-- [ ] **Status and execution sections, idempotent.** It sets `status: IN_PROGRESS` and `updated_at` (from a `PLANNING` task) and appends `## Execution notes` and `## Execution evidence` headings only when missing, leaving every other byte of the file unchanged; a re-run on the task branch where only the task file changed writes nothing, skips the sync with a status line and exits 0.
+- [x] **Status and execution sections, idempotent.** It sets `status: IN_PROGRESS` and `updated_at` (from a `PLANNING` task) and appends `## Execution notes` and `## Execution evidence` headings only when missing, leaving every other byte of the file unchanged; a re-run on the task branch where only the task file changed writes nothing, skips the sync with a status line and exits 0.
   - Test: `test_task_start_sets_in_progress_and_adds_execution_sections`, `test_task_start_keeps_existing_execution_sections`, `test_task_start_is_idempotent`.
-- [ ] **Safety, report, dry run, CLI.** No run ever pushes, forces or deletes a branch (origin refs unchanged; the module source holds no `push`, `--force`, `-D` or `branch -d`); the report has at most 10 lines; `--dry-run` fetches, checks out, merges and writes nothing and says what it would do; `spine.py task start` and `spine.py task review` return 0 ok, 1 blocked, 2 warn.
+- [x] **Safety, report, dry run, CLI.** No run ever pushes, forces or deletes a branch (origin refs unchanged; the module source holds no `push`, `--force`, `-D` or `branch -d`); the report has at most 10 lines; `--dry-run` fetches, checks out, merges and writes nothing and says what it would do; `spine.py task start` and `spine.py task review` return 0 ok, 1 blocked, 2 warn.
   - Test: `test_task_start_never_pushes_forces_or_deletes`, `test_task_start_dry_run_changes_nothing`, `test_task_start_report_is_short`, `test_cli_task_start_and_review_exit_codes`.
-- [ ] **`task review` and the shared Completion Gate.** `completion_gate(text)` returns the missing items: no dated `## Execution notes` entry (`- YYYY-MM-DD …` with real digits) and no whole `No deviations from plan.` line; `## Execution evidence` without real content after `Tests executed` or after `Test results` (template placeholders do not count). `task review` on an `IN_PROGRESS` task blocks with code 1 naming each missing item, else sets `status: REVIEW` and `updated_at`; on a `REVIEW` task it writes nothing and exits 0; on `PLANNING` or `DONE` it blocks with code 1. The same preconditions helper as `start` validates the file.
+- [x] **`task review` and the shared Completion Gate.** `completion_gate(text)` returns the missing items: no dated `## Execution notes` entry (`- YYYY-MM-DD …` with real digits) and no whole `No deviations from plan.` line; `## Execution evidence` without real content after `Tests executed` or after `Test results` (template placeholders do not count). `task review` on an `IN_PROGRESS` task blocks with code 1 naming each missing item, else sets `status: REVIEW` and `updated_at`; on a `REVIEW` task it writes nothing and exits 0; on `PLANNING` or `DONE` it blocks with code 1. The same preconditions helper as `start` validates the file.
   - Test: `test_completion_gate_names_missing_notes_and_evidence`, `test_completion_gate_ignores_template_placeholders`, `test_completion_gate_accepts_no_deviations_line`, `test_task_review_sets_review_and_updated_at`, `test_task_review_blocks_until_gate_passes`, `test_task_review_is_idempotent_on_review_task`, `test_task_review_blocks_planning_or_done_task`.
-- [ ] **`/spine-execute` calls the verbs.** Step 0 runs `spine.py task start <plan_file_path>` (exit 0 continue; 1 stop, show the `BLOCKED:` lines and the printed command, run it only with the user's go-ahead, then re-run; 2 show the `WARN:` lines and continue without asking); the Branch Setup step, the `git checkout` / `git pull` / `git merge` prose, the "add both headings" bullet and the IN_PROGRESS/REVIEW status prose are gone; the Completion Gate step runs `spine.py task review <plan_file_path>` and still names the notes and evidence it checks; with the script missing the command stops and suggests `python3 .spine/scripts/spine.py update`. `spine-plan` and `spine-harvest` keep their preflight step.
+- [x] **`/spine-execute` calls the verbs.** Step 0 runs `spine.py task start <plan_file_path>` (exit 0 continue; 1 stop, show the `BLOCKED:` lines and the printed command, run it only with the user's go-ahead, then re-run; 2 show the `WARN:` lines and continue without asking); the Branch Setup step, the `git checkout` / `git pull` / `git merge` prose, the "add both headings" bullet and the IN_PROGRESS/REVIEW status prose are gone; the Completion Gate step runs `spine.py task review <plan_file_path>` and still names the notes and evidence it checks; with the script missing the command stops and suggests `python3 .spine/scripts/spine.py update`. `spine-plan` and `spine-harvest` keep their preflight step.
   - Test: `test_spine_execute_starts_with_task_start`, `test_spine_execute_drops_branch_setup_and_status_prose`, `test_spine_execute_completion_gate_runs_task_review`, `test_spine_execute_stops_and_suggests_update_without_the_script` (in `test_task_contract_alignment.py`); `test_command_runs_preflight_before_its_first_other_step` runs for `spine-plan` and `spine-harvest` only; `test_execution_notes.py` stays green.
 
 ## Test Strategy
@@ -176,4 +176,38 @@ Add two lifecycle verbs on the fj-002 foundation (`lifecycle.Report`, `frontmatt
 
 ## Execution notes
 
+- 2026-12-05 — decision — `task start` on the task branch with a fully clean tree still syncs (checkout `develop`, fast-forward, merge `develop` into the branch): that is the resume-after-`/spine-commit` case. Only "the task file is the single tracked change" skips the sync, which is what planner choice 2 and the idempotency criterion require. Covered by `test_task_start_resumes_a_committed_in_progress_task_and_syncs_develop`. → no promotion
+- 2026-12-05 — decision — `load_active_task` imports `spine_validate` lazily and captures its stderr to name the validator errors in the `BLOCKED:` line (the validator only prints, it returns a count). → no promotion
+- 2026-12-05 — rework — `test_task_start_switches_to_existing_branch_and_merges_develop` first expected a merge commit from a branch with no commits of its own; git fast-forwarded. The fixture now commits on the branch first. Code unchanged. → no promotion
+- 2026-12-05 — decision — `/spine-execute` steps renumbered 0-7 (old 1, 2 and 7 folded into `task start` / the evidence step); the `out-of-scope` bullet now points at step 6. → no promotion
+- 2026-12-05 — out-of-scope — `skills/executing-plans/SKILL.md` line 74 says "see `/spine-execute` step 6.5" (already wrong before this task: it was 5.5; now the notes step is 3.5), and `README.md` / `AGENTS.md` still say `/spine-execute` runs `preflight` as step 0. fj-006 rewrites the docs for the five verbs; fix the skill reference there. → suggested task (fj-006 already edits executing-plans, README and AGENTS)
+
 ## Execution evidence
+
+**Tests executed:**
+
+- `pytest tests/` (TDD: `tests/unit/test_task_start.py`, `tests/unit/test_task_review.py` and the four execute contract tests were written and seen failing before the code)
+- `python3 scripts/spine_validate.py task docs/memory/active_tasks/fj-003-task-start.md`
+- `python3 scripts/spine_validate.py memory`
+
+**Test results:**
+
+- 715 passed (660 baseline after fj-002 plus the new tests); task contract OK; memory bank within budget.
+- `test_preflight.py` green with `_ahead_behind(left="HEAD")` default; `spine-plan` and `spine-harvest` keep their preflight step.
+
+**Manual / external evidence:**
+
+- Who ran it: Claude (agent) | When: 2026-12-05 | Commit/branch: feature/fj-003-task-start (uncommitted work tree)
+  - Command: in a scratch clone (bare origin plus clone on `develop`, copy of this task file) `spine.py task start <task> --dry-run`, `task start`, `task start` again, `task review` (blocked), fill notes and evidence, `task review`
+  - Summary: dry run wrote nothing (exit 0); `start` created the branch and set `IN_PROGRESS` (exit 0); second `start` skipped the sync and wrote nothing (exit 0); first `review` exit 1 naming the three missing gate items; second `review` exit 0 with `status: REVIEW`; origin branches unchanged (`develop` only). Also ran `task start` on this task itself: exit 2, `WARN: uncommitted work`, status set.
+  - Raw output: not stored; reproduce with the commands above in a fresh scratch clone
+
+## Delivery summary
+
+Delivered `spine.py task start` and `task review` (shared `load_active_task`, public `completion_gate`); `/spine-execute` calls both. Delivery entry: `ledger/deliveries/2026-12-05-fj-003-task-start.md`.
+
+- **Evidence (from `## Execution evidence`):** `pytest tests/` 715 passed (baseline 660, tests written first); task contract and `spine_validate.py memory` OK; scratch-clone run matched every exit code (dry run wrote nothing, second `start` wrote nothing, `review` blocked then passed); `task start` run on this task itself.
+- **Notes promoted:** three `decision` notes and the `rework` note (test fixture) → no promotion; the `out-of-scope` note on the stale `executing-plans` step reference and README/AGENTS preflight wording → suggested task (fj-006 already edits those files).
+- **Learnings and decisions:** none (no incident; no decision met the three `@grill-me` criteria).
+- **Idea Bank:** I39 stays `In Progress` (fj-004, fj-005, fj-006, fj-008 are open).
+- **MkDocs:** not in use in this repo.
