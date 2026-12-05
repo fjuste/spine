@@ -1,15 +1,13 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Plan the open tasks of epic fj-E01 in one session (discovery with you, one fresh subagent per plan)
-next_command: /spine-epic fj-E01
-next_alternatives:
-  - /spine-plan @docs/memory/active_tasks/fj-003-task-start.md
-  - /spine-plan @docs/memory/active_tasks/fj-004-task-close.md
+next_step: Execute task fj-003 — spine.py task start prepares the branch and opens execution
+next_command: /spine-execute @docs/memory/active_tasks/fj-003-task-start.md
+next_alternatives: []
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `spine.py task new` (2026-12-04) and fj-007 (2026-12-05): `/spine-epic` plans every task (discovery in the main session, plan in a fresh subagent) behind one gate, and `epic status` lists `Unplanned` tasks. fj-003 to fj-006 are still stubs; fj-008 is planned.
+- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `spine.py task new` (2026-12-04) and fj-007 (2026-12-05): `/spine-epic` plans every task (discovery in the main session, plan in a fresh subagent) behind one gate, and `epic status` lists `Unplanned` tasks. Every open task is planned (2026-12-05 `/spine-epic fj-E01` re-run); they run as a chain fj-003 → fj-004 → fj-005 → fj-008 → fj-006.
 - Blocked: nothing. Pending: the live `/spine-epic fj-E01` run (also fj-007's manual check); a live kickoff interview (034); manual IDE check of model tiers (029); the I10 prompt hook waits for I12; `spine_validate.py bootstrap` here reports a missing `docs/memory/epics/_epic-template.md` seed (run `spine.py update`).
 - Next: see the recorded next step (`spine.py brief`). After the epic is planned, fj-008 must point the epic's next step at `/spine-execute <epic>`.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
