@@ -12,7 +12,7 @@ base: develop
 execution_skill: executing-plans
 roadmap_idea: I39
 epic: fj-E01
-depends_on: [fj-003, fj-005]
+depends_on: [fj-003, fj-005, fj-007, fj-008]
 created_at: 2026-12-04
 updated_at: 2026-12-04
 completed_at:

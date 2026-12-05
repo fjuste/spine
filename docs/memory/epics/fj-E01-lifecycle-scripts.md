@@ -32,6 +32,8 @@ The model keeps what only it can do: the plan, the delivery text, learnings, dec
 - [ ] No verb ever pushes, forces, bypasses a hook, deletes an unmerged branch or resolves a conflict; remote sync is `--ff-only` and stops on divergence.
 - [ ] `task ship` refuses while a `[Fill in` marker or a `spine_validate.py memory` error remains.
 - [ ] A command whose script is missing stops and suggests `spine.py update`; the three commands, the rules, the README and `AGENTS.md` describe the four verbs consistently.
+- [ ] `/spine-epic` leaves every task of the epic fully planned (discovery per task included) behind one final approval gate, and a re-run plans only the unplanned ones.
+- [ ] `/spine-execute <epic>` runs the ready tasks in dependency order, one fresh subagent each, harvesting and merging every task into `develop` without questions mid-run; a stop leaves the task `IN_PROGRESS` and a re-run resumes.
 - [ ] `pytest tests/` passes with tests written first for each verb.
 
 ## Decomposition rationale
@@ -41,12 +43,13 @@ The split is vertical: each task delivers one verb together with the command tex
 - The first task also carries the shared pieces every verb reuses (a frontmatter field writer that preserves the rest of the file, the report format, the exit codes, the idempotency checks, `--dry-run`), because a foundation task alone would deliver nothing the pilot can see.
 - `task start` and `task close` need only that foundation, so they can run in parallel.
 - `task ship` needs `task close`: it validates the skeleton and the markers that `close` writes.
-- The last task is the consistency pass over rules, README, `AGENTS.md` and the three commands, once all verbs exist.
+- Epic planning and epic execution were added after the first `/spine-epic` run showed that stubs force one `/spine-plan` per task. Planning is the interactive half and execution the unattended half, so they are two tasks. Epic planning (`/spine-epic` runs the `/spine-plan` procedure per task, `@grill-me` included, behind one final gate; a re-run plans the unplanned tasks) needs only `task new`, so it follows the first task and can plan the remaining tasks of this epic. Epic execution (`/spine-execute <epic>`: sequential waves, one fresh subagent per task, a refresh check against the dependencies' deliveries) needs `task start`, `task close` and `task ship`, because the loop calls them per task.
+- The last task is the consistency pass over rules, README, `AGENTS.md` and the commands, once all verbs and the epic orchestration exist.
 
 ## Out of scope
 
 - `/spine-commit` and `/spine-promote` (a `commit-context` helper and PR-based promotion are separate ideas).
 - Agent hooks and the `spine.py hook` runtime (dropped by the decision).
 - A prose fallback for an older `.spine`.
-- Parallel execution, worktrees and the orchestrator (I32).
+- Parallel execution, worktrees and the independent verifier (I32); the sequential epic loop is in scope.
 - Cleaning consumer projects.
