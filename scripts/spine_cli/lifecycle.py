@@ -18,6 +18,7 @@ from spine_cli.preflight import EXIT_BLOCKED, EXIT_OK, EXIT_WARN
 from spine_cli.task_ids import TASK_FILE_RE
 
 ACTIVE_FOLDER = Path("docs/memory/active_tasks")
+COMPLETED_FOLDER = Path("docs/memory/completed_tasks")
 BASE_BRANCH = "develop"
 FEATURE_PREFIX = "feature/"
 MAX_REPORT_LINES = 10
@@ -86,6 +87,32 @@ def _resolve_task_path(root: Path, file: str) -> Path:
     if given.is_absolute():
         return given
     return root / given if (root / given).exists() else given
+
+
+def resolve_task_path(root: Path, file: str) -> tuple[Path, bool]:
+    """Resolve a task file, mapping an ``active_tasks/`` path to its closed copy.
+
+    ``/spine-harvest`` keeps passing the original ``active_tasks/`` path after
+    ``task close`` moved the file, so the verbs that act on a closed task accept
+    both paths.
+
+    Args:
+        root: Project root.
+        file: Task file path, absolute or relative to ``root``.
+
+    Returns:
+        The path to read and whether it sits in ``completed_tasks/``: the given
+        file when it is already there, the ``completed_tasks/`` copy when the
+        given file no longer exists, else the given path with ``False``.
+    """
+    given = _resolve_task_path(root, file)
+    closed_dir = (root / COMPLETED_FOLDER).resolve()
+    moved = root / COMPLETED_FOLDER / given.name
+    if given.is_file() and given.resolve().parent == closed_dir:
+        return given, True
+    if not given.is_file() and moved.is_file():
+        return moved, True
+    return given, False
 
 
 def _validation_errors(path: Path) -> list[str]:

@@ -18,6 +18,7 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py task start <task-file> [--dry-run]
     python3 .spine/scripts/spine.py task review <task-file> [--dry-run]
     python3 .spine/scripts/spine.py task close <task-file> [--dry-run]
+    python3 .spine/scripts/spine.py task ship <task-file> [-m MESSAGE] [--dry-run]
     python3 .spine/scripts/spine.py epic status <epic_id>
     python3 .spine/scripts/spine.py epic next-id
 
@@ -52,6 +53,7 @@ from spine_cli.task_ids import run_task_next_id
 from spine_cli.task_close import run_task_close
 from spine_cli.task_new import run_task_new
 from spine_cli.task_review import run_task_review
+from spine_cli.task_ship import run_task_ship
 from spine_cli.task_start import run_task_start
 from spine_cli.uninstall import run_uninstall
 from spine_cli.update import run_update
@@ -159,6 +161,8 @@ def _cmd_task(args: argparse.Namespace) -> int:
         return run_task_review(args.project_root, args.file, args.dry_run, date.today().isoformat())
     if args.task_action == "close":
         return run_task_close(args.project_root, args.file, args.dry_run, date.today().isoformat())
+    if args.task_action == "ship":
+        return run_task_ship(args.project_root, args.file, args.message, args.dry_run)
     return run_task_next_id(args.project_root)
 
 
@@ -263,7 +267,7 @@ def build_parser() -> argparse.ArgumentParser:
     preflight.set_defaults(handler=_cmd_preflight)
 
     task = sub.add_parser("task", help="Task lifecycle verbs and helpers")
-    task_sub = task.add_subparsers(dest="task_action", required=True, metavar="{next-id,new,start,review,close}")
+    task_sub = task.add_subparsers(dest="task_action", required=True, metavar="{next-id,new,start,review,close,ship}")
 
     next_id = task_sub.add_parser("next-id", help="Print the next collision-free <prefix>-NNN task ID")
     next_id.add_argument("--project-root", default=None, help="Consumer project root")
@@ -288,8 +292,12 @@ def build_parser() -> argparse.ArgumentParser:
     task_close = task_sub.add_parser(
         "close", help="Mark the REVIEW task DONE, move it and write the delivery skeletons (local, no network)"
     )
-    for verb in (task_start, task_review, task_close):
-        verb.add_argument("file", help="Task file under docs/memory/active_tasks/ (close also takes the moved completed_tasks/ path)")
+    task_ship = task_sub.add_parser(
+        "ship", help="Commit, sync develop (ff-only), merge the closed task's branch into develop and delete it"
+    )
+    task_ship.add_argument("-m", "--message", default=None, help="Conventional Commits message; needed only when a commit is needed")
+    for verb in (task_start, task_review, task_close, task_ship):
+        verb.add_argument("file", help="Task file under docs/memory/active_tasks/ (close and ship also take the moved completed_tasks/ path)")
         verb.add_argument("--dry-run", action="store_true", help="Print what would happen, write nothing")
         verb.add_argument("--project-root", default=None, help="Consumer project root")
         verb.set_defaults(handler=_cmd_task)

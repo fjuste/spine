@@ -65,10 +65,8 @@ def test_part_b_states_preconditions_and_stops_when_one_fails() -> None:
 
 
 def test_part_b_orders_commit_merge_branch_delete() -> None:
-    part_b = _part_b()
-    commit = part_b.index("commit")
-    merge = part_b.index("git merge")
-    delete = part_b.index("git branch -d")
+    step = _part_b().split("spine.py task ship", 1)[1]
+    commit, merge, delete = step.index("commits"), step.index("merges"), step.index("deletes")
     assert commit < merge < delete
 
 
@@ -82,16 +80,14 @@ def test_part_b_forbids(forbidden: str) -> None:
 def test_part_b_keeps_the_pre_commit_fix_and_recommit_rule() -> None:
     part_b = _part_b().lower()
     assert "pre-commit" in part_b
-    assert "git add" in part_b
+    assert "fix the files" in part_b
+    assert "run it again" in part_b
 
 
 def test_part_b_ends_on_a_verified_clean_develop() -> None:
-    part_b = _part_b()
-    assert "git branch --show-current" in part_b
-    assert "git status --short" in part_b
-    assert "next cycle" in part_b.lower()
     summary = _harvest().split("7. **Summary:**", 1)[1]
     assert "develop" in summary and "clean" in summary.lower()
+    assert "task ship" in summary
 
 
 def test_harvest_drops_the_redundant_instructions() -> None:
@@ -180,3 +176,40 @@ def test_spine_harvest_stops_and_suggests_update_without_the_script() -> None:
     assert "script is missing" in step
     assert "python3 .spine/scripts/spine.py update" in step
     assert "**STOP**" in step.split("script is missing", 1)[1]
+
+
+# --- fj-005: Part B calls `spine.py task ship` ---------------------------------
+SHIP_COMMAND = 'python3 .spine/scripts/spine.py task ship <plan_file_path> -m "<type>: <subject>"'
+
+
+def test_spine_harvest_part_b_runs_task_ship() -> None:
+    part_b = _part_b()
+    assert part_b.count(SHIP_COMMAND) == 1
+    assert "Part A is complete" in part_b and "stop" in part_b.lower().split("part a is complete", 1)[1]
+    assert "Conventional Commits" in part_b
+    step = part_b.split(SHIP_COMMAND, 1)[1]
+    assert "`0`: continue" in step
+    assert "`1` (blocked)" in step and "`BLOCKED:`" in step and "**STOP**" in step
+    assert "go-ahead" in step and "run it again" in step
+    assert "`2` (warn)" in step and "`WARN:`" in step and "step 7" in step
+
+
+def test_spine_harvest_part_b_drops_commit_merge_cleanup_prose() -> None:
+    part_b = _part_b()
+    for gone in (
+        "git checkout develop",
+        "git merge <branch>",
+        "git branch -d",
+        "git branch --show-current",
+        "git status --short",
+        "Preconditions:",
+        "one semantic commit",
+    ):
+        assert gone not in part_b, gone
+
+
+def test_spine_harvest_part_b_stops_and_suggests_update_without_the_script() -> None:
+    part_b = _part_b()
+    assert "script is missing" in part_b
+    assert "python3 .spine/scripts/spine.py update" in part_b
+    assert "**STOP**" in part_b.split("script is missing", 1)[1]

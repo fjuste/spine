@@ -18,11 +18,12 @@ from spine_cli import roadmap_dates
 from spine_cli.frontmatter import set_field
 from spine_cli.lifecycle import (
     ACTIVE_FOLDER,
+    COMPLETED_FOLDER,
     Report,
-    _resolve_task_path,
     _validation_errors,
     check_gitflow,
     load_active_task,
+    resolve_task_path,
 )
 from spine_cli.memory import (
     LEDGER_DIR,
@@ -46,7 +47,6 @@ from spine_cli.roadmap_dates import (
 )
 from spine_cli.task_review import STATUS_REVIEW, completion_gate
 
-COMPLETED_FOLDER = Path("docs/memory/completed_tasks")
 DELIVERIES_FOLDER = MEMORY_DIR / LEDGER_DIR / "deliveries"
 ROADMAP_FILE = MEMORY_DIR / LEDGER_DIR / "roadmap.md"
 STATUS_DONE = "DONE"
@@ -101,14 +101,8 @@ def find_delivery_entry(root: Path, task_stem: str) -> Path | None:
 
 def _locate(root: Path, file: str, report: Report) -> tuple[Path, dict[str, str], bool] | None:
     """Return the task path, its fields and whether it already sits in ``completed_tasks/``."""
-    given = _resolve_task_path(root, file)
-    closed_dir = (root / COMPLETED_FOLDER).resolve()
-    moved = root / COMPLETED_FOLDER / given.name
-    if given.is_file() and given.resolve().parent == closed_dir:
-        path = given
-    elif not given.is_file() and moved.is_file():
-        path = moved
-    else:
+    path, closed = resolve_task_path(root, file)
+    if not closed:
         loaded = load_active_task(root, file, report)
         return None if loaded is None else (loaded[0], loaded[1], False)
     errors = _validation_errors(path)

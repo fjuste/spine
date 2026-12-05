@@ -89,12 +89,13 @@ Act as a Tech Lead and Knowledge Manager.
 
 ## Part B — Git closure (step 6)
 
-6. **Git Consolidation (GitFlow required):** start only when Part A is complete; otherwise **stop** and report what is missing.
-   - Preconditions: task `status: DONE` and the file in `completed_tasks/`; tests passing (step 3); `python3 .spine/scripts/spine_validate.py memory` exits 0; the current branch matches `feature/<descriptive-name>` and its base is `develop`.
-   - Commit: one semantic commit (Conventional Commits, rule 01) with everything from this delivery, the `git mv` of step 5 included. If the git `pre-commit` hook rejects it, fix the files it names, `git add` them and commit again. Never use `--no-verify`.
-   - Merge: `git checkout develop`, then `git merge <branch>` (only a valid `feature/<descriptive-name>` branch).
-   - Clean up: `git branch -d <branch>` (local branch only).
-   - Never `git push` or `git push --force`: the pilot pushes, for example with `/spine-commit`.
-   - Final state: `git branch --show-current` prints `develop` and `git status --short` prints nothing: ready for the next cycle. If not, report what is off in step 7.
+6. **Git Consolidation (mandatory, GitFlow required):** start only when Part A is complete (steps 3 to 5 done, every `[Fill in …]` marker replaced); otherwise **stop** and report what is missing.
+   - Write one Conventional Commits message (rule 01, `<type>: <subject>`) for the whole delivery.
+   - From the project root run `python3 .spine/scripts/spine.py task ship <plan_file_path> -m "<type>: <subject>"` and obey its exit code. It checks the task is `status: DONE` in `completed_tasks/` on its `feature/<descriptive-name>` branch (base `develop`), the delivery is filled and `spine_validate.py memory` reports no error (the tests passed in step 3); it regenerates the ledger indexes, commits everything of this delivery (the `git mv` included), syncs `develop` with `origin` (fast-forward only), merges the branch into `develop` and deletes it.
+     - `0`: continue to step 7.
+     - `1` (blocked): **STOP**. Show the `BLOCKED:` lines. Fix the files a gate or the git `pre-commit` hook names, then run it again. Run a sync command it prints (for example a merge of `develop` into the branch) only with the user's go-ahead, then run it again.
+     - `2` (warn): show the `WARN:` lines and report them in step 7.
+     - If the script is missing (older `.spine`), **STOP** and suggest `python3 .spine/scripts/spine.py update`; do not replace it with manual git steps.
+   - Never `git push`, `git push --force` or `--no-verify`: the pilot pushes, for example with `/spine-commit`.
 
-7. **Summary:** Present a concise summary of what was learned and improved: MkDocs build status when step 3.6 ran; the execution record outcome of step 3.7 (notes promoted and where, or that a legacy task had no `## Execution notes` / `## Execution evidence`); the `task close` outcome of step 3.5 (its `roadmap` line: whether the Idea Bank row was set `Done` or stays `In Progress`, or is missing, and each `WARN:` line), and suggest `/spine-roadmap --review` for ICE re-score; the memory budget outcome of step 4c.1 (whether Current state was compacted; each remaining `WARNING:` as a follow-up with scope and suggested owner); and the final state of step 6: current branch `develop` and a clean tree, or what is off.
+7. **Summary:** Present a concise summary of what was learned and improved: MkDocs build status when step 3.6 ran; the execution record outcome of step 3.7 (notes promoted and where, or that a legacy task had no `## Execution notes` / `## Execution evidence`); the `task close` outcome of step 3.5 (its `roadmap` line: whether the Idea Bank row was set `Done` or stays `In Progress`, or is missing, and each `WARN:` line), and suggest `/spine-roadmap --review` for ICE re-score; the memory budget outcome of step 4c.1 (whether Current state was compacted; each remaining `WARNING:` as a follow-up with scope and suggested owner); and the final state from the `task ship` report of step 6: on `develop` with a clean tree, or each `WARN:` line.
