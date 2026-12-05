@@ -225,3 +225,4 @@ sources:
 | 2026-12-05 | I39 | Harvested task fj-003-task-start — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-004-task-close — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-005-task-ship — still In Progress (open tasks remain) |
+| 2026-12-05 | I39 | Harvested task fj-008-epic-execute — still In Progress (open tasks remain) |

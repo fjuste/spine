@@ -1,15 +1,15 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Plan-refine and execute fj-008, the epic loop that chains start, execute, review, close and ship
-next_command: /spine-execute @docs/memory/active_tasks/fj-008-epic-execute.md
+next_step: Execute fj-006, the docs pass for the lifecycle scripts and epic mode
+next_command: /spine-execute @docs/memory/active_tasks/fj-006-lifecycle-docs-pass.md
 next_alternatives: []
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` planning, fj-003 `task start` and `task review`, fj-004 `task close`, fj-005 (2026-12-05) `task ship`; `/spine-execute` and `/spine-harvest` (both parts) call them. Open, planned, as a chain: fj-008 → fj-006.
-- Blocked: nothing. Pending: live `/spine-epic fj-E01` run; live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
-- Next: see the recorded next step (`spine.py brief`). fj-008 relies on the `task ship` contract (exit 0 shipped, `develop` clean; 1 resumable stop; 2 shipped with a `WARN:`) and must point the epic's next step at `/spine-execute <epic>`.
+- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 (2026-12-05) `/spine-execute <epic>` epic mode (one fresh subagent per task, unattended). Open: fj-006 (docs pass; README, AGENTS.md, rules).
+- Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live `/spine-epic fj-E01` run; live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
+- Next: see the recorded next step (`spine.py brief`). fj-006 documents the whole flow, then run `/spine-roadmap --review` for I39.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

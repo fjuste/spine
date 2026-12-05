@@ -162,8 +162,15 @@ def test_epic_gate_lists_tasks_waves_and_next_step() -> None:
     after = gate[gate.index("Approved") :]
     assert "In Progress" in after and "Review Log" in after
     assert "next_step" in after and "next_command" in after
-    assert "/spine-execute @docs/memory/active_tasks/<first ready id>-<name>.md" in after
     assert "/spine-plan @" not in after  # every task is planned: the next step is execution
+
+
+def test_epic_gate_points_next_step_at_epic_execute() -> None:
+    after = _step(_read(EPIC_COMMAND), 7)
+    after = after[after.index("Approved") :]
+    assert "/spine-execute @docs/memory/epics/<epic_id>-<name>.md" in after
+    assert "first ready id" not in after  # the epic runs whole; no first-task command
+    assert "next_alternatives" in after
 
 
 def test_epic_command_accepts_epic_id_and_plans_only_unplanned_tasks() -> None:

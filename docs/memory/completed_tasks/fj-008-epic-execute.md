@@ -2,7 +2,7 @@
 task_id: fj-008
 title: /spine-execute runs a whole planned epic, one subagent per task
 goal: /spine-execute <epic> runs the ready tasks in dependency order, one fresh subagent each, harvesting and merging every task into develop without questions mid-run.
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -14,8 +14,8 @@ roadmap_idea: I39
 epic: fj-E01
 depends_on: [fj-003, fj-005, fj-007]
 created_at: 2026-12-04
-updated_at: 2026-12-04
-completed_at:
+updated_at: 2026-12-05
+completed_at: 2026-12-05
 related_learnings: []
 ---
 
@@ -95,4 +95,28 @@ Grill-me skipped: scope set with the pilot on 2026-12-04, with fj-007 (`/spine-e
 
 ## Execution notes
 
+- 2026-12-05 — deviation — Single-task mode got one added `**Input:**` line before step 0 pointing at the epic mode section, so the command header names the epic argument; steps 0 to 7 are untouched. → no promotion
+- 2026-12-05 — deviation — `/spine-epic` next_alternatives now lists single ready tasks as `/spine-execute @…` (the first-task command in `next_command` is replaced by the epic file, as planned). → no promotion
+- 2026-12-05 — out-of-scope — `/spine-epic` step 8 still says "Orchestrating agents, worktrees and parallel execution are out of scope"; accurate for parallel worktrees (I32), left as is. → no promotion
+
 ## Execution evidence
+
+**Tests executed:**
+- `python3 -m pytest tests/unit/test_execute_epic_mode.py tests/unit/test_epic_command.py`
+- `python3 -m pytest tests/`
+- `python3 scripts/spine_validate.py task docs/memory/active_tasks/fj-008-epic-execute.md`
+- `python3 scripts/spine_validate.py epic`
+- `python3 scripts/spine_validate.py memory`
+
+**Test results:** new tests failed first (13 failed, 1 passed; epic gate test failed), then 14 passed in `test_execute_epic_mode.py`; full suite 807 passed; the three validators exit 0.
+
+**Manual / external evidence:** the manual scratch-epic run (`/spine-execute @…epic` on an epic planned by `/spine-epic`) has NOT been run in this session: epic mode is a command-text contract executed by agents, covered here only by the contract tests. To run before relying on it: plan a scratch epic with `/spine-epic`, run `/spine-execute @docs/memory/epics/<epic_id>-<name>.md`, and confirm each task merged into `develop`.
+
+## Delivery summary
+
+`/spine-execute` now runs a whole planned epic. A new `## Epic mode` section takes an epic file or bare `<epic_id>`, runs preflight once, refuses while `epic status` lists unplanned tasks and reports the blocked graph when nothing is ready, then runs the ready tasks sequentially in dependency order, one fresh subagent per task (single-task procedure through `task start`, then `/spine-harvest` Parts A and B through `task close` and `task ship`). The orchestrator checks epic status, `develop` and a clean tree between tasks; each subagent runs a refresh check against its dependencies' delivery summaries first. The loop is unattended, stops at the first failure with a `resume` note, never pushes, forces or bypasses a hook, and ends with a done / failed / blocked report. `/spine-epic` step 7 now points `next_command` at `/spine-execute @<epic file>`. Delivery entry: `ledger/deliveries/2026-12-05-fj-008-epic-execute.md`.
+
+- **Evidence (from `## Execution evidence`):** new tests written first (13 failed, 1 passed), then `test_execute_epic_mode.py` 14 passed; `pytest tests/` 807 passed; task, epic and memory validators exit 0. The manual scratch-epic run was NOT executed: epic mode is covered by command-text contract tests only and still needs one live run.
+- **Notes promoted:** two `deviation` notes (header `**Input:**` line; `next_alternatives` lists single ready tasks) stay in the task; the `out-of-scope` note on `/spine-epic` step 8 wording needs no change. All → no promotion.
+- **Learnings and decisions:** none.
+- **Idea Bank:** I39 stays In Progress (open tasks remain)

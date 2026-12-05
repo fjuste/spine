@@ -72,7 +72,7 @@ Act as a Senior Software Architect. Break **one** Idea Bank item into an epic an
    - Rejected on a new epic: remove the epic file and the task files this run created, and leave the Idea Bank untouched. Rejected on a re-run: keep the files and ask what to change.
    - Approved: do the following, in order.
      1. Set the Idea Bank row's `Status` to `In Progress` (unless already `In Progress` or `Done`), update roadmap frontmatter `last_updated` (today) and append one Review Log line when the row changed: `YYYY-MM-DD | I<n> | Epic <epic_id> planned with N tasks (In Progress)`. Do **not** change ICE, Confidence, Impact or Goals, and invent no idea rows.
-     2. In the `docs/memory/ledger/progress.md` frontmatter replace `next_step` with `Execute task <first ready id> — <title>`, `next_command` with `/spine-execute @docs/memory/active_tasks/<first ready id>-<name>.md`, and `next_alternatives` with the other ready tasks as `/spine-execute @…` lines (YAML list, at most 3, may be `[]`).
+     2. In the `docs/memory/ledger/progress.md` frontmatter replace `next_step` with `Execute epic <epic_id> — <title>` (every task is planned: `/spine-execute` runs the whole epic), `next_command` with `/spine-execute @docs/memory/epics/<epic_id>-<name>.md` (the epic file), and `next_alternatives` with single ready tasks as `/spine-execute @docs/memory/active_tasks/<ready id>-<name>.md` lines (YAML list, at most 3, may be `[]`).
 8. **Restrictions:**
    - Write epic and task files only. Never write code; never create a branch (`/spine-execute` creates it); never commit (suggest `/spine-commit`).
    - Orchestrating agents, worktrees and parallel execution are out of scope: this command produces the planned graph and the ready list that `/spine-execute` will read.
