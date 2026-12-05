@@ -1,15 +1,15 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute task fj-004 — spine.py task close closes the task and writes the delivery skeleton
-next_command: /spine-execute @docs/memory/active_tasks/fj-004-task-close.md
+next_step: Execute task fj-005 — spine.py task ship gates, commits and merges the closed task
+next_command: /spine-execute @docs/memory/active_tasks/fj-005-task-ship.md
 next_alternatives: []
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` planning, fj-003 (2026-12-05) `task start` and `task review`; `/spine-execute` calls both. Open, all planned, as a chain: fj-004 → fj-005 → fj-008 → fj-006.
+- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` planning, fj-003 `task start` and `task review`, fj-004 (2026-12-05) `task close`; `/spine-execute` and `/spine-harvest` Part A call them. Open, all planned, as a chain: fj-005 → fj-008 → fj-006.
 - Blocked: nothing. Pending: live `/spine-epic fj-E01` run; live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
-- Next: see the recorded next step (`spine.py brief`). fj-004 imports `completion_gate` and `load_active_task`; fj-008 must point the epic's next step at `/spine-execute <epic>`.
+- Next: see the recorded next step (`spine.py brief`). fj-005 imports `FILL_IN_MARKER` and `find_delivery_entry` from `task_close` and must match markers by whole line (LEARN-010); fj-008 must point the epic's next step at `/spine-execute <epic>`.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

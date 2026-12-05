@@ -22,3 +22,4 @@ task: fj-007-epic-planning
 
 **Recurrences:**
 - (append-only — one line per recurrence with date and task ref)
+- 2026-12-05 — task fj-004-task-close (`task close` skipped the `## Delivery summary` skeleton because the task's own notes quoted that heading; fixed by matching a whole line, found at harvest because the scratch-project run had no such prose)

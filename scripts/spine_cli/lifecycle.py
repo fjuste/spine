@@ -102,6 +102,20 @@ def _validation_errors(path: Path) -> list[str]:
     ]
 
 
+def check_gitflow(fields: dict[str, str], report: Report) -> None:
+    """Block when a task's ``base`` or ``branch`` break the GitFlow convention.
+
+    Args:
+        fields: Task frontmatter fields.
+        report: Report that receives the blocking reasons.
+    """
+    base, branch = fields.get("base", "").strip(), fields.get("branch", "").strip()
+    if base != BASE_BRANCH:
+        report.block(f"base is {base!r}: GitFlow requires {BASE_BRANCH!r}; fix the plan")
+    if not branch.startswith(FEATURE_PREFIX) or branch == FEATURE_PREFIX:
+        report.block(f"branch is {branch!r}: GitFlow requires {FEATURE_PREFIX}<task_id>-<name>; fix the plan")
+
+
 def load_active_task(root: Path, file: str, report: Report) -> tuple[Path, dict[str, str]] | None:
     """Check ``file`` is a valid open task and return its path and frontmatter.
 
@@ -133,9 +147,5 @@ def load_active_task(root: Path, file: str, report: Report) -> tuple[Path, dict[
         report.block(f"{path.name} fails spine_validate.py task: {'; '.join(shown)}{suffix}")
         return None
     fields = read_frontmatter(read_text(path))
-    base, branch = fields.get("base", "").strip(), fields.get("branch", "").strip()
-    if base != BASE_BRANCH:
-        report.block(f"base is {base!r}: GitFlow requires {BASE_BRANCH!r}; fix the plan")
-    if not branch.startswith(FEATURE_PREFIX) or branch == FEATURE_PREFIX:
-        report.block(f"branch is {branch!r}: GitFlow requires {FEATURE_PREFIX}<task_id>-<name>; fix the plan")
+    check_gitflow(fields, report)
     return None if report.blocked else (path, fields)

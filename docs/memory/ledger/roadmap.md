@@ -223,3 +223,4 @@ sources:
 | 2026-12-04 | I39 | Harvested task fj-002-task-new — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-007-epic-planning — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-003-task-start — still In Progress (open tasks remain) |
+| 2026-12-05 | I39 | Harvested task fj-004-task-close — still In Progress (open tasks remain) |

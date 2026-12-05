@@ -2,7 +2,7 @@
 task_id: fj-004
 title: spine.py task close closes the task and writes the delivery skeleton
 goal: One local call checks the branch and the Completion Gate, marks the task DONE, moves it, writes the delivery skeleton, the Idea Bank update and the indexes, and /spine-harvest Part A stops describing those steps in prose.
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/feature
@@ -15,8 +15,8 @@ epic: fj-E01
 depends_on: [fj-002, fj-003]
 created_at: 2026-12-04
 updated_at: 2026-12-05
-completed_at:
-related_learnings: []
+completed_at: 2026-12-05
+related_learnings: [LEARN-010]
 ---
 
 # fj-004-task-close
@@ -185,4 +185,25 @@ The model keeps the rest of Part A: the test run, routing the execution notes, f
 
 ## Execution notes
 
+- 2026-12-05 — deviation — `find_idea_row` returns an `IdeaRow` dataclass (index, cells, status column, width) or the warning text, not a bare tuple; `task_new._link_idea` and `task_close._update_roadmap` both unpack it. → no promotion
+- 2026-12-05 — deviation — Kept the harvest heading `**4c.1 Ledger index and memory budgets**` although the step no longer runs `memory index`: `test_memory_budgets` pins it and the plan lists that test as staying green; the step text says `task ship` owns the index refresh. → no promotion
+- 2026-12-05 — decision — `task close` roadmap step does nothing when `Harvested task <stem>` is already in the Review Log, so a re-run never flips an idea's Status after a later harvest changed the open-task picture; the summary's Idea Bank line is recomputed from the current open tasks. → no promotion
+- 2026-12-05 — decision — The `roadmap dates` ambiguity lines are filtered to the idea being closed, otherwise an old unrelated ambiguous item would make every close exit 2. → no promotion
+- 2026-12-05 — out-of-scope — `lifecycle.py`/`task_start.py`/`task_close.py` import private helpers across modules (`_resolve_task_path`, `_validation_errors`, `preflight._git`, `_fetch`, `_ahead_behind`). Making them public belongs in a cleanup task; fj-005 (`task ship`) is the next caller. → suggested task
+- 2026-12-05 — incident — Harvest: the first `task close` wrote no `## Delivery summary` skeleton. Root cause: `_summary` checked `DELIVERY_SUMMARY_HEADING in text` and this task's own Discovery notes quote the heading. Fix: match the heading as a whole line (`_has_heading`), regression test `test_task_close_ignores_a_heading_mentioned_in_prose`; the re-run on the moved path appended the skeleton. → LEARN-010 recurrence
+
 ## Execution evidence
+
+**Tests executed:** `pytest tests/`; `python3 scripts/spine_validate.py task docs/memory/active_tasks/fj-004-task-close.md`; `python3 scripts/spine_validate.py memory`; manual scratch-project run of `spine.py task close` (dry run, close, re-run with the moved path).
+**Test results:** `pytest tests/` 751 passed (baseline 715 after fj-003; `tests/unit/test_task_close.py` written first and failing on import before the module existed); task and memory validators OK. `git show develop:commands/spine-harvest.md` and the working copy hold an identical Part B (step 6 up to step 7), checked with a script.
+**Manual / external evidence:** 2026-12-05, branch `feature/fj-004-task-close`, scratch project in the session scratchpad with Spine installed (`install --core`), task created by `task new`, set to REVIEW with a note and evidence. `task close --dry-run` listed the steps and `git status` stayed empty; `task close` exited 0 (rename staged, delivery entry and `## Delivery summary` written, `INDEX.md` regenerated, validator clean); `task close <moved path>` exited 0 and left `git status` and the file checksum unchanged. The Idea Bank path (`roadmap_idea`) is covered by the unit tests, not by this run. Raw output is in the session transcript.
+
+## Delivery summary
+
+Delivered `spine.py task close`: local, idempotent, preconditions before any write; marks the task `DONE`, moves it, writes the delivery skeletons, updates the Idea Bank and indexes. `/spine-harvest` Part A calls it once and keeps only the model-written parts. Public Idea Bank helpers now live in `roadmap_dates.py`. Delivery entry: `ledger/deliveries/2026-12-05-fj-004-task-close.md`.
+
+- **Evidence (from `## Execution evidence`):** `pytest tests/` 752 passed (baseline 715; tests written first); task and memory validators OK; manual scratch-project run of dry run, close and re-run on the moved path (exit 0, no change on re-run). The Idea Bank path is covered by unit tests only.
+- **Notes promoted:** six notes (two `deviation`, two `decision`) stay in the task → no promotion; the `out-of-scope` note on private cross-module helper imports → suggested task; the `incident` note → LEARN-010 recurrence.
+- **Learnings and decisions:** LEARN-010 recurrence (marker detector matched prose that quotes the marker); no decision met the three `@grill-me` criteria.
+- **Idea Bank:** I39 stays `In Progress` (fj-005, fj-006, fj-008 are open).
+- **MkDocs:** not in use in this repo.

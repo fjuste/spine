@@ -414,12 +414,13 @@ def test_template_roadmap_has_completion_columns(tmp_path: Path, capsys: pytest.
     assert "roadmap" not in err
 
 
-def test_harvest_runs_the_roadmap_dates_script_after_the_task_is_completed() -> None:
+def test_harvest_leaves_the_roadmap_dates_to_task_close() -> None:
     text = HARVEST_COMMAND.read_text(encoding="utf-8")
 
-    assert SYNC_COMMAND in text
-    assert text.index("5. **Active Task Closure") < text.index(SYNC_COMMAND)
-    assert "still `In Progress`" in text and "no date" in text.lower()
+    assert "spine.py task close" in text
+    assert "Completed on" in text
+    assert SYNC_COMMAND not in text
+    assert "Never edit ICE, Confidence, Impact or Goals" in text
 
 
 def test_review_command_requires_goal_completion_date() -> None:

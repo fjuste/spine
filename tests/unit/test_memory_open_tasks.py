@@ -220,7 +220,7 @@ def test_harvest_explains_own_task_review_warning() -> None:
 
     assert "REVIEW" in step
     assert f"{memory.STALE_REVIEW_DAYS} days" in step
-    assert "being harvested" in step and "step 5" in step
+    assert "being harvested" not in step
     assert "completed_tasks/" in step
 
 

@@ -18,7 +18,15 @@ from spine_cli.frontmatter import set_field
 from spine_cli.lifecycle import Report
 from spine_cli.memory import read_frontmatter, read_text
 from spine_cli.paths import package_spine_root, resolve_project_root
-from spine_cli.roadmap_dates import _cells, _idea_table, _is_done, _set_cell
+from spine_cli.roadmap_dates import (
+    REVIEW_LOG_RE,
+    IdeaRow,
+    find_idea_row,
+    is_done_status,
+    set_table_cell,
+    table_cells,
+    table_end,
+)
 from spine_cli.task_ids import PrefixError, is_valid_task_id, next_task_id, task_id_from_filename
 
 ACTIVE_FOLDER = Path("docs/memory/active_tasks")
@@ -33,7 +41,6 @@ MAX_TAGS = 5
 _NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 _IDEA_RE = re.compile(r"^I\d+$")
 _TEMPLATE_NOTE_RE = re.compile(r"^# <task_id>-descriptive-name\n(?:\n?>[^\n]*\n)+", re.MULTILINE)
-_REVIEW_LOG_RE = re.compile(r"^## Review Log\b")
 SETUP_HINT = "python3 .spine/scripts/spine.py update"
 
 
@@ -123,20 +130,6 @@ def _render_task(
     return text
 
 
-def _table_end(lines: list[str], heading: re.Pattern[str]) -> int | None:
-    """Return the index just after the table that follows ``heading``."""
-    start = next((i for i, line in enumerate(lines) if heading.match(line)), None)
-    if start is None:
-        return None
-    first = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("|")), None)
-    if first is None:
-        return None
-    end = first
-    while end < len(lines) and lines[end].lstrip().startswith("|"):
-        end += 1
-    return end
-
-
 def _link_idea(root: Path, idea: str, reference: str, today: str, dry_run: bool, report: Report) -> None:
     """Set the idea's row to ``In Progress`` (a ``Done`` row stays), log it, bump ``last_updated``."""
     path = root / ROADMAP_FILE
@@ -144,33 +137,24 @@ def _link_idea(root: Path, idea: str, reference: str, today: str, dry_run: bool,
         report.warn(f"{ROADMAP_FILE.as_posix()} not found: {idea} not linked")
         return
     lines = read_text(path).split("\n")
-    table = _idea_table(lines)
-    header = [cell.lower() for cell in _cells(lines[table[0]])] if table else []
-    if table is None or "id" not in header or "status" not in header:
-        report.warn(f"no Idea Bank table with ID and Status columns: {idea} not linked")
+    found = find_idea_row(lines, idea)
+    if not isinstance(found, IdeaRow):
+        report.warn(found)
         return
-    id_col, status_col = header.index("id"), header.index("status")
-    row = next(
-        (i for i in range(table[0] + 2, table[1]) if _cells(lines[i])[id_col:id_col + 1] == [idea]),
-        None,
-    )
-    if row is None:
-        report.warn(f"no Idea Bank row for {idea}: roadmap left unchanged")
-        return
+    row, cells, status_col, width = found.index, found.cells, found.status_col, found.width
 
     changed = False
-    cells = _cells(lines[row])
     status = cells[status_col] if status_col < len(cells) else ""
-    if not _is_done(status) and status.strip().lower() != IDEA_STATUS.lower():
-        _set_cell(lines, row, cells, status_col, len(header), IDEA_STATUS)
+    if not is_done_status(status) and status.strip().lower() != IDEA_STATUS.lower():
+        set_table_cell(lines, row, cells, status_col, width, IDEA_STATUS)
         changed = True
-    log_end = _table_end(lines, _REVIEW_LOG_RE)
+    log_end = table_end(lines, REVIEW_LOG_RE)
     if log_end is None:
         report.warn("no Review Log table: log line not added")
     else:
         prefix = f"Planned as task {reference}"
         logged = any(
-            len(parts := _cells(line)) > 2 and parts[1] == idea and parts[2].startswith(prefix)
+            len(parts := table_cells(line)) > 2 and parts[1] == idea and parts[2].startswith(prefix)
             for line in lines[:log_end]
             if line.lstrip().startswith("|")
         )

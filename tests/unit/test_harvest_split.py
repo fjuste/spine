@@ -51,7 +51,8 @@ def test_harvest_has_part_a_then_part_b_without_renumbering() -> None:
     assert text.index(PART_A) < text.index(PART_B)
     assert text.index(PART_A) < text.index("**Execution record")
     assert text.index(PART_B) < text.index("\n6. **Git Consolidation")
-    assert text.index("5.1.") < text.index(PART_B)
+    assert text.index("5. **Delivery summary:**") < text.index(PART_B)
+    assert text.index("3.5. **Close") < text.index("**Execution record")
     for anchor in PINNED_ANCHORS:
         assert anchor in text, anchor
 
@@ -98,9 +99,9 @@ def test_harvest_drops_the_redundant_instructions() -> None:
     assert "root cause + prevention + regression test" not in text
     assert "Mirror one-line pointer" not in text
     assert text.count("/spine-roadmap --review") == 1
-    step_5 = _step(text, "5. **Active Task Closure:**", "5.1.")
+    step_5 = _step(text, "5. **Delivery summary:**", PART_B)
     assert "final commit" not in step_5.lower()
-    step_4e = _step(text, "**4e. MkDocs documentation", "5. **Active Task Closure:**")
+    step_4e = _step(text, "**4e. MkDocs documentation", "5. **Delivery summary:**")
     assert "mkdocs build -f" not in step_4e
     assert "3.6" in step_4e
     assert text.count("uv run --extra docs mkdocs build") == 1
@@ -121,3 +122,61 @@ def test_readme_daily_routine_says_harvest_merges_into_develop() -> None:
     routine = text.split("## Developer Daily Routine", 1)[1]
     harvest_line = next(row for row in routine.splitlines() if "/spine-harvest" in row)
     assert "develop" in harvest_line
+
+
+# --- fj-004: Part A calls `spine.py task close` --------------------------------
+CLOSE_COMMAND = "python3 .spine/scripts/spine.py task close <plan_file_path>"
+
+
+def _part_a() -> str:
+    text = _harvest()
+    return text[text.index(PART_A) : text.index(PART_B)]
+
+
+def test_spine_harvest_part_a_runs_task_close_after_tests() -> None:
+    part_a = _part_a()
+    assert part_a.count(CLOSE_COMMAND) == 1
+    assert part_a.index("3. **Final Verification:**") < part_a.index("3.5. **Close") < part_a.index("3.6.")
+    step = _step(part_a, "3.5. **Close", "3.6.")
+    assert "`0`: continue" in step
+    assert "`1` (blocked)" in step and "`BLOCKED:`" in step and "**STOP**" in step
+    assert "`2` (warn)" in step and "`WARN:`" in step
+    assert "Run it once" in step
+    assert "spine.py task close" not in part_a.replace(CLOSE_COMMAND, "").replace("`task close`", "")
+
+
+def test_spine_harvest_drops_close_step_prose() -> None:
+    part_a = _part_a()
+    for gone in (
+        "Preflight (mandatory)",
+        "spine.py preflight",
+        "GitFlow Compliance Check",
+        "Active Task Closure",
+        "Roadmap completion date",
+        "roadmap dates",
+        "python3 .spine/scripts/spine.py memory index",
+        "Do **not** write `Completed on`",
+        "YYYY-MM-DD-NNN-task-slug",
+    ):
+        assert gone not in part_a, gone
+    assert "Do not run `spine.py memory index`" in part_a
+
+
+def test_spine_harvest_model_fills_markers_and_routes_notes() -> None:
+    part_a = _part_a()
+    assert part_a.count("[Fill in") >= 1
+    step_4a = _step(part_a, "**4a.", "**4b.")
+    assert "summary:" in step_4a and "at most 160" in step_4a and "at most 120" in step_4a
+    assert "Current state" in step_4a and "next_step" in step_4a and "next_command" in step_4a
+    assert "**Delivery summary:**" in part_a and "## Delivery summary" in part_a
+    assert "→ LEARN-" in part_a and "→ no promotion" in part_a
+    assert "learnings" in part_a and "decisions" in part_a and "domain-glossary" in part_a
+    assert "Never edit ICE, Confidence, Impact or Goals" in part_a
+    assert "now in `completed_tasks/`" in part_a
+
+
+def test_spine_harvest_stops_and_suggests_update_without_the_script() -> None:
+    step = _step(_part_a(), "3.5. **Close", "3.6.")
+    assert "script is missing" in step
+    assert "python3 .spine/scripts/spine.py update" in step
+    assert "**STOP**" in step.split("script is missing", 1)[1]

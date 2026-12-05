@@ -27,6 +27,8 @@ NO_TASKS = "—"
 DONE_STATUS = "done"
 OPEN_TASKS_DIR = "active_tasks"
 
+IDEA_BANK_RE = re.compile(r"^## Idea Bank\b")
+REVIEW_LOG_RE = re.compile(r"^## Review Log\b")
 _TABLE_SEPARATOR_RE = re.compile(r"^\|[\s:|-]+\|?$")
 _UNESCAPED_PIPE_RE = re.compile(r"(?<!\\)\|")
 _H2_RE = re.compile(r"^## ")
@@ -94,7 +96,8 @@ class Milestone:
     tasks: str
 
 
-def _cells(line: str) -> list[str]:
+def table_cells(line: str) -> list[str]:
+    """Split a Markdown table row into stripped cells (escaped ``\\|`` stays inside a cell)."""
     return [cell.strip() for cell in _UNESCAPED_PIPE_RE.split(line.strip().strip("|"))]
 
 
@@ -124,9 +127,9 @@ def load_tasks(memory_dir: Path) -> list[TaskRef]:
     return refs
 
 
-def _idea_table(lines: list[str]) -> tuple[int, int] | None:
-    """Return the ``[start, end)`` line range of the Idea Bank table, header included."""
-    start = next((i for i, line in enumerate(lines) if re.match(r"^## Idea Bank\b", line)), None)
+def _table_after(lines: list[str], heading: re.Pattern[str]) -> tuple[int, int] | None:
+    """Return the ``[first, end)`` line range of the table that follows ``heading``, header included."""
+    start = next((i for i, line in enumerate(lines) if heading.match(line)), None)
     if start is None:
         return None
     first = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("|")), None)
@@ -138,7 +141,60 @@ def _idea_table(lines: list[str]) -> tuple[int, int] | None:
     return first, end
 
 
-def _is_done(status: str) -> bool:
+def idea_table(lines: list[str]) -> tuple[int, int] | None:
+    """Return the ``[start, end)`` line range of the Idea Bank table, header included."""
+    return _table_after(lines, IDEA_BANK_RE)
+
+
+def table_end(lines: list[str], heading: re.Pattern[str]) -> int | None:
+    """Return the index just after the table that follows ``heading``, or ``None`` when absent."""
+    table = _table_after(lines, heading)
+    return None if table is None else table[1]
+
+
+@dataclass(frozen=True)
+class IdeaRow:
+    """An Idea Bank row located by ID.
+
+    Attributes:
+        index: Line index of the row.
+        cells: The row's cells (may be shorter than ``width``).
+        status_col: Index of the Status column.
+        width: Number of header columns.
+    """
+
+    index: int
+    cells: list[str]
+    status_col: int
+    width: int
+
+
+def find_idea_row(lines: list[str], idea: str) -> IdeaRow | str:
+    """Locate the Idea Bank row of ``idea``.
+
+    Args:
+        lines: Roadmap lines.
+        idea: Idea Bank ID such as ``I39``.
+
+    Returns:
+        The row, or the reason it cannot be found (a message for a ``WARN:`` line).
+    """
+    table = idea_table(lines)
+    header = [cell.lower() for cell in table_cells(lines[table[0]])] if table else []
+    if table is None or "id" not in header or "status" not in header:
+        return f"no Idea Bank table with ID and Status columns: {idea} not linked"
+    id_col, status_col = header.index("id"), header.index("status")
+    row = next(
+        (i for i in range(table[0] + 2, table[1]) if table_cells(lines[i])[id_col:id_col + 1] == [idea]),
+        None,
+    )
+    if row is None:
+        return f"no Idea Bank row for {idea}: roadmap left unchanged"
+    return IdeaRow(row, table_cells(lines[row]), status_col, len(header))
+
+
+def is_done_status(status: str) -> bool:
+    """Return True when an Idea Bank Status cell reads ``Done``."""
     return re.match(rf"^{DONE_STATUS}\b", status.strip(), re.IGNORECASE) is not None
 
 
@@ -172,7 +228,7 @@ def _review_rows(lines: list[str]) -> list[tuple[str, set[str], str]]:
             break
         if not line.lstrip().startswith("|") or _TABLE_SEPARATOR_RE.match(line.strip()):
             continue
-        cells = _cells(line)
+        cells = table_cells(line)
         if len(cells) >= 3 and is_iso_date(cells[0]):
             rows.append((cells[0], {part for part in _ID_SPLIT_RE.split(cells[1]) if part}, " | ".join(cells[2:])))
     return rows
@@ -199,10 +255,10 @@ def done_items(lines: list[str]) -> list[DoneItem]:
         fields = {m.group(1): m.group(2) for entry in lines[index + 1 : stop] if (m := _GOAL_FIELD_RE.match(entry))}
         if fields.get("Status", "").lower().startswith(ACHIEVED_STATUS):
             items.append(DoneItem("Goal", match.group(1), match.group(2), fields.get(GOAL_DATE_LABEL, "")))
-    table = _idea_table(lines)
+    table = idea_table(lines)
     if table is None:
         return items
-    header = [cell.lower() for cell in _cells(lines[table[0]])]
+    header = [cell.lower() for cell in table_cells(lines[table[0]])]
     if "id" not in header or "status" not in header or "idea" not in header:
         return items
     id_col, idea_col, status_col = header.index("id"), header.index("idea"), header.index("status")
@@ -210,8 +266,8 @@ def done_items(lines: list[str]) -> list[DoneItem]:
     for line in lines[table[0] + 1 : table[1]]:
         if _TABLE_SEPARATOR_RE.match(line.strip()):
             continue
-        cells = _cells(line) + [""] * len(header)
-        if _is_done(cells[status_col]):
+        cells = table_cells(line) + [""] * len(header)
+        if is_done_status(cells[status_col]):
             items.append(DoneItem("Idea", cells[id_col], cells[idea_col], cells[date_col] if date_col is not None else ""))
     return items
 
@@ -258,11 +314,11 @@ def _sync_goals(lines: list[str], reviews: list[tuple[str, set[str], str]], resu
 def _sync_ideas(
     lines: list[str], tasks: list[TaskRef], reviews: list[tuple[str, set[str], str]], result: SyncResult
 ) -> None:
-    table = _idea_table(lines)
+    table = idea_table(lines)
     if table is None:
         return
     first, end = table
-    header = [cell.lower() for cell in _cells(lines[first])]
+    header = [cell.lower() for cell in table_cells(lines[first])]
     if "id" not in header or "status" not in header:
         return
     id_col, status_col = header.index("id"), header.index("status")
@@ -275,12 +331,12 @@ def _sync_ideas(
             if date_col == len(header):
                 lines[index] = lines[index].rstrip() + "-" * (len(DATE_COLUMN) + 2) + "|"
             continue
-        cells = _cells(lines[index])
+        cells = table_cells(lines[index])
         cells += [""] * (len(header) - len(cells))
         ident, status = cells[id_col], cells[status_col]
         current = cells[date_col] if date_col < len(cells) else ""
         refs = [ref for ref in tasks if ref.idea == ident]
-        if _is_done(status) and not current:
+        if is_done_status(status) and not current:
             harvested = [d for d, ids, change in reviews if ident in ids and HARVEST_DONE_MARK in change]
             derived, reason = _derive_idea_date(refs, harvested)
             if derived:
@@ -288,11 +344,20 @@ def _sync_ideas(
                 result.filled.append(f"{ident} → {derived}")
             else:
                 result.ambiguous.append(f"{ident}: {reason}")
-        _set_cell(lines, index, cells, date_col, len(header), current)
+        set_table_cell(lines, index, cells, date_col, len(header), current)
 
 
-def _set_cell(lines: list[str], index: int, cells: list[str], column: int, width: int, value: str) -> None:
-    """Write ``value`` into ``column`` of row ``index``; untouched rows keep their text."""
+def set_table_cell(lines: list[str], index: int, cells: list[str], column: int, width: int, value: str) -> None:
+    """Write ``value`` into ``column`` of row ``index``; untouched rows keep their text.
+
+    Args:
+        lines: Roadmap lines, edited in place.
+        index: Line index of the row.
+        cells: The row's cells from :func:`table_cells`.
+        column: Column to write; ``>= width`` appends a new cell.
+        width: Number of header columns.
+        value: New cell text.
+    """
     if column >= width:  # column added in this run: append the cell
         lines[index] = lines[index].rstrip() + f" {value} |"
         return
