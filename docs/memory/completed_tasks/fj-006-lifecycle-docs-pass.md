@@ -2,7 +2,7 @@
 task_id: fj-006
 title: Rules, commands and docs describe the five lifecycle verbs consistently
 goal: The delivery commands, the core skills, the rules, the README and AGENTS.md describe task new, start, review, close and ship the same way, and a guard test keeps the mechanical prose from coming back.
-status: PLANNING
+status: DONE
 tags:
   - area/workflow
   - type/docs
@@ -15,7 +15,7 @@ epic: fj-E01
 depends_on: [fj-003, fj-005, fj-007, fj-008]
 created_at: 2026-12-04
 updated_at: 2026-12-05
-completed_at:
+completed_at: 2026-12-05
 related_learnings: []
 ---
 
@@ -157,4 +157,29 @@ Once the five verbs exist (fj-002 `task new`, fj-003 `task start` and `task revi
 
 ## Execution notes
 
+- 2026-12-05 — deviation — `tests/unit/test_harvest_split.py` pinned the old harvest wording (`script is missing`, `**STOP**`) in two tests; updated both to the canonical `Script missing (older `.spine`)` / `**stop**` sentence (the text changed on purpose, plan choice 1) → no promotion
+- 2026-12-05 — decision — README and `AGENTS.md` Preflight paragraphs say "run it first" instead of "run it as step 0", so the needle test can keep forbidding the old three-command sentence; epic mode is named as the one place `/spine-execute` still runs `preflight` (once, before the loop) → no promotion
+- 2026-12-05 — environment — `task close` calls `roadmap_dates.sync(apply=True)` (`scripts/spine_cli/task_close.py`), so the README Harvest paragraph now says `task close` runs the equivalent of `roadmap dates --apply` instead of "harvest runs" it → no promotion
+- 2026-12-05 — out-of-scope — `commands/spine-update.md` (v2.1 migration: manual `git mv` of DONE tasks) and README "Migration from v2.0" still tell a human to move files by hand; they are legacy-migration text, outside the guard scope (plan choice 4) and the five verbs → suggested task
+- 2026-12-05 — out-of-scope — `commands/spine-epic.md` step 1 still says "an epic written with stubs" (kept on purpose, plan choice 3: old stubs are still accepted) → no promotion
+
 ## Execution evidence
+
+**Tests executed:**
+- `python3 -m pytest tests/` (baseline before the task: 807 passed)
+- `python3 scripts/spine_validate.py memory`
+- `python3 scripts/spine_validate.py task docs/memory/active_tasks/fj-006-lifecycle-docs-pass.md`
+- `python3 -m pytest tests/unit/test_lifecycle_docs.py` (guard controls, rule/README/AGENTS needle tests, CLI drift check via `spine.py task --help`)
+
+**Test results:** 855 passed (48 new tests in `test_lifecycle_docs.py`); `spine_validate.py memory` exit 0 (digest 4,529 / 8,000 chars); the guard returns no line on the four commands and the three skills.
+
+**Manual / external evidence:** Claude (executing agent), 2026-12-05, branch `feature/fj-006-lifecycle-docs-pass`: re-ran the stale-text grep from Test Strategy (`git mv|status: …|git merge|git branch -d|stub|run it as step 0|never hand-write`) over rules, the four commands, the three skills, the workflow template, README and AGENTS.md. Every remaining hit names a verb, `preflight`, a printed command, the validator hint of plan choice 6 (rule 02 open-tasks paragraph), the pre-commit rename note in README, or the kept `/spine-epic` re-run sentence about older stubs. Read-through of rule 01 → rule 02 → README → AGENTS.md → the four commands → `executing-plans` found each verb described with the same effects and exit codes as `spine.py task <verb> --help`. Raw output: the terminal session; nothing stored.
+
+## Delivery summary
+
+Docs pass that closes epic fj-E01: rules 01 and 02, the four delivery commands, three skills, the workflow template, README and `AGENTS.md` now describe `task new`, `start`, `review`, `close` and `ship` the same way, and `test_lifecycle_docs.py` keeps mechanical prose from coming back. Delivery entry: `ledger/deliveries/2026-12-05-fj-006-lifecycle-docs-pass.md`.
+
+- **Evidence (from `## Execution evidence`):** `pytest tests/` 855 passed (807 before, 48 new); `spine_validate.py memory` and `task` exit 0; guard returns no line on the seven guarded files; stale-text grep and read-through done by the executing agent on 2026-12-05 (nothing stored).
+- **Notes promoted:** the `spine-update`/README v2.0 migration note → suggested task (manual `git mv` text left as legacy); every other note → no promotion.
+- **Learnings and decisions:** none. LEARN-009 and LEARN-010 were applied (controls), not repeated, so no recurrence entry; no decision met the `@grill-me` criteria.
+- **Idea Bank:** I39 → Done

@@ -1,15 +1,16 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute fj-006, the docs pass for the lifecycle scripts and epic mode
-next_command: /spine-execute @docs/memory/active_tasks/fj-006-lifecycle-docs-pass.md
-next_alternatives: []
+next_step: Re-score the roadmap now that epic fj-E01 (lifecycle scripts, I39) is done
+next_command: /spine-roadmap --review
+next_alternatives:
+  - /spine-plan I26
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 (2026-12-05) `/spine-execute <epic>` epic mode (one fresh subagent per task, unattended). Open: fj-006 (docs pass; README, AGENTS.md, rules).
+- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 `/spine-execute <epic>` epic mode, fj-006 (2026-12-05) docs pass: rules, commands, skills, README and AGENTS.md describe the five verbs alike, guarded by `test_lifecycle_docs.py`. Epic fj-E01 is complete; I39 is Done.
 - Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live `/spine-epic fj-E01` run; live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
-- Next: see the recorded next step (`spine.py brief`). fj-006 documents the whole flow, then run `/spine-roadmap --review` for I39.
+- Next: see the recorded next step (`spine.py brief`): `/spine-roadmap --review` for the I39 ICE re-score.
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

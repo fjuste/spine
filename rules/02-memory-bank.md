@@ -29,7 +29,7 @@ docs/memory/
   epics/                     # One file per epic (<prefix>-E<NN>-<slug>.md), created by /spine-epic
   active_tasks/              # Open work only (PLANNING | IN_PROGRESS | REVIEW)
     <task_id>-<descriptive-name>.md
-  completed_tasks/           # DONE tasks moved on harvest
+  completed_tasks/           # DONE tasks, moved by `task close` at harvest
     <task_id>-<descriptive-name>.md
 ```
 
@@ -44,7 +44,7 @@ Projects created before the per-entry ledger may still hold the legacy single fi
 | `domain-glossary.md` | Yes | Terms + code location hints |
 | `system-patterns.md` | Yes | Architecture; § **Project-Specific Alterations** (custom payment, auth, etc.) — agents must not revert |
 | `tech-context.md` | Yes | Dev commands, env; § **Known Risks** |
-| `roadmap.md` | **No** | Seeded with GIST-informed template; filled by `/spine-roadmap`; `/spine-plan` sets Idea Bank `In Progress` + `roadmap_idea`; `/spine-harvest` marks `Done`; optional split-plan notes from `/spine-plan`. Every `Done` idea and `Achieved` goal carries an ISO `Completed on` date (idea: the largest `completed_at` among its linked tasks; goal: the review date), and `## Completed milestones` lists them newest first. Both are written by `spine.py roadmap dates --apply`, never by hand |
+| `roadmap.md` | **No** | Seeded with GIST-informed template; filled by `/spine-roadmap`; `task new --idea` (via `/spine-plan`) sets Idea Bank `In Progress` + `roadmap_idea`; `task close` (via `/spine-harvest`) marks `Done`; optional split-plan notes from `/spine-plan`. Every `Done` idea and `Achieved` goal carries an ISO `Completed on` date (idea: the largest `completed_at` among its linked tasks; goal: the review date), and `## Completed milestones` lists them newest first. Both are written by `spine.py roadmap dates --apply`, never by hand |
 | `ledger/decisions/` | Yes (baseline entry) | WHY for major alterations; one entry per decision |
 | `ledger/learnings/` | Rarely at bootstrap | Incidents at `/spine-harvest` only |
 | `ledger/deliveries/` | No | One entry per `/spine-harvest` |
@@ -57,11 +57,11 @@ Projects created before the per-entry ledger may still hold the legacy single fi
 |---|---|---|
 | `global/` | Human or agent with explicit approval; exception: the `summary:` frontmatter a digest `SETUP:` block lists is pre-approved | Scope/architecture changes |
 | `ledger/` | Executing agent | Every delivery cycle |
-| `active_tasks/` | Executing agent | Created in PLAN; updated until harvest |
+| `active_tasks/` | `task new` creates the file (`PLANNING`); the model writes the plan; `task start` and `task review` set `IN_PROGRESS` and `REVIEW` | Created in PLAN; updated until harvest |
 | Task `## Execution notes` | `/spine-execute` writes; `/spine-harvest` reads | Appended when each fact happens (dated, typed, append-only); harvest only appends a destination marker (`→ LEARN-NNN`, `→ no promotion`, …) |
 | Task `## Execution evidence` | `/spine-execute` writes; `/spine-harvest` reads | Filled before `REVIEW` (tests executed, results, manual/external runs); harvest cites it in the delivery summary |
-| `completed_tasks/` | Executing agent | Written only at harvest (`git mv` from `active_tasks/`) |
-| `ledger/decisions/`, `learnings/`, `deliveries/` | Executing agent | At harvest: new entry files (learnings when root cause / incident / rework recorded); `INDEX.md` only via `spine.py memory index` |
+| `completed_tasks/` | `task close` | Written only at harvest (`git mv` from `active_tasks/`) |
+| `ledger/decisions/`, `learnings/`, `deliveries/` | `task close` writes the delivery skeleton; the model fills it and adds learnings and decisions; `task close` and `task ship` regenerate `INDEX.md` | At harvest: new entry files (learnings when root cause / incident / rework recorded); `INDEX.md` only via `spine.py memory index` or those verbs |
 
 ## Tiered SYNC (reading rules)
 
@@ -196,12 +196,12 @@ New tasks get `<prefix>-NNN` (`fj-001`), so developers planning on different bra
 
 ## Epics
 
-An epic groups the tasks that deliver one Idea Bank item: Goal → Epic → Task. `/spine-epic` creates the epic file and one `PLANNING` task stub per task; `/spine-plan` refines each stub just before it runs.
+An epic groups the tasks that deliver one Idea Bank item: Goal → Epic → Task. `/spine-epic` plans every task: it creates the epic file (ID from `spine.py epic next-id`) and one task file per task (`spine.py task new --epic`), writes each plan and asks for one approval; `/spine-execute <epic>` then runs the ready tasks. `/spine-plan` re-plans one existing epic task in place.
 
 - **File:** `epics/<prefix>-E<NN>-<slug>.md` (`fj-E01-team-ready.md`). Allocate the ID with `python3 .spine/scripts/spine.py epic next-id`: prefix as for task IDs (`spine.prefix`, else name initials), sequence per prefix over `epics/`. Seeded template: `epics/_epic-template.md`.
 - **Epic frontmatter:** `epic_id` (matches the file name), `title`, `goal`, `roadmap_idea`, `tags` (1–5), `created_at`, `updated_at`. Body: Goal, Acceptance Criteria, Decomposition rationale, Out of scope. Never a task list and never a stored status.
-- **Task fields:** `epic: <epic_id>` and `depends_on: [<task_id>, …]` in the task's own frontmatter, the single owner of the graph. Stubs inherit the epic's `roadmap_idea`, so `/spine-harvest` marks the idea `Done` when its last open linked task is harvested.
-- **Derived status:** `python3 .spine/scripts/spine.py epic status <epic_id>` prints `PLANNING` (every task `PLANNING`, or no task), `DONE` (every task `DONE`) or `IN_PROGRESS`, then the **ready** tasks (not `DONE`, every dependency `DONE`), the **blocked** ones with the dependencies they wait on, and the done ones. Active and completed tasks are both read.
+- **Task fields:** `epic: <epic_id>` and `depends_on: [<task_id>, …]` in the task's own frontmatter, the single owner of the graph. `task new --epic` copies the epic's `roadmap_idea` into each task, so `/spine-harvest` marks the idea `Done` when its last open linked task is harvested.
+- **Derived status:** `python3 .spine/scripts/spine.py epic status <epic_id>` prints `PLANNING` (every task `PLANNING`, or no task), `DONE` (every task `DONE`) or `IN_PROGRESS`, then the **ready** tasks (not `DONE`, every dependency `DONE`), the **blocked** ones with the dependencies they wait on, the done ones and an `Unplanned (n)` line for tasks whose plan is still the bare skeleton (a `/spine-epic` re-run plans exactly those). Active and completed tasks are both read.
 - **Validation:** `python3 .spine/scripts/spine_validate.py epic [PATH]` exits 1 on a dependency cycle, a `depends_on` naming an unknown task, a task whose `epic` has no file and a malformed epic frontmatter. `spine_validate.py task` checks the two task fields are well formed.
 
 ## Template: active_tasks/_task-template.md
@@ -229,19 +229,19 @@ related_learnings: []
 
 | Property | Required | Notes |
 |---|---|---|
-| `task_id` | yes | Legacy `NNN` or `<prefix>-NNN` (`fj-001`), matching the file name; allocate with `python3 .spine/scripts/spine.py task next-id` |
+| `task_id` | yes | Legacy `NNN` or `<prefix>-NNN` (`fj-001`), matching the file name; allocated by `task new` (`python3 .spine/scripts/spine.py task next-id` prints the next one) |
 | `title` | yes | Human-readable title |
 | `goal` | yes | Single outcome sentence |
-| `status` | yes | `PLANNING` \| `IN_PROGRESS` \| `REVIEW` \| `DONE` |
+| `status` | yes | `PLANNING` \| `IN_PROGRESS` \| `REVIEW` \| `DONE`; `task new` writes `PLANNING`, `task start` `IN_PROGRESS`, `task review` `REVIEW`, `task close` `DONE` |
 | `tags` | yes | YAML list; 1–5 tags per `memory-tags-policy.md` |
 | `branch` | yes | GitFlow execution branch; new tasks use `feature/<task_id>-<descriptive-name>` |
 | `base` | yes | GitFlow base (default `develop`) |
 | `execution_skill` | recommended | Without `@` prefix |
-| `created_at` / `updated_at` | yes | ISO date `YYYY-MM-DD` |
-| `completed_at` | on DONE | Set at harvest |
+| `created_at` / `updated_at` | yes | ISO date `YYYY-MM-DD`; `task new` sets both, each later verb bumps `updated_at` |
+| `completed_at` | on DONE | Set by `task close` |
 | `related_learnings` | optional | List of `LEARN-NNN` refs |
-| `epic` | optional | Epic ID (`fj-E01`) of the epic that created the task; set by `/spine-epic` |
-| `depends_on` | optional | YAML list of task IDs that must be `DONE` before this task is ready (`[fj-001, 007]`); dependencies live only here |
+| `epic` | optional | Epic ID (`fj-E01`) of the epic that created the task; set by `task new --epic` (`/spine-epic`) |
+| `depends_on` | optional | YAML list of task IDs that must be `DONE` before this task is ready (`[fj-001, 007]`); dependencies live only here; `task new --depends-on` writes it |
 
 Body sections (no duplicate metadata — no `## Branch`, `## Base`, or body `## Status`):
 
@@ -325,4 +325,4 @@ Deliveries, learnings and decisions are entry files: see § Ledger entries and e
 
 ## Template: completed_tasks/
 
-Same file as `active_tasks/` after harvest: frontmatter `status: DONE`, `completed_at` set, file moved via `git mv`.
+Same file as `active_tasks/` after harvest: frontmatter `status: DONE`, `completed_at` set. `task close` moves the file with `git mv`; nobody moves it by hand.

@@ -22,7 +22,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - `0`: continue.
    - `1` (blocked: the branch is behind its upstream or `origin/<base>`): **STOP**, show the printed instruction (`git pull --ff-only` or `git merge origin/<base>`), run it only with the user's go-ahead, then run preflight again.
    - `2` (warn: offline, no `origin`, or the current branch is not the task branch): show the `WARN:` lines and ask the user whether to continue; do not continue without an answer.
-   - If the command is missing (older `.spine`), suggest `python3 .spine/scripts/spine.py update` and continue after the user confirms.
+   - Script missing (older `.spine`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never do its steps by hand.
 1. **Discovery (conditional — `@grill-me`):**
    Run `@grill-me` **before** `@writing-plans` when **any** of the following applies. Otherwise skip discovery and proceed to step 2.
 
@@ -73,12 +73,12 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - **GitFlow is mandatory (not optional):** every plan must follow GitFlow branch conventions.
    - **Mandatory branch policy:** `feature/<task_id>-<descriptive-name>` as execution branch (legacy `feature/<descriptive-name>` stays valid), `develop` as base. Never create the branch during planning.
    - Ensure `docs/memory/active_tasks/` exists.
-   - **Epic stub (refine in place):** if `$ARGUMENTS` names an existing file in `docs/memory/active_tasks/` whose frontmatter has `epic:` and `status: PLANNING` (a stub written by `/spine-epic`), refine that file instead of creating one:
+   - **Existing epic task (re-plan in place):** if `$ARGUMENTS` names an existing file in `docs/memory/active_tasks/` whose frontmatter has `epic:` and `status: PLANNING` (a task `/spine-epic` created, including a stub left by an older `/spine-epic`), re-plan that file instead of creating one:
      - Keep the same `task_id`, file name and `branch`; do **not** allocate a new ID. Keep `epic`, `depends_on` and `roadmap_idea` exactly as they are; change `depends_on` only if the user asks.
-     - Fill the template sections around the stub's `## Objective` and draft acceptance criteria (Inputs, Expected Outputs, Test Strategy, optional Implementation Plan), refine `goal` and `tags` if needed, and set `execution_skill`.
-     - **Dependency check:** run `python3 .spine/scripts/spine.py epic status <epic_id>`. If the stub is listed under **blocked** (a `depends_on` task is not `DONE`), warn with the tasks it waits on and ask whether to plan it now anyway; planning does not need the dependencies done, executing does.
+     - Fill the template sections around the task's `## Objective` and draft acceptance criteria (Inputs, Expected Outputs, Test Strategy, optional Implementation Plan), refine `goal` and `tags` if needed, and set `execution_skill`.
+     - **Dependency check:** run `python3 .spine/scripts/spine.py epic status <epic_id>`. If the task is listed under **blocked** (a `depends_on` task is not `DONE`), warn with the tasks it waits on and ask whether to plan it now anyway; planning does not need the dependencies done, executing does.
      - Do not run `task new` and do not touch the Idea Bank: `/spine-epic` already created the file and set the row to `In Progress`.
-   - **Create the task file with the verb (new task, not a stub):** from the project root run
+   - **Create the task file with the verb (new task):** from the project root run
 
      ```bash
      python3 .spine/scripts/spine.py task new <descriptive-name> --title "<title>" --goal "<one-sentence outcome>" --tags <tag1,tag2> [--idea I<n>]
@@ -89,7 +89,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
      - `--idea I<n>`: pass it only when `$ARGUMENTS` or attached context names a specific Idea Bank ID (`I\d+`) or clearly selects one idea from `docs/memory/ledger/roadmap.md`; never fuzzy-match by title alone. With several IDs mentioned, ask which one to link before running the verb. The verb sets the idea's row to `In Progress`, never changes ICE, Confidence, Impact or Goals and invents no rows: strategic edits stay in `/spine-roadmap`.
      - `--dry-run` prints what the verb would do and writes nothing. Re-running with the same name reuses the file and finishes any roadmap step still missing, so it is safe after an interruption.
      - Exit `0`: continue. Exit `1` (blocked, nothing written): show the `BLOCKED:` line (for a missing prefix it names `git config spine.prefix <xx>`) and stop until it is fixed. Exit `2` (done, needs a look, e.g. no Idea Bank row for the ID): show the `WARN:` lines and continue.
-     - Script missing (older `.spine` without `task new`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never hand-write the skeleton, the ID or the Idea Bank edit.
+     - Script missing (older `.spine`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never do its steps by hand.
    - After the verb, set `execution_skill` (step 3) and refine `goal` and `tags` in the frontmatter if planning changed them.
    - Legacy `NNN` task files stay valid everywhere; never rename them.
    - Body sections (no inline `## Branch`, `## Base`, or `## Status`; no top-level `**Status:**` / `**Branch:**` blocks):
@@ -102,7 +102,7 @@ Act as a Senior Software Architect. Follow the instructions provided in $ARGUMEN
    - [ ] `tags` present (1–5 per `memory-tags-policy.md`)
    - [ ] `branch` matches `feature/<descriptive-name>`, `base: develop`
    - [ ] `roadmap_idea` set when planning from a roadmap Idea Bank ID; otherwise empty
-   - [ ] A refined epic stub kept its `task_id`, `epic`, `depends_on` and `roadmap_idea`
+   - [ ] A re-planned epic task kept its `task_id`, `epic`, `depends_on` and `roadmap_idea`
    - [ ] No legacy inline Status/Branch/Goal block; no `superpowers:*` headers
    - [ ] Task/Step blocks only under `## Implementation Plan` (if present)
 

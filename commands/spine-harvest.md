@@ -22,7 +22,7 @@ Act as a Tech Lead and Knowledge Manager.
    - `0`: continue.
    - `1` (blocked): **STOP**. Show the `BLOCKED:` lines and fix what they name (a Completion Gate item, the wrong branch, `git add <file>`); nothing was written. Run it again after the fix.
    - `2` (warn): show the `WARN:` lines and continue without asking.
-   - If the script is missing (older `.spine`), **STOP** and suggest `python3 .spine/scripts/spine.py update`; do not replace it with manual steps.
+   - Script missing (older `.spine`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never do its steps by hand.
 
 3.6. **MkDocs refresh (only when MkDocs is in use):**
     - Proceed only if `docs/mkdocs/mkdocs.yml` exists. Do **not** rely on bare `mkdocs` on PATH. From the project root run the first command that works:
@@ -95,7 +95,7 @@ Act as a Tech Lead and Knowledge Manager.
      - `0`: continue to step 7.
      - `1` (blocked): **STOP**. Show the `BLOCKED:` lines. Fix the files a gate or the git `pre-commit` hook names, then run it again. Run a sync command it prints (for example a merge of `develop` into the branch) only with the user's go-ahead, then run it again.
      - `2` (warn): show the `WARN:` lines and report them in step 7.
-     - If the script is missing (older `.spine`), **STOP** and suggest `python3 .spine/scripts/spine.py update`; do not replace it with manual git steps.
+     - Script missing (older `.spine`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never do its steps by hand.
    - Never `git push`, `git push --force` or `--no-verify`: the pilot pushes, for example with `/spine-commit`.
 
 7. **Summary:** Present a concise summary of what was learned and improved: MkDocs build status when step 3.6 ran; the execution record outcome of step 3.7 (notes promoted and where, or that a legacy task had no `## Execution notes` / `## Execution evidence`); the `task close` outcome of step 3.5 (its `roadmap` line: whether the Idea Bank row was set `Done` or stays `In Progress`, or is missing, and each `WARN:` line), and suggest `/spine-roadmap --review` for ICE re-score; the memory budget outcome of step 4c.1 (whether Current state was compacted; each remaining `WARNING:` as a follow-up with scope and suggested owner); and the final state from the `task ship` report of step 6: on `develop` with a clean tree, or each `WARN:` line.

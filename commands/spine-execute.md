@@ -16,7 +16,7 @@ Act as a Software Engineer focused on rigorous implementation.
    - `0`: continue.
    - `1` (blocked): **STOP**. Show the `BLOCKED:` lines and the command they print (a merge of `develop`, `/spine-commit`, a plan fix); run it only with the user's go-ahead, then run `task start` again.
    - `2` (warn: offline, or uncommitted work on the task branch): show the `WARN:` lines and continue without asking.
-   - If the script is missing (older `.spine`), **STOP** and suggest `python3 .spine/scripts/spine.py update`; do not replace it with manual git steps.
+   - Script missing (older `.spine`): **stop** and suggest `python3 .spine/scripts/spine.py update`; never do its steps by hand.
 1. **Context Reading:** Read the selected active task mandatorily:
    - YAML frontmatter (`goal`, `tags`, `execution_skill`, …)
    - `## Acceptance Criteria`, `## Test Strategy`

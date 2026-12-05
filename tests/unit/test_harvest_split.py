@@ -173,9 +173,9 @@ def test_spine_harvest_model_fills_markers_and_routes_notes() -> None:
 
 def test_spine_harvest_stops_and_suggests_update_without_the_script() -> None:
     step = _step(_part_a(), "3.5. **Close", "3.6.")
-    assert "script is missing" in step
+    assert "Script missing (older `.spine`)" in step  # shared sentence, fj-006
     assert "python3 .spine/scripts/spine.py update" in step
-    assert "**STOP**" in step.split("script is missing", 1)[1]
+    assert "**stop**" in step.split("Script missing", 1)[1]
 
 
 # --- fj-005: Part B calls `spine.py task ship` ---------------------------------
@@ -210,6 +210,6 @@ def test_spine_harvest_part_b_drops_commit_merge_cleanup_prose() -> None:
 
 def test_spine_harvest_part_b_stops_and_suggests_update_without_the_script() -> None:
     part_b = _part_b()
-    assert "script is missing" in part_b
+    assert "Script missing (older `.spine`)" in part_b  # shared sentence, fj-006
     assert "python3 .spine/scripts/spine.py update" in part_b
-    assert "**STOP**" in part_b.split("script is missing", 1)[1]
+    assert "**stop**" in part_b.split("Script missing", 1)[1]

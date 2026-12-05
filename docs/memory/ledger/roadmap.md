@@ -25,6 +25,7 @@ sources:
 
 | Completed on | Type | ID | Title | Tasks |
 |---|---|---|---|---|
+| 2026-12-05 | Idea | I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | fj-002, fj-003, fj-004, fj-005, fj-006, fj-007, fj-008 |
 | 2026-12-04 | Idea | I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | 032 |
 | 2026-12-04 | Idea | I23 | Unique task IDs (RFC SPN-22-01) | 033 |
 | 2026-12-04 | Idea | I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | 035 |
@@ -142,7 +143,7 @@ sources:
 | I36 | Narrative body budget 3,000 → 12,000 chars so the warning flags only outlier files worth splitting (`NARRATIVE_BODY_BUDGET_CHARS`, rule 02 table, README) | G1 | 168 (3×7×8) | 7 | Candidate |  |
 | I37 | Experiment: use a structured-decision model (e.g. TypeSafe Jev, early-access API, vendor claims only) behind an optional flag to triage the idea inbox into goals, suggest tags and detect learning recurrence with calibrated confidence; evaluate on public Spine data (ideas, deliveries) against current goals and tags before any decision. Concerns: external API vs stdlib/offline Spine, privacy of consumer memory, no independent benchmark | G2 | 48 (4×3×4) | 3 | Candidate — parked |  |
 | I38 | Consumer `AGENTS.md` template: `templates/AGENTS.md` (≤ 25 lines: what the project is, test/run commands, pointer to `docs/memory/` and `.spine/rules/01-03`, `spine.py install` fallback) seeded at root by `spine.py install` (never overwrite) and filled by `/spine-bootstrap`; `CLAUDE.md` with `@AGENTS.md`. Static template, not the generated file of I7. Covers clean clones where `.spine` symlinks dangle and tools that read `AGENTS.md` but not Spine rules | G4 | 72 (3×4×6) | 4 | Candidate |  |
-| I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | G2 | 168 (7×6×4) | 6 | In Progress |  |
+| I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | G2 | 168 (7×6×4) | 6 | Done | 2026-12-05 |
 | I40 | Greenfield project kickoff: `spine_validate.py bootstrap` prints `greenfield: yes\|no` and `/spine-bootstrap` runs the `project-kickoff` interview on an empty repo — registered after delivery (task 034) | — | 75 (3×5×5) | 5 | Done | 2026-12-04 |
 | I41 | Remove Graphify from Spine (rules, `ask` agent, commands, installer, validator, templates, docs) with a guard test — registered after delivery (task fj-001, DEC 2026-12-04-remove-graphify) | G1 | 245 (5×7×7) | 7 | Done | 2026-12-04 |
 | I42 | PR-based promotion: replace `/spine-promote`'s direct merge and push with a pull-request flow from `develop` to staging, production and master, while the feature flow keeps its local merge into `develop`; open: batch versus per-task review, who reviews, a shared `develop` | G4 | 45 (3×3×5) | 3 | Candidate |  |
@@ -226,3 +227,4 @@ sources:
 | 2026-12-05 | I39 | Harvested task fj-004-task-close — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-005-task-ship — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-008-epic-execute — still In Progress (open tasks remain) |
+| 2026-12-05 | I39 | Harvested task fj-006-lifecycle-docs-pass → Done |
