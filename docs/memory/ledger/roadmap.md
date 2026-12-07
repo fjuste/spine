@@ -1,6 +1,6 @@
 ---
 last_updated: 2026-12-05
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-05
 review_cadence: monthly
 goals_active: 6
 ideas_total: 42
@@ -131,7 +131,7 @@ sources:
 | I24 | Ownership + claim via push (RFC SPN-22-03) | G4 | 216 (6×6×6) | 6 | Candidate |  |
 | I25 | One-entry-per-file ledgers; `progress`/`learnings` become generated views reusing the I3 generator (RFC SPN-22-02) — shipped as `ledger/{decisions,learnings,deliveries}/` + generated `INDEX.md` (merge=union) + `memory migrate` | G4 | 224 (7×8×4) | 8 | Done | 2026-11-14 |
 | I26 | `risk: low\|medium\|high` + proportional human gate; absorbs lite/full templates (RFC SPN-23-03, AgentHub B.2) | G5 | 252 (7×6×6) | 6 | Candidate |  |
-| I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | G5 | 168 (7×6×4) | 6 | Done | 2026-12-04 |
+| I27 | Epic model + `/spine-epic` (DAG, derived status); hierarchy Goal → Epic → Task → Subtask (RFC SPN-23-01/02 + feedback) | G5 | 196 (7×7×4) | 7 | Done | 2026-12-04 |
 | I28 | Supabase schema + RLS + `spine` CLI + git → Supabase projection (RFC SPN-24-01..03) | G6 | 90 (6×5×3) | 5 | Candidate |  |
 | I29 | `/spine-inbox` requests → PLANNING tasks with `origin` (RFC SPN-24-04) | G6 | 120 (6×5×4) | 5 | Candidate |  |
 | I30 | Read-only decision-oriented dashboard (RFC SPN-24-05) | G6 | 100 (5×5×4) | 5 | Candidate |  |
@@ -143,7 +143,7 @@ sources:
 | I36 | Narrative body budget 3,000 → 12,000 chars so the warning flags only outlier files worth splitting (`NARRATIVE_BODY_BUDGET_CHARS`, rule 02 table, README) | G1 | 168 (3×7×8) | 7 | Candidate |  |
 | I37 | Experiment: use a structured-decision model (e.g. TypeSafe Jev, early-access API, vendor claims only) behind an optional flag to triage the idea inbox into goals, suggest tags and detect learning recurrence with calibrated confidence; evaluate on public Spine data (ideas, deliveries) against current goals and tags before any decision. Concerns: external API vs stdlib/offline Spine, privacy of consumer memory, no independent benchmark | G2 | 48 (4×3×4) | 3 | Candidate — parked |  |
 | I38 | Consumer `AGENTS.md` template: `templates/AGENTS.md` (≤ 25 lines: what the project is, test/run commands, pointer to `docs/memory/` and `.spine/rules/01-03`, `spine.py install` fallback) seeded at root by `spine.py install` (never overwrite) and filled by `/spine-bootstrap`; `CLAUDE.md` with `@AGENTS.md`. Static template, not the generated file of I7. Covers clean clones where `.spine` symlinks dangle and tools that read `AGENTS.md` but not Spine rules | G4 | 72 (3×4×6) | 4 | Candidate |  |
-| I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | G2 | 168 (7×6×4) | 6 | Done | 2026-12-05 |
+| I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | G2 | 196 (7×7×4) | 7 | Done | 2026-12-05 |
 | I40 | Greenfield project kickoff: `spine_validate.py bootstrap` prints `greenfield: yes\|no` and `/spine-bootstrap` runs the `project-kickoff` interview on an empty repo — registered after delivery (task 034) | — | 75 (3×5×5) | 5 | Done | 2026-12-04 |
 | I41 | Remove Graphify from Spine (rules, `ask` agent, commands, installer, validator, templates, docs) with a guard test — registered after delivery (task fj-001, DEC 2026-12-04-remove-graphify) | G1 | 245 (5×7×7) | 7 | Done | 2026-12-04 |
 | I42 | PR-based promotion: replace `/spine-promote`'s direct merge and push with a pull-request flow from `develop` to staging, production and master, while the feature flow keeps its local merge into `develop`; open: batch versus per-task review, who reviews, a shared `develop` | G4 | 45 (3×3×5) | 3 | Candidate |  |
@@ -228,3 +228,8 @@ sources:
 | 2026-12-05 | I39 | Harvested task fj-005-task-ship — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-008-epic-execute — still In Progress (open tasks remain) |
 | 2026-12-05 | I39 | Harvested task fj-006-lifecycle-docs-pass → Done |
+| 2026-12-05 | — | Review (--review). Delivered since 2026-12-04: I39 through epic fj-E01 (fj-002, fj-003, fj-004, fj-005, fj-006, fj-007, fj-008), the first epic run end to end. No new goals or ideas. Counts unchanged: 42 ideas, 6 active goals (G7 Paused). |
+| 2026-12-05 | I39 | Confidence 6→7 (ICE 168→196). Evidence: the verbs ran on their own deliveries. fj-006 went `task start` → `task review` → `task close` → `task ship` with exit 0 and ended on a clean `develop`. `test_lifecycle_docs.py` finds no mechanical git or status prose in the four delivery commands and three core skills, and the suite grew to 855 tests. The live runs caught two self-quoting marker bugs (fj-004 `task close`, fj-007 `epic status`, LEARN-010), which the fixes then cleared. Not higher: no consumer project has run the verbs yet, and the tool-call saving that motivated the idea has not been re-measured. Impact stays 7: plan, execute and harvest now leave every mechanical step to a script. Ease was 4 and the work took 7 tasks over two days, close to that estimate. |
+| 2026-12-05 | I27 | Confidence 6→7 (ICE 168→196). The pending live run happened: fj-E01 was decomposed, re-run with `@grill-me` on 2026-12-05 to plan every open task, and `epic status` drove the ready list until the epic was `DONE`. Not higher: `/spine-execute <epic>` (fj-008) has not run unattended on a real epic yet, and only one epic exists. Impact stays 7. |
+| 2026-12-05 | G2, G5 | Both stay Active. G2: the delivery commands now leave every mechanical step to a script, but "zero frontmatter/tag errors reaching harvest" is not measured, and `/spine-bootstrap`, `/spine-roadmap`, `/spine-commit` and `/spine-promote` still describe their git steps in prose; the "scripts/hooks" wording still waits for a goal edit. G5: I39 was the first large initiative delivered under an epic, but no other initiative has been run that way yet, and the review-load lever (I26, risk-proportional gate) is still a Candidate. Top Candidates: I17 252, I26 252, I24 216, I7 210, I18 210. |
+| 2026-12-05 | v2.6 | Release table not edited in review mode: I27 and I39 are Done on `develop` and listed under README `Unreleased`; assigning them a release number is left to `/spine-promote`. |
