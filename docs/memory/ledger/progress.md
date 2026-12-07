@@ -1,16 +1,16 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Re-score the roadmap now that epic fj-E01 (lifecycle scripts, I39) is done
-next_command: /spine-roadmap --review
+next_step: Plan the risk-proportional review gate, the top G5 Candidate after the roadmap review
+next_command: /spine-plan I26
 next_alternatives:
-  - /spine-plan I26
+  - /spine-plan I17
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 `/spine-execute <epic>` epic mode, fj-006 (2026-12-05) docs pass: rules, commands, skills, README and AGENTS.md describe the five verbs alike, guarded by `test_lifecycle_docs.py`. Epic fj-E01 is complete; I39 is Done.
-- Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live `/spine-epic fj-E01` run; live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
-- Next: see the recorded next step (`spine.py brief`): `/spine-roadmap --review` for the I39 ICE re-score.
+- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 `/spine-execute <epic>` epic mode, fj-006 (2026-12-05) docs pass: rules, commands, skills, README and AGENTS.md describe the five verbs alike, guarded by `test_lifecycle_docs.py`. Epic fj-E01 is complete; I39 is Done (re-scored 2026-12-05). fj-009 (2026-12-07): OpenCode reads the rules from `.spine/rules/`, `update` migrates the old GitHub URLs.
+- Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
+- Next: see the recorded next step (`spine.py brief`).
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

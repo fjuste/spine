@@ -4,8 +4,14 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
+
+# Spine rules were once loaded from GitHub; update swaps them for the local .spine/rules/ paths.
+LEGACY_RULE_URL = re.compile(
+    r"^https://raw\.githubusercontent\.com/fjuste/spine/.+/rules/0[1-3]-[a-z-]+\.md$"
+)
 
 
 def _add_missing_tier_agents(template: dict, project: dict) -> None:
@@ -22,6 +28,9 @@ def _add_missing_tier_agents(template: dict, project: dict) -> None:
 
 def merge_opencode(template_path: Path, project_path: Path) -> str:
     """Merge template instructions into project opencode.json.
+
+    Spine's legacy GitHub rule URLs are dropped, so a project migrates to the
+    local ``.spine/rules/`` paths of the template without loading a rule twice.
 
     Args:
         template_path: Path to Spine templates/opencode.json.
@@ -48,6 +57,8 @@ def merge_opencode(template_path: Path, project_path: Path) -> str:
         seen: set[str] = set()
         merged: list[str] = []
         for item in instructions + required:
+            if isinstance(item, str) and LEGACY_RULE_URL.match(item):
+                continue
             if isinstance(item, str) and item not in seen:
                 merged.append(item)
                 seen.add(item)

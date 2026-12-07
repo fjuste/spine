@@ -106,7 +106,7 @@ Windows `install` produces the vendor layout in **Optional: Vendor install** (re
 | Spine artifact | Cursor | OpenCode | Claude Code | Antigravity |
 |---|---|---|---|---|
 | `skills/` | `.cursor/skills` | (hub) | `.claude/skills` | `.agents/skills/` |
-| `rules/` | `.cursor/rules` | URLs in `opencode.json` | `.claude/rules` | `.agents/rules/` |
+| `rules/` | `.cursor/rules` | `.spine/rules/` paths in `opencode.json` | `.claude/rules` | `.agents/rules/` |
 | `commands/` (slash) | `.cursor/commands` | `.opencode/commands` | `.claude/skills/<name>/` via hub | `.agents/skills/<name>/` |
 
 Claude Code and Antigravity invoke `/spine-*` as skills. The installer writes `.agents/skills/<name>/SKILL.md` for each file in `commands/`. Claude Code reads that bundle through `.claude/skills`, which points at the hub. Cursor and OpenCode keep the command files themselves.
@@ -131,16 +131,16 @@ Requires install complete.
 
 #### Manual `opencode.json` (alternative)
 
-Each Spine project opts in via `opencode.json` with `instructions` pointing to Spine rule URLs:
+Each Spine project opts in via `opencode.json` with `instructions` pointing to the rules of its local Spine clone:
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "ask",
   "instructions": [
-    "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/01-core-protocol.md",
-    "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/02-memory-bank.md",
-    "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/03-code-quality.md"
+    ".spine/rules/01-core-protocol.md",
+    ".spine/rules/02-memory-bank.md",
+    ".spine/rules/03-code-quality.md"
   ],
   "compaction": { "auto": true, "prune": false, "tail_turns": 4, "preserve_recent_tokens": 32000, "reserved": 4000 },
   "agent": {
@@ -157,19 +157,15 @@ The template pins no model: OpenCode uses your configured default. Add `model` (
 
 Canonical full template (with the `permission` block and the full `ask` agent): [`templates/opencode.json`](templates/opencode.json). Ask loads its prompt from `.spine/agents/ask.md` via `{file:...}` (`.spine` may be a symlink or a vendored directory). `python3 .spine/scripts/spine.py install` also places the file in `.opencode/agents/` for OpenCode-native discovery: a symlink on Linux and macOS, a real file in vendor mode.
 
-> **Why URLs instead of local paths?**
-> - **Portable:** works on any machine without a local Spine clone
-> - **Auto-updating:** OpenCode fetches rules on each session; `git push` on Spine propagates changes
-> - **Versionable:** pin to a tag (`refs/tags/v1.0.0`) for stability, or use `refs/heads/master` for latest
-> - **Commitable:** `opencode.json` is plain JSON, safe to commit to the project repo
-
-**Version pinning:** replace `refs/heads/master` with `refs/tags/v1.0.0` in each URL.
+> **Why local paths?** The rules come from the same `.spine` clone as the commands and scripts, so they always match the installed version: an older clone never receives rules that name scripts it lacks. The version is whatever `.spine` holds (pull, checkout a tag, or vendor it). `opencode.json` stays plain JSON, safe to commit. Like the other wiring, the paths resolve only where `.spine` exists (run `spine.py install` on a fresh clone in symlink mode).
+>
+> Projects created with the old GitHub URLs (`https://raw.githubusercontent.com/...`) migrate on the next `spine.py update` or `install`: the merge drops Spine's rule URLs and adds the `.spine/rules/` paths, keeping every other instruction.
 
 > **Important:** Never add Spine `instructions` to global `~/.config/opencode/opencode.json`. Rules and agents are opt-in per project only (`opencode.json` + `.opencode/agents/`).
 
 ### 4. Non-Spine projects
 
-Projects that do not follow Spine simply omit Spine rule URLs from their `opencode.json`. They do not need `.spine` or `spine.py`.
+Projects that do not follow Spine simply omit the Spine rules from their `opencode.json`. They do not need `.spine` or `spine.py`.
 
 ### 5. Updating
 
@@ -189,7 +185,7 @@ python3 /path/to/spine/scripts/spine.py vendor --update --spine-dir=/path/to/spi
 
 On Windows the same refresh is `py -3 C:\tools\spine\scripts\spine.py install --update --project-root=C:\dev\my-project`. Run it from the upstream clone, not from the project's vendored `.spine`.
 
-- **Rules:** Projects using URL-based `instructions` receive updates when OpenCode fetches rules each session.
+- **Rules:** OpenCode reads them from `.spine/rules/`, so they change with the Spine clone; `update` also migrates old GitHub rule URLs to those paths.
 - **Skills and commands:** symlink and `--rsync` `update` reconciles links after the pull. Vendor update overwrites the copied trees from `--spine-dir`.
 
 Optional update modes:
@@ -423,7 +419,7 @@ If your consumer project still loads 6 Spine rules or an `AGENTS.md` in the syst
 **Steps:**
 
 1. Update the Spine clone: `git -C .spine pull origin master`
-2. Update `opencode.json` — use [`templates/opencode.json`](templates/opencode.json) as the canonical source (3 `instructions` URLs + `compaction` block)
+2. Update `opencode.json` — use [`templates/opencode.json`](templates/opencode.json) as the canonical source (3 `.spine/rules/` instructions + `compaction` block)
 3. Or run `python3 .spine/scripts/spine.py update` (merge mode syncs `opencode.json` non-destructively); use `/spine-update` in the IDE only if slash commands are already installed (setup step 2)
 4. Refresh Cursor rules: `python3 .spine/scripts/spine.py install --update --targets=cursor`
 5. Remove consumer-root `AGENTS.md` if present (optional)
@@ -595,6 +591,7 @@ flowchart TD
 - Removed the optional code-structure graph integration (rules, `ask` agent, commands, installer flags, a validator subcommand, templates): agents use the memory bank, grep and file reads. Rationale: the 2026-12-04 decision under `docs/memory/ledger/decisions/`
 - Lifecycle verbs (`spine.py task`): `task new`, `task start`, `task review`, `task close` and `task ship` take the mechanical steps out of plan, execute and harvest (IDs, branches, `status`, the move to `completed_tasks/`, delivery skeletons, indexes, the merge into `develop`; `--dry-run`, exit codes `0`/`1`/`2`, never pushes); the commands keep the text work. Delivery commands need a `.spine` that has them: run `spine.py update` otherwise
 - Epic planning: `/spine-epic` creates the epic and plans every one of its tasks behind one approval gate (`@grill-me` discovery in the main session, plan writing in a fresh subagent per task)
+- OpenCode reads the Spine rules from `.spine/rules/` instead of GitHub URLs, so rules and scripts come from the same clone; `update` migrates the old URL entries
 - Epic execution: `/spine-execute <epic>` runs the ready tasks one at a time, one fresh subagent each, from `task start` to `task ship`, and stops at the first failure
 - Per-entry ledger: one file per decision, learning and delivery under `ledger/{decisions,learnings,deliveries}/`, with generated `INDEX.md` (`spine.py memory index`, `merge=union` in `.gitattributes`)
 - `spine.py memory migrate` splits legacy `decision-log.md`, `learnings.md` and the `progress.md` delivery log into entries (dry run by default, `--apply` to write)

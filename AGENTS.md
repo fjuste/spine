@@ -4,7 +4,7 @@ This file provides instructions for agentic coding agents working **on the Spine
 
 **Scope:**
 - **This file** — operating guide for the Spine repo and framework maintenance.
-- **Consumer projects** — use `docs/memory/` plus 3 URL rules in `opencode.json`. Do **not** copy this file into consumer repos.
+- **Consumer projects** — use `docs/memory/` plus the 3 Spine rules listed in `opencode.json` (`.spine/rules/` paths). Do **not** copy this file into consumer repos.
 - **Public setup guide** — [`README.md`](README.md).
 
 Spine is a workflow framework (agent OS) composed primarily of Markdown rules, Bash scripts, and Python test scaffolding.
@@ -240,7 +240,7 @@ PROJECT_ROOT/
 ├── .opencode/agents/       per-file symlinks to .spine/agents/
 ├── .claude/rules/          core rule symlinks
 ├── .claude/skills/         → .agents/skills/
-├── opencode.json           (3 rule URLs + compaction)
+├── opencode.json           (3 .spine/rules paths + compaction)
 ├── docs/memory/...         (memory bank)
 └── docs/mkdocs/...         (optional — MkDocs public-facing docs)
 ```
@@ -331,7 +331,7 @@ docs/memory/
 
 Canonical template: `templates/opencode.json`
 
-- **3 instructions** (URL-based, opt-in per project):
+- **3 instructions** (local `.spine/rules/` paths, opt-in per project):
   - `01-core-protocol.md`
   - `02-memory-bank.md`
   - `03-code-quality.md`
@@ -341,7 +341,7 @@ Canonical template: `templates/opencode.json`
 - **permission:** allows `websearch`, `webfetch`, `bash`, `question`, `todowrite`, `skill`
 - **compaction:** `auto: true`, `prune: false`, `tail_turns: 4`, `preserve_recent_tokens: 32000`, `reserved: 4000`
 - **Never** add Spine `instructions` to global `~/.config/opencode/opencode.json`
-- Pin to `refs/heads/master` for latest, or `refs/tags/vX.Y.Z` for stability
+- Rules match the installed `.spine` clone (no remote fetch); `update` drops the legacy GitHub rule URLs and adds the local paths (`scripts/merge-opencode.py`)
 - Set `model` / `variant` per project if needed, per [OpenCode models](https://opencode.ai/docs/models/) (`opencode models` CLI)
 
 **Model tiers:** every command in `commands/` sets `model-tier: deep|standard`, `agent: spine-deep|spine-standard` and `subagent: false`. `scripts/spine_cli/workflow_skills.py` maps the tier to the Claude Code `model:` alias (`deep` → `opus`, `standard` → `sonnet`) in the generated `SKILL.md`. `templates/opencode.json` defines `spine-deep` and `spine-standard` without a `model`; `scripts/merge-opencode.py` adds missing ones to existing configs without overwriting consumer entries. Cursor cannot switch models: procedures carry a manual reminder. Details: README § **Model Tiers per Command**.
@@ -396,4 +396,4 @@ Available in `commands/`:
 
 **Vendor mode:** also commits `.spine/` as a real directory plus `.spine-vendor` (not gitignored).
 
-**Non-Spine projects** omit Spine URLs from `opencode.json` and do not run the install script. They remain free of Spine rules.
+**Non-Spine projects** omit the Spine rules from `opencode.json` and do not run the install script. They remain free of Spine rules.
