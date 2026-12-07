@@ -111,7 +111,16 @@ def initials_from_name(name: str) -> str | None:
     return prefix if _PREFIX_RE.match(prefix) else None
 
 
-def _git_config(root: Path, key: str) -> str:
+def git_config(root: Path, key: str) -> str:
+    """Return ``git config --get <key>`` as seen from ``root`` (local over global).
+
+    Args:
+        root: Any directory; outside a work tree only the global config applies.
+        key: Config key such as ``spine.prefix``.
+
+    Returns:
+        The trimmed value, or ``""`` when the key is unset.
+    """
     result = subprocess.run(
         ["git", "-C", str(root), "config", "--get", key], check=False, capture_output=True, text=True
     )
@@ -130,12 +139,12 @@ def resolve_prefix(root: Path) -> str:
     Raises:
         PrefixError: When ``spine.prefix`` is invalid, or unset with no usable ``user.name``.
     """
-    configured = _git_config(root, PREFIX_CONFIG_KEY)
+    configured = git_config(root, PREFIX_CONFIG_KEY)
     if configured:
         if not _PREFIX_RE.match(configured):
             raise PrefixError(f"invalid spine.prefix {configured!r}: {SET_PREFIX_HINT}")
         return configured
-    derived = initials_from_name(_git_config(root, NAME_CONFIG_KEY))
+    derived = initials_from_name(git_config(root, NAME_CONFIG_KEY))
     if derived is None:
         raise PrefixError(f"cannot derive a task prefix from git user.name: {SET_PREFIX_HINT}")
     return derived

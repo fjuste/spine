@@ -2,7 +2,7 @@
 task_id: fj-010
 title: Pilot language from git config
 goal: The agent talks to the pilot in the language set by git config spine.language, while memory files, generated content and script output stay English
-status: PLANNING
+status: DONE
 tags:
   - area/memory
   - area/workflow
@@ -16,7 +16,7 @@ epic:
 depends_on: []
 created_at: 2026-12-07
 updated_at: 2026-12-07
-completed_at:
+completed_at: 2026-12-07
 related_learnings: []
 ---
 
@@ -56,17 +56,17 @@ Let a pilot who prefers another language talk to the agent in it, without changi
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] With `spine.language` set, the digest prints `Pilot language: <tag>` before `## Current state`, followed by the rule 01 reference and what stays English; a repo-local value overrides the global one.
+- [x] With `spine.language` set, the digest prints `Pilot language: <tag>` before `## Current state`, followed by the rule 01 reference and what stays English; a repo-local value overrides the global one.
   - Test: `test_digest_prints_pilot_language_before_current_state`, `test_local_language_overrides_global` (tmp git repo; `GIT_CONFIG_GLOBAL` pointed at a tmp file, `GIT_CONFIG_NOSYSTEM=1`)
-- [ ] With the key unset, or outside a git work tree, the digest has no `Pilot language` line and does not fail.
+- [x] With the key unset, or outside a git work tree, the digest has no `Pilot language` line and does not fail.
   - Test: `test_digest_without_language_has_no_line`, `test_digest_outside_git_has_no_line`
-- [ ] A value that is not a language tag (`^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$`, e.g. `Portuguese please`) prints one warning line naming `git config spine.language <tag>`, and no `Pilot language: <tag>` line.
+- [x] A value that is not a language tag (`^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$`, e.g. `Portuguese please`) prints one warning line naming `git config spine.language <tag>`, and no `Pilot language: <tag>` line.
   - Test: `test_invalid_language_prints_fix_hint`
-- [ ] Rule 01 § 1 tells the agent to talk to the pilot in the digest's pilot language, lists what stays English (memory files, generated content, code, commit messages, script output) and gives the `git config --get spine.language` fallback.
+- [x] Rule 01 § 1 tells the agent to talk to the pilot in the digest's pilot language, lists what stays English (memory files, generated content, code, commit messages, script output) and gives the `git config --get spine.language` fallback.
   - Test: `test_rule_01_states_pilot_language_scope` (reads `rules/01-core-protocol.md`)
-- [ ] `rules/02-memory-bank.md`, `README.md` and `AGENTS.md` mention `spine.language` and the digest line; the bootstrap English row in `commands/spine-bootstrap.md` is unchanged.
+- [x] `rules/02-memory-bank.md`, `README.md` and `AGENTS.md` mention `spine.language` and the digest line; the bootstrap English row in `commands/spine-bootstrap.md` is unchanged.
   - Test: `test_docs_mention_spine_language`, `test_bootstrap_english_rule_unchanged`
-- [ ] The whole suite passes.
+- [x] The whole suite passes.
   - Test: `pytest tests/`
 
 ## Test Strategy
@@ -101,37 +101,30 @@ Let a pilot who prefers another language talk to the agent in it, without changi
 
 ## Execution notes
 
-(Written by `/spine-execute` at the moment each fact happens — not in a batch at the end. Append-only: add new entries, never rewrite or delete earlier ones. `/spine-harvest` reads this section as its primary source, possibly in a new session, and appends the destination to each entry, e.g. `→ LEARN-023`, `→ DEC 2026-11-11-short-slug`, `→ no promotion`.)
-
-Entry format: `- YYYY-MM-DD — <type> — <what happened>`. Types:
-
-- `deviation` — what changed relative to the plan and why. If the change contradicts the plan, record it and stop for the human before continuing.
-- `incident` — symptom, root cause, fix.
-- `rework` — what was redone and why.
-- `decision` — choice made during execution and its reason (candidate for a `ledger/decisions/` entry).
-- `out-of-scope` — improvement found and not done.
-- `environment` — fact discovered about infrastructure or an external service.
-- `resume` — resume point when execution stops midway (see below). Temporary state; harvest does not promote it.
-
-If execution stops midway (blocker, end of session), append a `resume` entry with the resume point: last completed step, next step, open blocker. Record the blocker itself as a separate `incident` or `environment` entry when it is worth learning from.
-
-When nothing deviated, keep a single line: `No deviations from plan.`
+- 2026-12-07 — deviation — `task start` was blocked by the uncommitted planning files on `develop`; committed them (3beac34) with `/spine-commit`, then re-ran `task start`. No change to the plan. → no promotion
+- 2026-12-07 — decision — `pilot_language_line` catches `OSError` around `git_config` so a missing `git` binary yields no line instead of a traceback; the digest worked without git before this task. `resolve_prefix` keeps its old behaviour. → no promotion (not hard to reverse)
+- 2026-12-07 — environment — `git config --get` run from a non-repo directory still reads the global config, so a global `spine.language` applies to every project, as intended. Full suite also passes with a global `spine.language = pt-BR`, so `test_memory_digest.py` needed no isolation fixture (the Test Strategy contingency did not trigger). → no promotion
 
 ## Execution evidence
 
-(Written by `/spine-execute` before `status: REVIEW`. Never paste secrets, tokens, keys, or credentials — redact them and point to where the raw output is stored.)
-
 **Tests executed:**
 
-- `[command]`
+- `python3 -m pytest tests/unit/test_pilot_language.py -v`
+- `python3 -m pytest tests -q` (also with `GIT_CONFIG_GLOBAL` pointing at a config with `spine.language = pt-BR`)
+- `python3 .spine/scripts/spine_validate.py memory`
 
 **Test results:**
 
-- [passed/failed counts, notable failures and how they were resolved]
+- New file: 11 passed (red first for the digest line and the docs tests, then green).
+- Full suite: 873 passed, with and without a global `spine.language`.
+- `spine_validate.py memory`: OK, within budget.
+- Real digest with the global value set prints `Pilot language: pt-BR — …` before `## Current state`.
 
-**Manual / external evidence:** (one entry per run; omit when none)
+## Delivery summary
 
-- Who ran it: [person or agent] | When: YYYY-MM-DD | Commit/branch: [sha or branch]
-  - Command: `[command or procedure]`
-  - Summary: [observed result]
-  - Raw output: [path, CI link, or ticket — not pasted inline]
+`git config spine.language <tag>` now sets the language the agent uses with the pilot: the digest prints `Pilot language: <tag>` (invalid value: one-line warning), rule 01 scopes it to chat and lists what stays English, and rule 02, README and AGENTS.md describe it. Delivery entry: `ledger/deliveries/2026-12-07-fj-010-pilot-language.md`.
+
+- **Evidence (from `## Execution evidence`):** `test_pilot_language.py` 11 passed (red first); full suite 873 passed, also with a global `spine.language = pt-BR`; `spine_validate.py memory` clean. No manual or external runs.
+- **Notes promoted:** all three notes (deviation, decision, environment) → no promotion.
+- **Learnings and decisions:** none.
+- **Idea Bank:** I45 → Done

@@ -7,7 +7,7 @@ alwaysApply: true
 # CORE PROTOCOL
 
 ## 1. Mandatory minimum flow
-1. **Sync & clarify:** Follow `02-memory-bank.md` — tiered SYNC, Core tier via `python3 .spine/scripts/spine.py memory digest` (do its `SETUP:` work when flagged; legacy file list only if the command fails), then post-SYNC assumptions, ambiguities, and simplest approach.
+1. **Sync & clarify:** Follow `02-memory-bank.md` — tiered SYNC, Core tier via `python3 .spine/scripts/spine.py memory digest` (do its `SETUP:` work when flagged; legacy file list only if the command fails), then post-SYNC assumptions, ambiguities, and simplest approach. **Pilot language:** when the digest prints `Pilot language: <tag>` (from `git config spine.language`; if the digest fails, run `git config --get spine.language`), write chat replies, questions, approval gates and summaries to the pilot in that language. Memory files, task files, ledger entries, code, comments, commit messages, generated content and script output stay English. When the key is unset, nothing changes.
 2. **Plan:** run `python3 .spine/scripts/spine.py task new <descriptive-name> --title … --goal … --tags …` (`--idea I<n>` or `--epic <epic_id>` to link it): it allocates the `<prefix>-NNN` ID, writes `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` from `_task-template.md` (`status: PLANNING`) and sets the Idea Bank row. The model then writes the plan into the file (Obsidian frontmatter + body sections; optional `## Implementation Plan` for bite-sized steps). Planning never creates the branch.
 3. **Branch:** at execution time run `python3 .spine/scripts/spine.py task start <task file>`: it syncs `develop` (`--ff-only`), creates or switches to the task `branch` and sets `status: IN_PROGRESS`.
 4. **Test (TDD):**
