@@ -1,15 +1,16 @@
 ---
-last_updated: 2026-12-05
+last_updated: 2026-12-07
 last_reviewed: 2026-12-05
 review_cadence: monthly
 goals_active: 6
-ideas_total: 42
+ideas_total: 47
 ice_method: "Impact × Confidence × Ease (1–10 each). See templates/docs/governance/ice-scoring-guide.md."
 sources:
   - docs/documentation/evolucao/feedback-261111.txt
   - docs/documentation/evolucao/hooks-and-summaries.md
   - docs/documentation/evolucao/files/RFC-001-spine-evolution.md
   - docs/documentation/evolucao/files/RFC-001-tasks.md
+  - docs/documentation/evolucao/files/RFC-002-supabase-memory-backend.md
   - docs/documentation/evolucao/spine-framework-improvement-proposal.md
   - docs/documentation/evolucao/spine-cloud-vision.md
 ---
@@ -20,6 +21,7 @@ sources:
 > Latest shipped release: **v2.2.0** (cross-platform installer + execution record).
 > RFC-001 release numbers are shifted by one (its "v2.2" is now v2.4, etc.) because v2.2.0 shipped with different scope.
 > `spine-cloud-vision.md` (2026-07-29) is **superseded by RFC-001** (2026-10-28): same repo, git owns execution, Supabase owns coordination, metadata-only projection, no bidirectional sync.
+> **RFC-002** (2026-12-07, DEC 2026-12-07-supabase-memory-backend) supersedes RFC-001 principle 1 for opted-in projects: project memory can live in a central Supabase as the single source, written by the agent (CLI) and the dashboard; files stay the default backend; rules stay in git. G6 and I28, I30, I31 await rescoping at the next review (I43, I44 added).
 
 ## Completed milestones
 
@@ -147,6 +149,11 @@ sources:
 | I40 | Greenfield project kickoff: `spine_validate.py bootstrap` prints `greenfield: yes\|no` and `/spine-bootstrap` runs the `project-kickoff` interview on an empty repo — registered after delivery (task 034) | — | 75 (3×5×5) | 5 | Done | 2026-12-04 |
 | I41 | Remove Graphify from Spine (rules, `ask` agent, commands, installer, validator, templates, docs) with a guard test — registered after delivery (task fj-001, DEC 2026-12-04-remove-graphify) | G1 | 245 (5×7×7) | 7 | Done | 2026-12-04 |
 | I42 | PR-based promotion: replace `/spine-promote`'s direct merge and push with a pull-request flow from `develop` to staging, production and master, while the feature flow keeps its local merge into `develop`; open: batch versus per-task review, who reviews, a shared `develop` | G4 | 45 (3×3×5) | 3 | Candidate |  |
+| I43 | Memory storage backend option: a storage layer in `spine.py` (files default, parity tests), then an opt-in central Supabase as the single source of project memory (tasks, epics, ledger, progress, roadmap, narrative) with RLS, per-developer auth, optimistic locking, `task_versions`, `memory import/export`; dashboard reads, then writes (RFC-002 P0–P4, DEC 2026-12-07-supabase-memory-backend) | G6 | 64 (8×4×2) | 4 | Candidate |  |
+| I44 | Usage collector: `spine.py usage collect` reads agent session stores read-only (OpenCode SQLite first), links sessions to tasks via slash command and task path, sends numbers only (model, cost, tokens, duration, lines changed) to `session_usage`; check the existing consumption-tracking plugins first (RFC-002 § 7, P5) | G6 | 100 (5×5×4) | 5 | Candidate |  |
+| I45 | Pilot language: `git config spine.language <tag>` (`--global` per person, local override per repo, same mechanism as `spine.prefix`); the digest prints `Pilot language: <tag>` and rule 01 tells the agent to talk to the pilot in it. Chat only: memory files, generated content and script labels stay English | — | 192 (4×6×8) | 6 | In Progress |  |
+| I46 | Vendor as the default install mode on Linux/macOS (Windows already is): a teammate's `git clone` works without a Spine clone, upgrades arrive as a reviewable diff, consumers stop following the branch checked out in the maintainer's clone; symlink stays behind a flag for dogfooding; needs a decision entry and a path for existing symlink consumers | G4 | 125 (5×5×5) | 5 | Candidate |  |
+| I47 | Consumer registry + `spine.py update --all`: `install` records each project in a global registry (storage decided at plan: `git config --global --add spine.project` or a JSON file); `update --all` updates every registered project, with no per-project opt-out; it skips and names projects that are missing, have a dirty tree or are off `develop`, and never commits. Depends on I46 | G4 | 80 (4×4×5) | 4 | Candidate |  |
 
 ## Release sequence (proposed)
 
@@ -156,7 +163,7 @@ sources:
 | **v2.4** | Hooks across agents + closure quality | I12, I11, I13, I17, I18, I6, I7, I19 | Claude Code first, then Cursor/OpenCode, Antigravity last. Commands keep working without hooks. |
 | **v2.5** | Multi-dev (RFC "v2.2") | I23, I24 (I25 shipped early, non-breaking) | Format changes migrate through explicit commands with a dry run (`spine.py memory migrate`); `update` only hints (DEC 2026-11-14-memory-migrate-explicit-all-or-nothing). Pin tags. |
 | **v2.6** | Epics + risk review (RFC "v2.3") | I26, I27, I20, I21 | Subtasks added to the epic model. |
-| **v2.7** | Supabase coordination (RFC "v2.4") | I28, I29, I30 | Metadata only; RLS from day one. |
+| **v2.7** | Supabase coordination (RFC "v2.4") | I28, I29, I30 | Metadata only; RLS from day one. Under review: RFC-002 replaces the metadata-only projection with an opt-in memory backend (I43, I44). |
 | **v2.8** | Parallelism (RFC "v2.5") | I32 | Requires v2.6 stable. |
 | Parked | — | I14, I22, I31, I33 | Revisit at monthly review. |
 
@@ -233,3 +240,6 @@ sources:
 | 2026-12-05 | I27 | Confidence 6→7 (ICE 168→196). The pending live run happened: fj-E01 was decomposed, re-run with `@grill-me` on 2026-12-05 to plan every open task, and `epic status` drove the ready list until the epic was `DONE`. Not higher: `/spine-execute <epic>` (fj-008) has not run unattended on a real epic yet, and only one epic exists. Impact stays 7. |
 | 2026-12-05 | G2, G5 | Both stay Active. G2: the delivery commands now leave every mechanical step to a script, but "zero frontmatter/tag errors reaching harvest" is not measured, and `/spine-bootstrap`, `/spine-roadmap`, `/spine-commit` and `/spine-promote` still describe their git steps in prose; the "scripts/hooks" wording still waits for a goal edit. G5: I39 was the first large initiative delivered under an epic, but no other initiative has been run that way yet, and the review-load lever (I26, risk-proportional gate) is still a Candidate. Top Candidates: I17 252, I26 252, I24 216, I7 210, I18 210. |
 | 2026-12-05 | v2.6 | Release table not edited in review mode: I27 and I39 are Done on `develop` and listed under README `Unreleased`; assigning them a release number is left to `/spine-promote`. |
+| 2026-12-07 | G6, I43, I44 | Design session on central management (RFC-002, DEC 2026-12-07-supabase-memory-backend): single source in the database, agent and dashboard as writers, files stay the default backend, one central database. Added I43 (memory backend option) and I44 (usage collector) with provisional ICE; I43 Ease 2 because every memory operation gets a second implementation, Confidence 4 because plan-writing UX and migration are still open. I28, I30 and I31 are not re-scored yet: rescope them at the next `/spine-roadmap --review`. No implementation planned now. |
+| 2026-12-07 | I45, I46, I47 | Added via --add-ideas after a discussion of the config-file idea (`docs/documentation/evolucao/novas-ideias.md`). Split into three ideas with different costs. I45: the language is how the agent talks to the pilot, not the memory language, so the bootstrap "English for all generated content" rule is untouched; `git config` gives global and local levels with no new file format; no goal fits, Impact 4 (every session, one person). I46 (G4): independent of any config file; Confidence 5 because Windows already runs vendor mode but no team has tried it on Linux/macOS. I47 (G4): only pays off once projects hold their own copy, so it depends on I46; the pilot decided a registered project cannot refuse `update --all` (safety skips for a dirty tree or another branch stay). Memory language in another language was not added. |
+| 2026-12-07 | I45 | Planned as task fj-010-pilot-language (In Progress) |
