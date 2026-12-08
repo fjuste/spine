@@ -1,7 +1,11 @@
 ---
 description: Create a high-quality commit for current changes with safe branch checks
-agent: build
+agent: spine-standard
+subagent: false
+model-tier: standard
 ---
+
+> Model tier: `standard` (Sonnet-class). Cursor cannot switch models from a command: pick one by hand.
 
 # Slash Command: /spine-commit
 Act as a Senior Software Engineer focused on clean history and safe Git flow decisions.

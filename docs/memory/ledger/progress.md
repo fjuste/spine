@@ -1,17 +1,16 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Plan the next G2 candidate, I10 (preflight script + prompt hook, 294)
-next_command: /spine-plan I10
+next_step: Re-score the roadmap now that epic fj-E02 (I46) is done, then plan the consumer registry (I47)
+next_command: /spine-roadmap --review
 next_alternatives:
-  - Close legacy tasks 008–014 with a pure git mv to completed_tasks/
-  - /spine-plan I9 (validate-on-edit agent hook, 294; re-score after I8)
+  - /spine-plan I47
 ---
 # Progress
 
 ## Current state
-- In flight: none. 027-validator-task-tag-count delivered (2026-11-19): `spine_validate.py task` counts only the `tags` field, so `related_learnings` no longer blocks commits.
-- Blocked: nothing.
-- Next: see the recorded next step (`spine.py brief`). Open: close Spine's 7 legacy tasks (008–014; pure `git mv` passes the hook); G1 idea I36. Candidate tasks: `--no-pre-commit-prompt`; `vendor` refuses the Spine repo; fence-aware `memory._section`; brief hint for legacy delivery logs.
+- In flight: nothing. Epic fj-E01 (I39, lifecycle verbs) done 2026-12-05; fj-009 and fj-010 (I45 pilot language) done 2026-12-07. Epic fj-E02 (I46, vendor default install) done 2026-12-08: fj-011 vendor default, fj-012 vendor update from the clone, fj-013 six-skill core default, fj-014 `--copy` / `--rsync` removed with automatic conversion to vendor. I46 awaits an ICE re-score; I47 (registry, `update --all`) is unblocked.
+- Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
+- Next: see the recorded next step (`spine.py brief`).
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
 ## O que funciona

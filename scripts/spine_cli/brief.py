@@ -33,6 +33,7 @@ from spine_cli.memory import (
     read_text,
 )
 from spine_cli.paths import resolve_project_root
+from spine_cli.task_ids import task_id_from_stem, task_sort_key
 
 STORY_DELIVERIES = 5
 WHY_MAX_CHARS = 120
@@ -77,9 +78,9 @@ class TaskRef:
     roadmap_idea: str
     path: Path
 
-    def number(self) -> int:
-        """Task id as an int (0 when not numeric), for newest-first ordering."""
-        return int(self.task_id) if self.task_id.isdigit() else 0
+    def sort_key(self) -> tuple[int, str, int]:
+        """Ascending order: legacy by number, then prefixed by prefix and number."""
+        return task_sort_key(self.task_id)
 
 
 def read_git_state(root: Path) -> GitState | None:
@@ -137,14 +138,14 @@ def _task_refs(memory_dir: Path, files: list[MemoryFile]) -> list[TaskRef]:
         stem = item.relative.rsplit("/", 1)[1][: -len(".md")]
         refs.append(
             TaskRef(
-                task_id=fields.get("task_id", "").strip() or stem[:3],
+                task_id=fields.get("task_id", "").strip() or task_id_from_stem(stem),
                 title=fields.get("title", "").strip() or stem,
                 status=fields.get("status", "").strip().upper(),
                 roadmap_idea=fields.get("roadmap_idea", "").strip(),
                 path=memory_dir / item.relative,
             )
         )
-    return sorted(refs, key=TaskRef.number)
+    return sorted(refs, key=TaskRef.sort_key)
 
 
 def _table_cells(line: str) -> list[str]:

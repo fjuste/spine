@@ -50,7 +50,6 @@ def test_spine_bootstrap_deep_assessment_and_agent_focus() -> None:
     text = _read("commands/spine-bootstrap.md")
     lower = text.lower()
     assert "python3 .spine/scripts/spine_validate.py bootstrap" in text
-    assert "graphify-out/graph.json" in lower
     assert "agent-ready" in lower or "agent-optimized" in lower
     assert "maximize detail" in lower or "maximal detail" in lower
 

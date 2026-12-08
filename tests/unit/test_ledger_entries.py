@@ -494,7 +494,7 @@ def test_harvest_writes_ledger_entries() -> None:
         "ledger/learnings/INDEX.md",
         "ledger/decisions/",
         "superseded_by",
-        "python3 .spine/scripts/spine.py memory index",
+        "python3 .spine/scripts/spine.py task close",
         "→ DEC ",
         "→ LEARN-",
     ):
