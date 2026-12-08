@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -214,26 +215,6 @@ def test_vendor_refuses_symlink_then_force_converts(tmp_path: Path) -> None:
     assert not (project / ".spine" / ".git").exists()
 
 
-def test_vendor_update_requires_spine_dir(tmp_path: Path) -> None:
-    source = tmp_path / "spine"
-    project = tmp_path / "proj"
-    _spine_fixture(source)
-    project.mkdir()
-    assert spine.main(
-        [
-            "vendor",
-            "--project-root",
-            str(project),
-            "--spine-dir",
-            str(source),
-            "--skills=writing-plans",
-            "--targets=cursor",
-        ]
-    ) == 0
-    code = spine.main(["vendor", "--project-root", str(project), "--update"])
-    assert code == 1
-
-
 def test_uninstall_preserves_docs_and_opencode(tmp_path: Path) -> None:
     source = tmp_path / "spine"
     symlink_project = tmp_path / "link"
@@ -348,26 +329,6 @@ def test_update_pulls_via_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     )
     assert code == 0
     assert ["git", "-C", str((project / ".spine").resolve()), "pull"] in calls
-
-
-def test_update_refuses_vendor_mode(tmp_path: Path) -> None:
-    source = tmp_path / "spine"
-    project = tmp_path / "proj"
-    _spine_fixture(source)
-    project.mkdir()
-    assert spine.main(
-        [
-            "vendor",
-            "--project-root",
-            str(project),
-            "--spine-dir",
-            str(source),
-            "--skills=writing-plans",
-            "--targets=cursor",
-        ]
-    ) == 0
-    code = spine.main(["update", "--project-root", str(project), "--no-pull"])
-    assert code == 1
 
 
 def test_core_skills_match_constant() -> None:
@@ -577,14 +538,19 @@ def _gitattributes_lines(project: Path) -> list[str]:
 @pytest.mark.parametrize(
     "extra", [["--symlink"], ["--copy"], []], ids=["symlink", "copy", "vendor"]
 )
-def test_install_adds_gitattributes_union_once(tmp_path: Path, extra: list[str]) -> None:
+def test_install_adds_gitattributes_union_once(
+    tmp_path: Path, isolated_git_config: None, extra: list[str]
+) -> None:
     source = tmp_path / "spine"
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
+    _git(project, "init", "-q")
     (project / ".gitattributes").write_text("*.png binary\n", encoding="utf-8")
 
     assert _install(project, source, *extra) == 0
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "install")
     assert _install(project, source, *extra, "--update") == 0
 
     lines = _gitattributes_lines(project)
@@ -886,3 +852,388 @@ def test_vendor_install_without_mkdocs_flag_skips_mkdocs(
     assert _install(project, source) == 0
 
     assert not (project / "docs" / "mkdocs").exists()
+
+
+# =============================================================================
+# Vendor update (update --project-root run from the Spine clone)
+# =============================================================================
+
+VENDOR_COMMIT_LINE = 'git commit -m "chore: update vendored Spine"'
+
+
+def _git(cwd: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", "-c", "init.defaultBranch=develop", *args],
+        cwd=cwd,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
+def _vendor_install(project: Path, source: Path) -> int:
+    return spine.main(
+        [
+            "vendor",
+            "--project-root",
+            str(project),
+            "--spine-dir",
+            str(source),
+            "--skills=writing-plans",
+            "--targets=cursor,opencode",
+            "--no-mkdocs-prompt",
+            "--no-pre-commit",
+        ]
+    )
+
+
+def _vendor_update(project: Path, *extra: str) -> int:
+    return spine.main(["update", "--project-root", str(project), "--no-mkdocs-prompt", *extra])
+
+
+def _vendored_state(project: Path) -> tuple[list[str], bytes]:
+    vendored = project / ".spine"
+    files = sorted(str(path.relative_to(vendored)) for path in vendored.rglob("*"))
+    return files, (project / ".spine-vendor").read_bytes()
+
+
+def _change_upstream(source: Path) -> None:
+    (source / "rules" / "04-new.md").write_text("# new\n", encoding="utf-8")
+    (source / "rules" / "old.md").unlink()
+    (source / "skills" / "writing-plans" / "SKILL.md").write_text("# skill v2\n", encoding="utf-8")
+
+
+@pytest.fixture
+def isolated_git_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Fixed identity, no signing, no developer config."""
+    config = tmp_path / "gitconfig"
+    config.write_text(
+        "[user]\n\tname = Test\n\temail = test@example.com\n[commit]\n\tgpgsign = false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+
+@pytest.fixture
+def vendor_repo(
+    tmp_path: Path, isolated_git_config: None, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path]:
+    """Vendor project committed on a clean ``develop``; ``.spine-vendor`` names a stale source."""
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    (source / "rules" / "old.md").write_text("# old\n", encoding="utf-8")
+    project.mkdir()
+    _git(project, "init", "-q")
+    assert _vendor_install(project, source) == 0
+    (project / ".spine-vendor").write_text(
+        "mode=vendor\nupdated_at=2026-01-01T00:00:00Z\nsource=/stale/path\n", encoding="utf-8"
+    )
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "vendor spine")
+    return source, project
+
+
+def _pull_recorder(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Path, bool]]:
+    calls: list[tuple[Path, bool]] = []
+
+    def record(repo: Path, _log: object, *, ff_only: bool = False) -> None:
+        calls.append((repo, ff_only))
+
+    monkeypatch.setattr("spine_cli.update._git_pull", record)
+    return calls
+
+
+def test_vendor_update_refreshes_tree_without_commit(
+    vendor_repo: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    source, project = vendor_repo
+    head = _git(project, "rev-parse", "HEAD")
+    _change_upstream(source)
+    capsys.readouterr()
+
+    code = _vendor_update(project, "--spine-dir", str(source), "--no-pull")
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert (project / ".spine" / "rules" / "04-new.md").is_file()
+    assert not (project / ".spine" / "rules" / "old.md").exists()
+    skill = project / ".agents" / "skills" / "writing-plans" / "SKILL.md"
+    assert skill.read_text(encoding="utf-8") == "# skill v2\n"
+    assert f"source={source}\n" in (project / ".spine-vendor").read_text(encoding="utf-8")
+    assert _git(project, "rev-parse", "HEAD") == head
+    assert "Changed: " in out
+    assert "git add " in out and VENDOR_COMMIT_LINE in out
+
+
+def test_vendor_update_ignores_untracked_files(
+    vendor_repo: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    source, project = vendor_repo
+    _change_upstream(source)
+    (project / "notes.txt").write_text("scratch\n", encoding="utf-8")
+    capsys.readouterr()
+
+    code = _vendor_update(project, "--spine-dir", str(source), "--no-pull")
+
+    out = capsys.readouterr().out
+    assert code == 0
+    add_line = next(line for line in out.splitlines() if VENDOR_COMMIT_LINE in line)
+    assert "notes.txt" not in add_line
+    assert ".spine" in add_line
+
+
+def test_vendor_update_pulls_running_clone_ff_only(
+    vendor_repo: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, project = vendor_repo
+    monkeypatch.setattr("spine_cli.paths.package_spine_root", lambda: source)
+    calls = _pull_recorder(monkeypatch)
+
+    assert _vendor_update(project, "--no-pull") == 0
+    assert calls == []
+    assert f"source={source}\n" in (project / ".spine-vendor").read_text(encoding="utf-8")
+
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "update")
+    assert _vendor_update(project) == 0
+    assert calls == [(source, True)]
+
+
+def test_git_pull_ff_only_runs_ff_only_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from spine_cli import update
+    from spine_cli.log import Log
+
+    calls: list[list[str]] = []
+
+    def fake_run(args: list[str], **_kwargs: object) -> object:
+        calls.append(list(args))
+
+        class _Result:
+            returncode = 0
+
+        return _Result()
+
+    monkeypatch.setattr("spine_cli.update.subprocess.run", fake_run)
+    update._git_pull(tmp_path, Log(), ff_only=True)
+
+    assert calls == [["git", "-C", str(tmp_path), "pull", "--ff-only"]]
+
+
+def test_vendor_update_dry_run_writes_nothing(
+    vendor_repo: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source, project = vendor_repo
+    _change_upstream(source)
+    monkeypatch.setattr("spine_cli.paths.package_spine_root", lambda: source)
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = _vendor_update(project, "--dry-run")
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "pull --ff-only" in out
+    assert "Would copy" in out
+    assert "Dry run: nothing written." in out
+    assert _vendored_state(project) == before
+    assert _git(project, "status", "--porcelain") == ""
+
+
+def test_vendor_update_refuses_tracked_changes(
+    vendor_repo: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source, project = vendor_repo
+    _change_upstream(source)
+    (project / "opencode.json").write_text("{}\n", encoding="utf-8")
+    calls = _pull_recorder(monkeypatch)
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = _vendor_update(project, "--spine-dir", str(source))
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert calls == []
+    assert _vendored_state(project) == before
+    assert "opencode.json" in err and "commit or stash" in err
+
+
+@pytest.mark.parametrize("checkout", [["-b", "feature/x"], ["--detach"]], ids=["feature", "detached"])
+def test_vendor_update_refuses_branch_other_than_develop(
+    vendor_repo: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    checkout: list[str],
+) -> None:
+    source, project = vendor_repo
+    _git(project, "checkout", "-q", *checkout)
+    _change_upstream(source)
+    calls = _pull_recorder(monkeypatch)
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = _vendor_update(project, "--spine-dir", str(source))
+
+    err = capsys.readouterr().err
+    assert code == 1
+    assert calls == []
+    assert _vendored_state(project) == before
+    assert "not develop" in err and "git checkout develop" in err
+
+
+def test_vendor_update_refuses_outside_git_work_tree(
+    tmp_path: Path,
+    isolated_git_config: None,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    assert _vendor_install(project, source) == 0
+    (source / "skills" / "writing-plans" / "SKILL.md").write_text("# skill v2\n", encoding="utf-8")
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = _vendor_update(project, "--spine-dir", str(source), "--no-pull")
+
+    assert code == 1
+    assert _vendored_state(project) == before
+    assert "git init" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("state", ["dirty", "feature"])
+def test_install_update_on_vendor_project_applies_refusals(
+    vendor_repo: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
+    source, project = vendor_repo
+    if state == "dirty":
+        (project / "opencode.json").write_text("{}\n", encoding="utf-8")
+    else:
+        _git(project, "checkout", "-q", "-b", "feature/x")
+    _change_upstream(source)
+    calls = _pull_recorder(monkeypatch)
+    before = _vendored_state(project)
+
+    code = spine.main(
+        [
+            "install",
+            "--update",
+            "--project-root",
+            str(project),
+            "--spine-dir",
+            str(source),
+            "--skills=writing-plans",
+            "--targets=cursor,opencode",
+            "--no-mkdocs-prompt",
+        ]
+    )
+
+    assert code == 1
+    assert calls == []
+    assert _vendored_state(project) == before
+
+
+def test_install_update_from_vendored_spine_prints_clone_command(
+    vendor_repo: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source, project = vendor_repo
+    (project / ".spine-vendor").write_text(f"mode=vendor\nsource={source}\n", encoding="utf-8")
+    _git(project, "commit", "-q", "-am", "real source")
+    monkeypatch.setattr("spine_cli.paths.package_spine_root", lambda: project / ".spine")
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = spine.main(["install", "--update", "--project-root", str(project), "--no-mkdocs-prompt"])
+
+    assert code == 1
+    assert _vendored_state(project) == before
+    expected = f"python3 {source}/scripts/spine.py update --project-root={project}"
+    assert expected in capsys.readouterr().err
+
+
+def test_update_from_vendored_spine_prints_clone_command(
+    vendor_repo: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source, project = vendor_repo
+    (project / ".spine-vendor").write_text(f"mode=vendor\nsource={source}\n", encoding="utf-8")
+    _git(project, "commit", "-q", "-am", "real source")
+    monkeypatch.setattr("spine_cli.paths.package_spine_root", lambda: project / ".spine")
+    calls = _pull_recorder(monkeypatch)
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = _vendor_update(project)
+
+    assert code == 1
+    assert calls == []
+    assert _vendored_state(project) == before
+    expected = f"python3 {source}/scripts/spine.py update --project-root={project}"
+    assert expected in capsys.readouterr().err
+
+
+def test_update_from_vendored_spine_uses_placeholder_when_source_missing(
+    vendor_repo: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _source, project = vendor_repo
+    monkeypatch.setattr("spine_cli.paths.package_spine_root", lambda: project / ".spine")
+    before = _vendored_state(project)
+    capsys.readouterr()
+
+    code = _vendor_update(project)
+
+    assert code == 1
+    assert _vendored_state(project) == before
+    expected = f"python3 <path-to-spine-clone>/scripts/spine.py update --project-root={project}"
+    assert expected in capsys.readouterr().err
+
+
+def test_vendor_update_alias_runs_update_path(vendor_repo: tuple[Path, Path]) -> None:
+    source, project = vendor_repo
+    head = _git(project, "rev-parse", "HEAD")
+    _change_upstream(source)
+    alias = ["vendor", "--update", "--project-root", str(project), "--spine-dir", str(source), "--no-pull"]
+
+    (project / "opencode.json").write_text("{}\n", encoding="utf-8")
+    assert spine.main([*alias, "--no-mkdocs-prompt"]) == 1
+    assert not (project / ".spine" / "rules" / "04-new.md").exists()
+
+    _git(project, "checkout", "-q", "--", "opencode.json")
+    assert spine.main([*alias, "--no-mkdocs-prompt"]) == 0
+    assert (project / ".spine" / "rules" / "04-new.md").is_file()
+    assert _git(project, "rev-parse", "HEAD") == head
+
+
+def test_symlink_update_skips_vendor_checks(tmp_path: Path, isolated_git_config: None) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    _git(project, "init", "-q")
+    assert _install(project, source, "--symlink") == 0
+    (project / "README.md").write_text("v1\n", encoding="utf-8")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "symlink spine")
+    _git(project, "checkout", "-q", "-b", "feature/x")
+    (project / "README.md").write_text("v2\n", encoding="utf-8")
+
+    assert _vendor_update(project, "--no-pull") == 0
+    assert (project / ".spine").is_symlink()

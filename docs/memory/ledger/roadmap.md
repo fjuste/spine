@@ -247,3 +247,4 @@ sources:
 | 2026-12-07 | I45 | Harvested task fj-010-pilot-language → Done |
 | 2026-12-08 | I46 | Epic fj-E02 planned with 4 tasks (In Progress) |
 | 2026-12-08 | I46 | Harvested task fj-011-vendor-default-install — still In Progress (open tasks remain) |
+| 2026-12-08 | I46 | Harvested task fj-012-vendor-update-from-clone — still In Progress (open tasks remain) |

@@ -18,11 +18,6 @@ def test_vendor_refuses_symlink_without_force() -> None:
     assert ".spine-vendor" in text
 
 
-def test_vendor_update_requires_spine_dir() -> None:
-    text = _read("scripts/spine_cli/install.py")
-    assert "--update requires --spine-dir=PATH" in text
-
-
 def test_vendor_copy_drops_nested_git() -> None:
     text = _read("scripts/spine_cli/vendor_copy.py")
     assert "removed nested .git" in text
@@ -88,3 +83,23 @@ def test_spine_update_documents_symlink_hint() -> None:
     text = _read("commands/spine-update.md")
     assert "HINT:" in text
     assert "install --force" in text
+
+
+def test_readme_documents_vendor_update_from_clone() -> None:
+    text = _read("README.md")
+    assert "spine.py update --project-root=" in text
+    assert "chore: update vendored Spine" in text
+    assert "develop" in text
+    assert "It refuses a vendored tree" not in text
+
+
+def test_agents_md_documents_vendor_update() -> None:
+    text = _read("AGENTS.md")
+    assert "scripts/spine.py update --project-root=" in text
+
+
+def test_spine_update_documents_vendor_path() -> None:
+    text = _read("commands/spine-update.md")
+    assert "update --project-root=" in text
+    assert "develop" in text
+    assert "chore: update vendored Spine" in text

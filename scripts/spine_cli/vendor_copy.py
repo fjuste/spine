@@ -179,3 +179,33 @@ def write_vendor_marker(project: Path, source: Path, log: Log) -> None:
         encoding="utf-8",
     )
     log.plus(f".spine-vendor (updated_at={timestamp})")
+
+
+def read_vendor_source(project: Path) -> str:
+    """Return the ``source=`` value recorded in ``.spine-vendor``, or empty.
+
+    Args:
+        project: Consumer project root.
+
+    Returns:
+        Recorded upstream clone path, or ``""`` when the marker or line is missing.
+    """
+    marker = project / VENDOR_MARKER
+    if not marker.is_file():
+        return ""
+    for line in marker.read_text(encoding="utf-8").splitlines():
+        if line.startswith("source="):
+            return line.removeprefix("source=").strip()
+    return ""
+
+
+def is_vendored_copy(path: Path) -> bool:
+    """Return True when ``path`` is a project's vendored ``.spine`` directory.
+
+    Args:
+        path: Candidate Spine root.
+
+    Returns:
+        True when ``path`` is named ``.spine`` and its parent holds ``.spine-vendor``.
+    """
+    return path.name == ".spine" and (path.parent / VENDOR_MARKER).is_file()

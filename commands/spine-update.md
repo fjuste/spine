@@ -17,7 +17,8 @@ Goal: update an existing Spine-enabled consumer project safely, preserving `docs
 ## 1. Preconditions
 
 - Project must be a git repository.
-- `.spine` must exist in the project root as a symlink. A vendored project (`.spine-vendor`) is not handled by `update`.
+- `.spine` must exist in the project root (a symlink, an `--rsync` directory, or a vendored copy with `.spine-vendor`).
+- **Vendor project** (`.spine-vendor` present, the default layout): the update runs **from the Spine clone**, on a clean `develop` (no modified tracked files; untracked files do not block). If the tree is dirty or the branch is not `develop`, stop and tell the user to commit or stash, or to `git checkout develop`; never do it for them.
 - If `.spine` is missing, stop and ask the user to run `python3 /path/to/spine/scripts/spine.py install`, then `python3 .spine/scripts/spine.py install`.
 - If slash commands are missing, stop and ask the user to run `python3 .spine/scripts/spine.py install` from the terminal (step 3 in README), reload the IDE, then retry `/spine-update` or use `python3 .spine/scripts/spine.py update` directly.
 
@@ -36,6 +37,14 @@ This performs:
 2. reconcile project symlinks (`install --update --force`);
 3. sync `opencode.json` with current Spine template (merge mode);
 4. preserve `docs/memory/` (non-destructive).
+
+**Vendor project:** run from the Spine clone on the machine (the `source=` path in `.spine-vendor`, when it exists here):
+
+```bash
+python3 /path/to/spine/scripts/spine.py update --project-root=/path/to/project
+```
+
+It refuses (exit 1, nothing written) a project outside a git work tree, modified tracked files and any branch other than `develop`; then pulls the clone (`git pull --ff-only`; `--no-pull` skips), refreshes `.spine/` and the IDE trees, rewrites `.spine-vendor`, merges `opencode.json` and **never commits**. It ends with a `Changed:` summary and the line `git add … && git commit -m "chore: update vendored Spine"`: show both, and leave the review and the commit to the user. Run as `python3 .spine/scripts/spine.py update` (from the vendored copy), it stops and prints the exact command to run from the clone; relay it. `vendor --update --spine-dir=PATH` is an alias; `install --update` on a vendor project applies the same refusals and does not pull.
 
 A symlink project keeps its symlink wiring: the run prints one `HINT:` line naming `python3 <spine>/scripts/spine.py install --force --project-root=<project>`, the explicit conversion to the default vendor layout. Show the hint to the user; never run the conversion without their go-ahead. `update` and `install --update` never add the git pre-commit hook to a project that lacks it (`update --with-pre-commit` does).
 
@@ -106,6 +115,7 @@ Full guide: Spine repository README, section **Optional: MkDocs**.
 Always report:
 
 - Whether `.spine` pull was executed or skipped.
+- Vendor project: the refusal message and its fix, or the `Changed:` summary and the printed `git add … && git commit -m "chore: update vendored Spine"` line (the commit is left to the user).
 - Symlink reconciliation result, and the `HINT:` line when it was printed.
 - `opencode.json` mode used (merge or replace).
 - Confirmation that `docs/memory/` was preserved.
@@ -118,7 +128,7 @@ Always report:
 ## Acceptance criteria (command behavior)
 
 - [ ] Fails fast with clear message if project is not Spine-enabled (`.spine` missing).
-- [ ] Uses `python3 .spine/scripts/spine.py update` as the single update entrypoint.
+- [ ] Uses `spine.py update` as the single update entrypoint (`.spine/scripts/spine.py` for symlink and rsync projects, the Spine clone's `scripts/spine.py --project-root=…` for vendor projects).
 - [ ] Preserves `docs/memory/` and does not wipe project memory.
 - [ ] Supports dry-run and replacement modes for `opencode.json`.
 - [ ] Produces a clear operational summary for the user.

@@ -197,6 +197,14 @@ python3 .spine/scripts/spine.py install --copy --update
 
 A symlink project keeps its wiring on `update` and `install --update` and the run prints one `HINT:` line naming `install --force`; it is never converted automatically. Self-install (project root is the Spine clone) always stays symlink.
 
+**Update a vendor project (`.spine-vendor`) from the Spine clone:**
+
+```bash
+python3 ~/Workspace/ide/spine/scripts/spine.py update --project-root=/path/to/project
+```
+
+It refuses (exit 1, nothing written) a project outside a git work tree, modified tracked files (untracked files do not block) and a branch other than `develop`; then pulls the clone (`--ff-only`, `--no-pull` skips), refreshes `.spine/` and the IDE trees, rewrites `.spine-vendor` and **never commits**: it prints a `Changed:` summary and `git add … && git commit -m "chore: update vendored Spine"` for the pilot. `--spine-dir=PATH` overrides the source. Run from a vendored `.spine`, it stops and prints the command to run from the clone. `install --update` on a vendor project applies the same refusals (no pull). Logic: `scripts/spine_cli/update.py`.
+
 **Vendor mode (the default `install`; copy files including `.spine/` directory, commit into the consumer repo):** Spine itself is versioned inside the consumer (no per-machine clone). Differs from `--copy`: vendor materializes `.spine/` as a real directory + `.spine-vendor` marker. The `vendor` subcommand is an alias of the default `install`.
 
 ```bash
@@ -206,8 +214,9 @@ python3 ~/Workspace/ide/spine/scripts/spine.py install
 python3 .spine/scripts/spine.py install --force
 
 # Commit vendored trees, then teammates use git clone / pull only
-# Update (overwrite from upstream clone):
-python3 ~/Workspace/ide/spine/scripts/spine.py vendor --update --spine-dir=~/Workspace/ide/spine --project-root=.
+# Update from the upstream clone (clean develop; review, then commit):
+python3 ~/Workspace/ide/spine/scripts/spine.py update --project-root=.
+# alias: spine.py vendor --update --spine-dir=~/Workspace/ide/spine --project-root=.
 ```
 
 **Windows:** the same `install` vendors. `py -3 C:\tools\spine\scripts\spine.py install --project-root=C:\dev\my-project`. Python 3.9+ is required. `--symlink`, `--copy` and `--rsync` are refused there.

@@ -2,7 +2,7 @@
 task_id: fj-012
 title: update refreshes a vendor project from the Spine clone
 goal: spine.py update --project-root=<project>, run from the Spine clone, refreshes a vendor project without committing and refuses a dirty tree or a branch other than develop
-status: PLANNING
+status: DONE
 tags:
   - area/infra
   - area/workflow
@@ -15,8 +15,8 @@ roadmap_idea: I46
 epic: fj-E02
 depends_on: [fj-011]
 created_at: 2026-12-07
-updated_at: 2026-12-07
-completed_at:
+updated_at: 2026-12-08
+completed_at: 2026-12-08
 related_learnings: []
 ---
 
@@ -84,19 +84,19 @@ Output header: `Spine Project Updater` / `Project:` / `Mode:    vendor` / `Spine
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] On a vendor project that is a git repo on a clean `develop`, `update --project-root=<project> --spine-dir=<clone> --no-pull` exits 0, adds a file new upstream to `.spine/`, prunes a file removed upstream, refreshes `.agents/skills/writing-plans/SKILL.md`, rewrites `.spine-vendor` with `source=<clone>`, creates no commit (HEAD unchanged) and prints the `Changed:` summary and `git add … && git commit -m "chore: update vendored Spine"`; an untracked file present before neither blocks nor appears in the `git add` line.
+- [x] On a vendor project that is a git repo on a clean `develop`, `update --project-root=<project> --spine-dir=<clone> --no-pull` exits 0, adds a file new upstream to `.spine/`, prunes a file removed upstream, refreshes `.agents/skills/writing-plans/SKILL.md`, rewrites `.spine-vendor` with `source=<clone>`, creates no commit (HEAD unchanged) and prints the `Changed:` summary and `git add … && git commit -m "chore: update vendored Spine"`; an untracked file present before neither blocks nor appears in the `git add` line.
   - Test: `test_vendor_update_refreshes_tree_without_commit`, `test_vendor_update_ignores_untracked_files` (`tests/unit/test_spine_cli.py`)
-- [ ] Without `--spine-dir` the source is the clone running `spine.py` and the pull is `git -C <clone> pull --ff-only`; `--no-pull` skips it; `--dry-run` passes the checks, prints the pull and copy previews and writes nothing.
+- [x] Without `--spine-dir` the source is the clone running `spine.py` and the pull is `git -C <clone> pull --ff-only`; `--no-pull` skips it; `--dry-run` passes the checks, prints the pull and copy previews and writes nothing.
   - Test: `test_vendor_update_pulls_running_clone_ff_only` (monkeypatch `spine_cli.paths.package_spine_root`, which `resolve_spine_dir` reads at call time, and `spine_cli.update._git_pull` with a recorder), `test_git_pull_ff_only_runs_ff_only_command` (fake `subprocess.run`), `test_vendor_update_dry_run_writes_nothing`
-- [ ] A modified tracked file, or a current branch other than `develop` (a feature branch or a detached HEAD), makes the vendor update exit 1 before any write: no pull, `.spine/` file list and `.spine-vendor` bytes unchanged, stderr names the fix. `install --update` on a vendor project applies the same two refusals (no pull); symlink `install --update` is unchanged.
+- [x] A modified tracked file, or a current branch other than `develop` (a feature branch or a detached HEAD), makes the vendor update exit 1 before any write: no pull, `.spine/` file list and `.spine-vendor` bytes unchanged, stderr names the fix. `install --update` on a vendor project applies the same two refusals (no pull); symlink `install --update` is unchanged.
   - Test: `test_vendor_update_refuses_tracked_changes`, `test_vendor_update_refuses_branch_other_than_develop[feature|detached]`, `test_install_update_on_vendor_project_applies_refusals[dirty|feature]`
-- [ ] A vendor project that is not a git work tree is refused (exit 1, nothing written, message names `git init`).
+- [x] A vendor project that is not a git work tree is refused (exit 1, nothing written, message names `git init`).
   - Test: `test_vendor_update_refuses_outside_git_work_tree` (replaces `test_update_refuses_vendor_mode`)
-- [ ] Run with a vendored `.spine` as source (the running clone is `<project>/.spine`), `update` exits 1, writes nothing and prints `python3 <clone>/scripts/spine.py update --project-root=<project>` with the `.spine-vendor` `source=` path when it is a directory, else `<path-to-spine-clone>`.
+- [x] Run with a vendored `.spine` as source (the running clone is `<project>/.spine`), `update` exits 1, writes nothing and prints `python3 <clone>/scripts/spine.py update --project-root=<project>` with the `.spine-vendor` `source=` path when it is a directory, else `<path-to-spine-clone>`.
   - Test: `test_update_from_vendored_spine_prints_clone_command`, `test_update_from_vendored_spine_uses_placeholder_when_source_missing`
-- [ ] `vendor --update --spine-dir=<clone>` runs the same path (refused on a dirty tree, refreshes without a commit on a clean `develop`); a symlink project in a git repo on a feature branch with a modified tracked file still updates (`update --no-pull` exits 0, `.spine` stays a symlink).
+- [x] `vendor --update --spine-dir=<clone>` runs the same path (refused on a dirty tree, refreshes without a commit on a clean `develop`); a symlink project in a git repo on a feature branch with a modified tracked file still updates (`update --no-pull` exits 0, `.spine` stays a symlink).
   - Test: `test_vendor_update_alias_runs_update_path` (replaces `test_vendor_update_requires_spine_dir`), `test_symlink_update_skips_vendor_checks`
-- [ ] README, AGENTS.md and `commands/spine-update.md` document `spine.py update --project-root=<project>` run from the clone for vendor projects, the clean-`develop` refusal, that nothing is committed (`chore: update vendored Spine`) and the stop when run from `.spine`; README no longer says `update` refuses a vendored tree; the full suite passes.
+- [x] README, AGENTS.md and `commands/spine-update.md` document `spine.py update --project-root=<project>` run from the clone for vendor projects, the clean-`develop` refusal, that nothing is committed (`chore: update vendored Spine`) and the stop when run from `.spine`; README no longer says `update` refuses a vendored tree; the full suite passes.
   - Test: `test_readme_documents_vendor_update_from_clone`, `test_agents_md_documents_vendor_update`, `test_spine_update_documents_vendor_path` (`tests/unit/test_install_vendor.py`); `python3 -m pytest tests -q`
 
 ## Test Strategy
@@ -186,21 +186,37 @@ If execution stops midway (blocker, end of session), append a `resume` entry wit
 
 When nothing deviated, keep a single line: `No deviations from plan.`
 
-## Execution evidence
+- 2026-12-08 — deviation — Refresh check against fj-011 (delivery summary and notes): the plan's Inputs, Expected Outputs and steps still match the code (`run_vendor` keeps the `--update requires --spine-dir` check, `_finish_optional_setup` and `vendor --no-pre-commit` exist, `install_layout` routes a vendor project's `install --update` to `run_vendor`). Small addition: fj-011's out-of-scope note says `install --update` run from the project's vendored `.spine` dies in `run_vendor` with the `--spine-dir points at the project's vendored .spine` message; `run_install` will print the same clone command as `update` (`vendor_update_command`) in that case, after the refusals. Same exit code, nothing written; no scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — deviation — `test_install_adds_gitattributes_union_once[vendor]` ran `install --update` on a vendor project outside git, which the planned refusal (`vendor_update_blocker` in `install --update`, Task 2 Step 2) now rejects. The test now runs every parameter in a committed git repo on `develop` (`isolated_git_config`); its assertion (one union line, existing line kept) is unchanged. → no promotion (stays in the task)
+- 2026-12-08 — out-of-scope — `update` has no `--skills` flag, so a vendor update (like the symlink path) runs with `skills=all`: in the smoke run a `--core` project got every catalog skill added to `.agents/skills/` (1,625 changed paths). Keeping the installed skill set on update is fj-E02 task 3 (fj-013); the review summary makes the effect visible before any commit. → no promotion (fj-013 scope)
+- 2026-12-08 — out-of-scope — README § MkDocs ("Existing project already using Spine") and `commands/spine-update.md` § Adopt MkDocs still suggest `python3 .spine/scripts/spine.py install --update`; on a vendor project that now stops with the clone command (before this task it died on the `--spine-dir points at the project's vendored .spine` guard). Those MkDocs lines need the clone form; left for fj-E02 task 3 or 4 docs. → suggested task
 
-(Written by `/spine-execute` before `status: REVIEW`. Never paste secrets, tokens, keys, or credentials — redact them and point to where the raw output is stored.)
+## Execution evidence
 
 **Tests executed:**
 
-- `[command]`
+- `python3 -m pytest tests/unit/test_spine_cli.py tests/unit/test_install_vendor.py -q`
+- `python3 -m pytest tests -q`
+- `python3 scripts/spine_validate.py memory`
 
 **Test results:**
 
-- [passed/failed counts, notable failures and how they were resolved]
+- New tests failed first (15 of 16 in the vendor update section: `update` refused vendor projects, `vendor` lacked `--no-pull`; the 3 doc tests failed before the doc edits), then passed.
+- Full suite: 912 passed (896 before). New: 16 in `test_spine_cli.py` (refresh without commit, untracked ignored, running clone with `--ff-only`, `_git_pull(ff_only=True)`, dry run, tracked-change and branch refusals [feature, detached], non-git refusal, `install --update` refusals [dirty, feature], `install --update` and `update` from a vendored `.spine` [clone command, placeholder], `vendor --update` alias, symlink update without checks), 3 doc tests in `test_install_vendor.py`; replaced `test_update_refuses_vendor_mode` and both `test_vendor_update_requires_spine_dir`; `test_install_adds_gitattributes_union_once` now runs in a committed git repo.
+- `spine_validate.py memory`: OK, within budget.
 
-**Manual / external evidence:** (one entry per run; omit when none)
+**Manual / external evidence:**
 
-- Who ran it: [person or agent] | When: YYYY-MM-DD | Commit/branch: [sha or branch]
-  - Command: `[command or procedure]`
-  - Summary: [observed result]
-  - Raw output: [path, CI link, or ticket — not pasted inline]
+- Who ran it: agent | When: 2026-12-08 | Commit/branch: feature/fj-012-vendor-update-from-clone (uncommitted working tree)
+  - Command: in a scratch git repo on `develop`: `spine.py install --core --no-mkdocs-prompt --project-root=.`, commit, then `python3 <clone>/scripts/spine.py update --project-root=. --no-pull --no-mkdocs-prompt`; then the same with a modified tracked file, on `feature/x`, and `python3 .spine/scripts/spine.py update`
+  - Summary: clean update exit 0, steps 1/5–5/5, `Changed:` summary plus the `git add … && git commit -m "chore: update vendored Spine"` line, HEAD unchanged, an untracked `notes.txt` absent from the add line; dirty tree exit 1 (names the files), feature branch exit 1 (`git checkout develop`), run from `.spine` exit 1 with the clone command.
+  - Raw output: session scratchpad (not kept)
+
+## Delivery summary
+
+`spine.py update --project-root=<project>`, run from the Spine clone, now refreshes a vendor project: it stops when run from a vendored `.spine` (printing the clone command), refuses a non-git project, modified tracked files and any branch other than `develop` before any write, pulls the clone with `--ff-only` (`--no-pull` skips), refreshes `.spine/` and the IDE trees through `run_vendor`, and prints a `Changed:` summary plus `git add … && git commit -m "chore: update vendored Spine"` without committing. `install --update` on a vendor project applies the same refusals; `vendor --update` is an alias (with `--no-pull`); symlink and rsync updates are unchanged. README, AGENTS.md and `/spine-update` document it. Delivery entry: `ledger/deliveries/2026-12-08-fj-012-vendor-update-from-clone.md`.
+
+- **Evidence (from `## Execution evidence`):** `python3 -m pytest tests -q` 912 passed (896 before; 16 new behaviour tests, 3 doc tests, 3 replaced); `spine_validate.py memory` OK; manual scratch-repo runs of clean, dirty, feature-branch and run-from-`.spine` updates (agent, 2026-12-08, terminal only).
+- **Notes promoted:** two deviations (refresh check adds the clone command to `install --update` from a vendored `.spine`; gitattributes regression test moved into a git repo) stay in the task; out-of-scope `update` installing every skill belongs to fj-013; out-of-scope MkDocs doc lines suggesting `.spine/scripts/spine.py install --update` → suggested follow-up for fj-013/fj-014 docs.
+- **Learnings and decisions:** none; the behaviour is decision item 3 of `DEC 2026-12-07-vendor-default-install`.
+- **Idea Bank:** I46 stays In Progress (open tasks remain)

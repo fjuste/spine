@@ -1,14 +1,14 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute fj-012, the vendor update path (epic fj-E02, task 2 of 4)
+next_step: Execute fj-013, update keeps the installed skill set and core is the default profile (epic fj-E02, task 3 of 4)
 next_command: /spine-execute @docs/memory/epics/fj-E02-vendor-default-install.md
 next_alternatives:
-  - /spine-execute @docs/memory/active_tasks/fj-012-vendor-update-from-clone.md
+  - /spine-execute @docs/memory/active_tasks/fj-013-core-skill-default.md
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 `/spine-execute <epic>` epic mode, fj-006 (2026-12-05) docs pass: rules, commands, skills, README and AGENTS.md describe the five verbs alike, guarded by `test_lifecycle_docs.py`. Epic fj-E01 is complete; I39 is Done (re-scored 2026-12-05). fj-009 (2026-12-07): OpenCode reads the rules from `.spine/rules/`, `update` migrates the old GitHub URLs. fj-010 (2026-12-07, I45): `git config spine.language` sets the pilot language; the digest prints it and rule 01 scopes it to chat. Epic fj-E02 (I46, vendor default install): fj-011 done 2026-12-08 (`install` vendors on every OS, `--symlink`, hook default-on, HINT and `install --force`); next fj-012 → fj-013 → fj-014.
+- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 `/spine-execute <epic>` epic mode, fj-006 (2026-12-05) docs pass: rules, commands, skills, README and AGENTS.md describe the five verbs alike, guarded by `test_lifecycle_docs.py`. Epic fj-E01 is complete; I39 is Done (re-scored 2026-12-05). fj-009 (2026-12-07): OpenCode reads the rules from `.spine/rules/`, `update` migrates the old GitHub URLs. fj-010 (2026-12-07, I45): `git config spine.language` sets the pilot language; the digest prints it and rule 01 scopes it to chat. Epic fj-E02 (I46, vendor default install): fj-011 done 2026-12-08 (`install` vendors on every OS, `--symlink`, hook default-on); fj-012 done 2026-12-08 (`update --project-root` from the clone refreshes a vendor project, never commits); next fj-013 → fj-014.
 - Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
 - Next: see the recorded next step (`spine.py brief`).
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.

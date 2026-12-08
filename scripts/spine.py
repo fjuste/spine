@@ -6,6 +6,7 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 /path/to/spine/scripts/spine.py install
     python3 /path/to/spine/scripts/spine.py vendor --project-root=.
     python3 .spine/scripts/spine.py update
+    python3 /path/to/spine/scripts/spine.py update --project-root=<vendor project>
     python3 .spine/scripts/spine.py uninstall
     python3 .spine/scripts/spine.py memory digest
     python3 .spine/scripts/spine.py memory stats
@@ -29,9 +30,14 @@ Windows); installing into the Spine clone itself always uses it. An existing
 symlink project keeps its wiring on ``update`` / ``install --update`` (with a
 ``HINT:``) and converts only on an explicit ``install --force``. ``vendor`` is
 an alias of the default ``install``.
-``update`` pulls the Spine clone and then reconciles wiring.
-``install --update`` only reconciles wiring; it does not run ``git pull``.
-``vendor --update`` refreshes a vendored tree and requires ``--spine-dir``.
+``update`` pulls the Spine clone and then reconciles wiring. On a vendor
+project, run it from the Spine clone (``update --project-root=<project>``): it
+needs a clean ``develop`` in a git work tree, pulls with ``--ff-only``,
+refreshes ``.spine/`` and the IDE trees and prints the commit line instead of
+committing; run from a vendored ``.spine`` it prints the command to use.
+``install --update`` only reconciles wiring; it does not run ``git pull`` (on a
+vendor project it applies the same refusals). ``vendor --update`` is an alias
+of ``update``.
 
 Use ``py -3`` or ``python`` when ``python3`` is not on PATH. Python 3.9+.
 """
@@ -122,6 +128,8 @@ def _cmd_vendor(args: argparse.Namespace) -> int:
     options = _options_from(args)
     if args.uninstall:
         return run_uninstall(options, vendor_only=True)
+    if args.update:
+        return run_update(options)
     return run_vendor(options)
 
 
@@ -219,7 +227,8 @@ def build_parser() -> argparse.ArgumentParser:
     vendor.add_argument("--core", action="store_true")
     vendor.add_argument("--skills", default=None)
     vendor.add_argument("--targets", default=DEFAULT_TARGETS)
-    vendor.add_argument("--update", action="store_true")
+    vendor.add_argument("--update", action="store_true", help="Alias of update for a vendor project")
+    vendor.add_argument("--no-pull", action="store_true")
     vendor.add_argument("--uninstall", action="store_true")
     vendor.add_argument("--with-mkdocs", action="store_true")
     vendor.add_argument("--no-mkdocs-prompt", action="store_true")

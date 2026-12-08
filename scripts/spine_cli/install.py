@@ -325,6 +325,8 @@ def run_install(options: Options) -> int:
             return 0
 
         if install_layout(project, spine, options) == "vendor":
+            if options.update_mode and (project / VENDOR_MARKER).is_file():
+                _refuse_vendor_update(project, spine)
             options.spine_dir = spine
             return run_vendor(options)
 
@@ -410,6 +412,30 @@ def run_install(options: Options) -> int:
     return 0
 
 
+def _refuse_vendor_update(project: Path, spine: Path) -> None:
+    """Apply the vendor update refusals to ``install --update`` before any write.
+
+    Args:
+        project: Vendor project root.
+        spine: Spine source resolved for this run.
+
+    Raises:
+        SpineExit: A refusal from ``vendor_update_blocker``, or ``spine`` is the
+            project's vendored ``.spine`` (prints the command to run from the clone).
+    """
+    from spine_cli.update import vendor_update_blocker, vendor_update_command
+    from spine_cli.vendor_copy import is_vendored_copy
+
+    blocker = vendor_update_blocker(project)
+    if blocker:
+        die(blocker)
+    if is_vendored_copy(spine):
+        die(
+            f"install --update needs the Spine clone, not the vendored {spine}.\n"
+            f"       Run: {vendor_update_command(project)}"
+        )
+
+
 def _wants_symlink_hint(project: Path, spine: Path, options: Options) -> bool:
     """Return True for a symlink consumer kept on symlink wiring by default."""
     if options.symlink_mode or options.copy_mode or options.rsync_mode:
@@ -455,7 +481,8 @@ def run_vendor(options: Options) -> int:
     """Copy Spine into the project and materialize IDE trees as real files.
 
     Args:
-        options: Parsed flags. ``--update`` requires ``--spine-dir``.
+        options: Parsed flags. ``--update`` refreshes from ``spine_dir`` (set by
+            ``spine.py update``, which owns the vendor update checks).
 
     Returns:
         Process exit code. ``3`` when symlink mode is refused without ``--force``.
@@ -469,12 +496,6 @@ def run_vendor(options: Options) -> int:
         project = resolve_project_root(
             str(options.project_root) if options.project_root else None
         )
-        if options.update_mode and options.spine_dir is None:
-            die(
-                "--update requires --spine-dir=PATH "
-                "(source must differ from vendored .spine)."
-            )
-
         source = (
             resolve_spine_dir(str(options.spine_dir))
             if options.spine_dir is not None
