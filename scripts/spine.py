@@ -86,9 +86,7 @@ def _add_project_flags(parser: argparse.ArgumentParser) -> None:
 
 
 def _options_from(args: argparse.Namespace) -> Options:
-    skills = args.skills if getattr(args, "skills", None) else "all"
-    if getattr(args, "core", False) and not getattr(args, "skills", None):
-        skills = "core"
+    skills = getattr(args, "skills", None) or ("core" if getattr(args, "core", False) else "")
     return Options(
         project_root=Path(args.project_root) if getattr(args, "project_root", None) else None,
         spine_dir=Path(args.spine_dir) if getattr(args, "spine_dir", None) else None,
@@ -202,8 +200,16 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--symlink", action="store_true", help="Symlink wiring instead of the vendor layout (not on Windows)")
     install.add_argument("--copy", action="store_true", help="Physical IDE files; .spine stays a symlink")
     install.add_argument("--rsync", action="store_true", help="Populate .spine as a real directory")
-    install.add_argument("--core", action="store_true", help="Install the five core skills only")
-    install.add_argument("--skills", default=None, help="all, core, or a comma-separated list")
+    install.add_argument(
+        "--core",
+        action="store_true",
+        help="Install the six core skills (the default for a new project)",
+    )
+    install.add_argument(
+        "--skills",
+        default=None,
+        help="core (default for a new project), all, or a comma-separated list",
+    )
     install.add_argument("--add-skill", default="", help="Install one skill and exit")
     install.add_argument("--remove-skill", default="", help="Remove one skill and exit")
     install.add_argument("--list-skills", action="store_true")

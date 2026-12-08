@@ -705,7 +705,7 @@ def list_skills(project: Path, spine: Path) -> None:
     print("===========================================\n")
     print(f"Spine repo: {spine}")
     print(f"Project:    {project}\n")
-    print("Core skills (minimal profile with --core):")
+    print("Core skills (default profile; --core):")
     for name in CORE_SKILLS:
         marker = "x" if name in installed else " "
         print(f"  [{marker}] {name}")

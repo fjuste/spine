@@ -2,7 +2,7 @@
 task_id: fj-013
 title: install defaults to the six-skill core and update keeps installed skills plus core
 goal: A fresh install gets the core profile (five skills plus grill-me) and update refreshes the skills a project already has plus the core
-status: PLANNING
+status: DONE
 tags:
   - area/infra
   - area/workflow
@@ -16,7 +16,7 @@ epic: fj-E02
 depends_on: [fj-012]
 created_at: 2026-12-07
 updated_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-08
 related_learnings: []
 ---
 
@@ -63,7 +63,7 @@ Implement decision item 6 of `DEC 2026-12-07-vendor-default-install`: a new proj
 ## Inputs
 
 - `docs/memory/epics/fj-E02-vendor-default-install.md`, `docs/memory/ledger/decisions/2026-12-07-vendor-default-install.md` (item 6)
-- `docs/memory/active_tasks/fj-011-vendor-default-install.md`, `docs/memory/active_tasks/fj-012-vendor-update-from-clone.md` (their `install_layout`, `run_vendor` order, `vendor_repo` / `isolated_git_config` fixtures and renamed tests are the starting point)
+- `docs/memory/completed_tasks/fj-011-vendor-default-install.md`, `docs/memory/completed_tasks/fj-012-vendor-update-from-clone.md` (their `install_layout`, `run_vendor` order, `vendor_repo` / `isolated_git_config` fixtures and renamed tests are the starting point)
 - `scripts/spine_cli/constants.py` (`CORE_SKILLS`), `scripts/spine_cli/skills.py` (`available_skills`, `installed_skills`, `resolve_skills`), `scripts/spine_cli/options.py` (`skills` default)
 - `scripts/spine.py` (`_options_from`, `install --core`/`--skills` help, `vendor --core`/`--skills`)
 - `scripts/spine_cli/install.py` (`run_install` selection call, `run_vendor` selection call and `_drop_symlink_hubs` order), `scripts/spine_cli/update.py` (read only: both paths reach the selection through `run_install` / `run_vendor`)
@@ -84,19 +84,19 @@ Implement decision item 6 of `DEC 2026-12-07-vendor-default-install`: a new proj
 
 ## Acceptance Criteria (verifiable, TDD-ready)
 
-- [ ] `CORE_SKILLS` is the five skills plus `grill-me`, each present as `skills/<name>/SKILL.md` in this repository; `resolve_skills(spine, "core")` and `resolve_skills(spine, "")` both return those six.
+- [x] `CORE_SKILLS` is the five skills plus `grill-me`, each present as `skills/<name>/SKILL.md` in this repository; `resolve_skills(spine, "core")` and `resolve_skills(spine, "")` both return those six.
   - Test: `test_core_skills_match_constant` (updated), `test_core_skills_exist_in_catalog`, `test_resolve_skills_empty_selection_is_core` (`tests/unit/test_spine_cli.py`)
-- [ ] With no skill flag, `install` in a fresh project installs exactly the six core skills under `.agents/skills/` (workflow bundles aside), in the vendor default and with `--symlink`; `--core` gives the same set; `--skills=all` installs every catalog skill of the fixture.
+- [x] With no skill flag, `install` in a fresh project installs exactly the six core skills under `.agents/skills/` (workflow bundles aside), in the vendor default and with `--symlink`; `--core` gives the same set; `--skills=all` installs every catalog skill of the fixture.
   - Test: `test_fresh_install_installs_exactly_core_skills[vendor|symlink]`, `test_core_flag_matches_default_selection`, `test_install_skills_all_installs_whole_catalog`
-- [ ] On a symlink project installed with `--skills=writing-plans,extra-skill`, after the catalog gains the core skills and a `new-upstream` skill, `update --no-pull` and `install --update` exit 0 and leave the catalog entries of `.agents/skills/` exactly `{writing-plans, extra-skill}` ∪ `CORE_SKILLS` (`new-upstream` absent). A project installed with the five pre-fj-013 core skills (`--skills=` the five names) gains `grill-me` on `update --no-pull` and nothing else.
+- [x] On a symlink project installed with `--skills=writing-plans,extra-skill`, after the catalog gains the core skills and a `new-upstream` skill, `update --no-pull` and `install --update` exit 0 and leave the catalog entries of `.agents/skills/` exactly `{writing-plans, extra-skill}` ∪ `CORE_SKILLS` (`new-upstream` absent). A project installed with the five pre-fj-013 core skills (`--skills=` the five names) gains `grill-me` on `update --no-pull` and nothing else.
   - Test: `test_symlink_update_keeps_installed_skills_plus_core[update|install-update]`, `test_update_adds_grill_me_to_five_skill_project`
-- [ ] On a vendor project (fj-012 `vendor_repo` fixture, clean `develop`), after the catalog gains the core skills and `skills/writing-plans/SKILL.md` changes, `update --spine-dir=<clone> --no-pull` exits 0, leaves the entries exactly `{writing-plans}` ∪ `CORE_SKILLS` and copies the new `SKILL.md` content.
+- [x] On a vendor project (fj-012 `vendor_repo` fixture, clean `develop`), after the catalog gains the core skills and `skills/writing-plans/SKILL.md` changes, `update --spine-dir=<clone> --no-pull` exits 0, leaves the entries exactly `{writing-plans}` ∪ `CORE_SKILLS` and copies the new `SKILL.md` content.
   - Test: `test_vendor_update_keeps_installed_skills_plus_core`
-- [ ] Without a skill flag, a plain `install --symlink` re-run keeps the installed set plus the core, and `install --force` converting a symlink project to vendor does too (real directories for `writing-plans`, `extra-skill` and the core skills; `new-upstream` absent).
+- [x] Without a skill flag, a plain `install --symlink` re-run keeps the installed set plus the core, and `install --force` converting a symlink project to vendor does too (real directories for `writing-plans`, `extra-skill` and the core skills; `new-upstream` absent).
   - Test: `test_install_rerun_keeps_installed_skills_plus_core`, `test_install_force_conversion_keeps_installed_skills_plus_core`
-- [ ] A project whose `.agents/skills/` holds no catalog skill (only workflow bundles) gets exactly the six core skills on `update --no-pull`, and a core skill removed with `install --remove-skill=grill-me` is back after the next `update --no-pull`; an explicit selection on update still replaces the set: `install --update --core` trims a project to the six, `install --update --skills=writing-plans` removes other catalog skills and keeps the workflow bundles.
+- [x] A project whose `.agents/skills/` holds no catalog skill (only workflow bundles) gets exactly the six core skills on `update --no-pull`, and a core skill removed with `install --remove-skill=grill-me` is back after the next `update --no-pull`; an explicit selection on update still replaces the set: `install --update --core` trims a project to the six, `install --update --skills=writing-plans` removes other catalog skills and keeps the workflow bundles.
   - Test: `test_update_without_catalog_skills_installs_core`, `test_update_restores_removed_core_skill`, `test_install_update_core_flag_trims_to_core`, `test_update_keeps_workflow_skill_and_removes_legacy_workflow` (first install now `--skills=all`)
-- [ ] README, AGENTS.md, both skills policies and `commands/spine-update.md` describe the six-skill core as the default and `update` keeping installed skills plus the core: README lacks `full skill catalog` and `minimal 5-skill`; AGENTS.md lacks `Trial skill (opt-in)` and `add-skill=grill-me --project-root=.`; the `### Core obrigatório` section of both policies names every `CORE_SKILLS` entry; the full suite passes.
+- [x] README, AGENTS.md, both skills policies and `commands/spine-update.md` describe the six-skill core as the default and `update` keeping installed skills plus the core: README lacks `full skill catalog` and `minimal 5-skill`; AGENTS.md lacks `Trial skill (opt-in)` and `add-skill=grill-me --project-root=.`; the `### Core obrigatório` section of both policies names every `CORE_SKILLS` entry; the full suite passes.
   - Test: `test_readme_documents_core_default`, `test_agents_md_documents_core_default`, `test_skills_policy_core_lists_core_skills[template|spine]`, `test_spine_update_documents_kept_skills`; `python3 -m pytest tests -q`
 
 ## Test Strategy
@@ -162,21 +162,43 @@ If execution stops midway (blocker, end of session), append a `resume` entry wit
 
 When nothing deviated, keep a single line: `No deviations from plan.`
 
+- 2026-12-08 — deviation — Refresh check against fj-011 and fj-012 (delivery summaries and notes): `_options_from`, `Options.skills = "all"`, `resolve_skills` and the `run_install` / `run_vendor` selection calls still match the plan; fj-012's out-of-scope note (vendor `update` installs every catalog skill) is exactly this task's fix. Small fix: Inputs pointed at `active_tasks/fj-011-…` and `active_tasks/fj-012-…`, now in `completed_tasks/`; paths corrected. No scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — out-of-scope — README § MkDocs (`python3 .spine/scripts/spine.py install --update` at the prompt sentence and the `# or:` line) and `commands/spine-update.md` (`# or: python3 .spine/scripts/spine.py install --update`, and the Memory Bank v2.1 migration line) still suggest `install --update` from `.spine`, which stops on a vendor project with the clone command. That is layout wording (fj-011/fj-012 own it per this plan), not skill-default wording; left for fj-014, which rewrites the layout docs when `--copy` / `--rsync` leave. → suggested task (fj-014 docs)
+- 2026-12-08 — deviation — Minor: in `run_vendor` the `select_skills` call sits right after the `--spine-dir points at the project's vendored .spine` guard (still before the `_symlink_mode_detected` / `_drop_symlink_hubs` block), not immediately after `source` is resolved, so a refused run computes nothing. The `list_skills` header change landed with Task 2 instead of Task 3. No scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — out-of-scope — Open point from the plan, unchanged: `install_skills` in update mode still removes project-local non-catalog directories under `.agents/skills/` (the old `all` default did too). Keeping them would need a rule for what counts as project-local; not done. → suggested task (open point for the pilot)
+
 ## Execution evidence
 
 (Written by `/spine-execute` before `status: REVIEW`. Never paste secrets, tokens, keys, or credentials — redact them and point to where the raw output is stored.)
 
 **Tests executed:**
 
-- `[command]`
+- `python3 -m pytest tests/unit/test_spine_cli.py -q -k "core_skills or empty_selection"` (Task 1, red then green)
+- `python3 -m pytest tests/unit/test_spine_cli.py -q` (Task 2, red then green)
+- `python3 -m pytest tests/unit/test_spine_cli.py -q -k "documents_core_default or policy_core or kept_skills"` (Task 3, red then green)
+- `python3 -m pytest tests -q`
+- `python3 scripts/spine_validate.py memory`
 
 **Test results:**
 
-- [passed/failed counts, notable failures and how they were resolved]
+- Task 1: `test_core_skills_match_constant` and `test_resolve_skills_empty_selection_is_core` failed first, then passed; `test_core_skills_exist_in_catalog` passed (the six skills exist in `skills/`).
+- Task 2: 10 of 13 new behaviour tests failed first (default still `all`); `test_update_restores_removed_core_skill`, `test_install_skills_all_installs_whole_catalog` and `test_install_update_core_flag_trims_to_core` already passed under `all`; all pass after `select_skills`.
+- Task 3: the 5 doc tests failed first, then passed after the doc edits.
+- Full suite: 932 passed (912 before; 20 new tests, `test_core_skills_match_constant` and `test_update_keeps_workflow_skill_and_removes_legacy_workflow` updated).
+- `spine_validate.py memory`: OK, within budget.
 
-**Manual / external evidence:** (one entry per run; omit when none)
+**Manual / external evidence:**
 
-- Who ran it: [person or agent] | When: YYYY-MM-DD | Commit/branch: [sha or branch]
-  - Command: `[command or procedure]`
-  - Summary: [observed result]
-  - Raw output: [path, CI link, or ticket — not pasted inline]
+- Who ran it: agent | When: 2026-12-08 | Commit/branch: feature/fj-013-core-skill-default (uncommitted working tree)
+  - Command: in a fresh scratch git repo on `develop`: `python3 <clone>/scripts/spine.py install --project-root=<scratch> --no-mkdocs-prompt`; `python3 <scratch>/.spine/scripts/spine.py install --add-skill=python-patterns`; commit; `python3 <clone>/scripts/spine.py update --project-root=<scratch> --no-pull --no-mkdocs-prompt`
+  - Summary: install exit 0 with exactly the six core skills under `.agents/skills/` besides the `spine-*` bundles; after `--add-skill` and `update` (exit 0) the seven skills remain and no other catalog skill was added; the only changed path was `.spine-vendor`.
+  - Raw output: session scratchpad logs (not kept)
+
+## Delivery summary
+
+`install` now installs the six-skill core (the former five plus `grill-me`) by default instead of the whole catalog, and every run without a skill flag (`update`, `install --update`, a plain re-run, the `install --force` vendor conversion) keeps the catalog skills already in `.agents/skills/` plus the core, adding nothing else. New `select_skills` and `installed_catalog_skills` in `scripts/spine_cli/skills.py` back `run_install` and `run_vendor` (selection read before the symlink hubs are dropped); `Options.skills` defaults to `""`, which `resolve_skills` reads as `core`; `--skills=all` and explicit lists still replace the set. README, AGENTS.md, both skills policies (`grill-me` leaves trial for Core obrigatório) and `/spine-update` describe it. Delivery entry: `ledger/deliveries/2026-12-08-fj-013-core-skill-default.md`.
+
+- **Evidence (from `## Execution evidence`):** `python3 -m pytest tests -q` 932 passed (912 before; 20 new tests, two updated), each task's new tests red first; `spine_validate.py memory` OK; manual scratch-repo vendor install gave exactly the six core skills, and after `--add-skill=python-patterns` an `update` from the clone kept the seven and added nothing else (agent, 2026-12-08, scratchpad logs not kept).
+- **Notes promoted:** two minor deviations (refresh-check path fix; `select_skills` placed after the vendored-copy guard) stay in the task; out-of-scope MkDocs lines still suggesting `.spine/scripts/spine.py install --update` → suggested for fj-014 docs; out-of-scope `install_skills` update-mode removal of project-local skill directories → open point for the pilot.
+- **Learnings and decisions:** none; the behaviour is decision item 6 of `DEC 2026-12-07-vendor-default-install`.
+- **Idea Bank:** I46 stays In Progress (open tasks remain)

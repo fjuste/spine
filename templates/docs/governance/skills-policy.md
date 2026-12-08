@@ -7,14 +7,14 @@ Reduzir complexidade operacional e manter somente skills com valor recorrente no
 
 ## Instalação vs allowlist (Spine v1.3+)
 
-- **Installed** (`python3 .spine/scripts/spine.py install`): symlinks the full skill catalog by default. Use `--core` for the minimal 5-skill profile, or `--remove-skill` to trim disk symlinks.
+- **Installed** (`python3 .spine/scripts/spine.py install`): installs the six core skills by default (also `--core`); `--skills=all` installs the whole catalog. `update` keeps the skills already installed plus the core and adds nothing else; `install --add-skill=<name>` adds one, `--remove-skill` trims a non-core one.
 - **Active allowlist** (below): which skills agents should invoke in workflow (target 5–8). Installation breadth and operational allowlist are separate concerns.
 
 ## Modelo de Curadoria
 - **Allowlist ativa**: skills liberadas para uso padrão.
 - **Trial**: skills novas testadas por 2 ciclos.
 - **Bloqueadas por padrão**: todas as demais skills fora da allowlist.
-- **Limite por projeto**: manter entre 5 e 8 skills ativas para reduzir ruído (core obrigatório + skills de domínio/workflow opt-in). Skills Trial instaladas, como `grill-me`, **contam** nesse limite.
+- **Limite por projeto**: manter entre 5 e 8 skills ativas para reduzir ruído (core obrigatório + skills de domínio/workflow opt-in).
 - **Ferramentas complementares**: utilitários externos podem ser adotados por projeto consumidor sem virar dependência obrigatória do framework.
 
 ## Critérios de Entrada na Allowlist
@@ -35,6 +35,8 @@ Reduzir complexidade operacional e manter somente skills com valor recorrente no
 - `test-driven-development`
 - `systematic-debugging`
 - `verification-before-completion`
+- `grill-me` — descoberta iterativa antes de `@writing-plans` em `/spine-plan` (escopo ambíguo, multi-domínio ou opt-in explícito). Inclui domain awareness: desafia termos contra `docs/memory/global/domain-glossary.md`, afia linguagem vaga, stress-testa cenários, cruza código com afirmações do usuário, e promove termos/decisões para o memory bank. Part of the core: `install` and `update` install it.
+  - **Não substitui** `writing-plans` nem `handoff-protocol`: `grill-me` resolve decisões antes do plano; `writing-plans` estrutura tarefas; `handoff-protocol` governa repasse entre agentes na execução.
 
 ### Trial (entrada)
 - Skill nova entra como `Trial` por 2 ciclos.
@@ -44,10 +46,7 @@ Reduzir complexidade operacional e manter somente skills com valor recorrente no
   - ausência de conflito com skills já ativas
 
 ### Trial (Workflow — planejamento)
-- `grill-me` — descoberta iterativa antes de `@writing-plans` em `/spine-plan` (escopo ambíguo, multi-domínio ou opt-in explícito). Inclui domain awareness: desafia termos contra `docs/memory/global/domain-glossary.md`, afia linguagem vaga, stress-testa cenários, cruza código com afirmações do usuário, e promove termos/decisões para o memory bank. Instalar com `python3 .spine/scripts/spine.py install --add-skill=grill-me`.
-- `project-kickoff` — kickoff interview for a greenfield repo (product, reference products, scope, stack, hosting, security), written into `docs/memory/global/`. `/spine-bootstrap` loads it from `.spine/skills/project-kickoff/` when `spine_validate.py bootstrap` prints `greenfield: yes`, so it needs no install and is not part of the core profile; the default `all` profile installs it for manual use. Reuses the `grill-me` protocol from `.spine/skills/grill-me/`.
-- **Promoção prevista:** após 2 ciclos de Trial com critérios atendidos, mover para **Workflow e Qualidade** (permanece opt-in por projeto; não entra no core).
-- **Não substitui** `writing-plans` nem `handoff-protocol`: `grill-me` resolve decisões antes do plano; `writing-plans` estrutura tarefas; `handoff-protocol` governa repasse entre agentes na execução.
+- `project-kickoff` — kickoff interview for a greenfield repo (product, reference products, scope, stack, hosting, security), written into `docs/memory/global/`. `/spine-bootstrap` loads it from `.spine/skills/project-kickoff/` when `spine_validate.py bootstrap` prints `greenfield: yes`, so it needs no install and is not part of the core profile; `install --add-skill=project-kickoff` (or `--skills=all`) installs it for manual use. Reuses the `grill-me` protocol from `.spine/skills/grill-me/`.
 
 ## Perfis por Stack
 
@@ -91,7 +90,6 @@ Reduzir complexidade operacional e manter somente skills com valor recorrente no
 - `gitflow`
 - `testing-guidelines`
 - `handoff-protocol`
-- `grill-me` (após promoção de Trial; opcional — ver Diretriz Operacional: Planejamento)
 - `documentation-driven-development` (quando MkDocs ativo no projeto; opcional — ver [README § Optional: MkDocs](https://github.com/fjuste/spine#optional-mkdocs))
 
 ### Frontend Assistido (principal)
@@ -162,11 +160,9 @@ Use esta regra curta para evitar ambiguidade e overengineering:
 ## Processo Mensal de Revisão
 1. Listar skills efetivamente usadas no mês (frequência e contexto).
    - Para Playwright, usar os registros do `/spine-harvest` (skill escolhida, motivo e evidência de ganho).
-   - Para planejamento (`grill-me`), contar sessões em que `## Discovery notes` foi preenchido em `docs/memory/active_tasks/` ou o usuário registrou opt-in/opt-out explícito em `/spine-plan`. Incluir atualizações a `domain-glossary.md` e entradas em `ledger/decisions/` originadas de sessões de grill.
 2. Confirmar quais skills reduziram tempo/retrabalho.
 3. Remover as não recorrentes ou redundantes.
 4. Promover/demover Trial conforme critérios objetivos.
-   - `grill-me`: promover para Workflow e Qualidade se ≥2 usos úteis em 30 dias **e** planos resultantes tiverem menos retrabalho de escopo (menos splits tardios, menos critérios de aceite reescritos pós-execução).
 5. Atualizar este documento.
 
 ## Sincronização em Projetos Consumidor

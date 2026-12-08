@@ -73,6 +73,8 @@ python3 ~/Workspace/ide/spine/scripts/spine.py install --no-pre-commit
 
 `install` copies Spine into `.spine/` (no nested `.git`), writes the IDE trees as real files, seeds `docs/`, merges `opencode.json`, writes the `.spine-vendor` marker and installs the git pre-commit memory check (see **Pre-commit memory check**). Use `--spine-dir=PATH` if the clone is not the repo that contains `spine.py`, `--no-pre-commit` to skip the hook, or `--dry-run` to preview. `vendor` is an alias of the default `install`.
 
+A new project gets the six core skills (see **Skill Governance**); `--skills=all` installs the whole catalog and `install --add-skill=<name>` adds one later.
+
 Other layouts, Linux and macOS only: `--symlink` links `.spine` to the clone and wires the IDE trees with symlinks; `--copy` writes physical IDE files and keeps `.spine` as a symlink; `--rsync` populates `.spine` as a real directory and wires IDEs with relative symlinks. On Windows, `--symlink`, `--copy` and `--rsync` are refused. See **Windows** below.
 
 A project that already uses symlink wiring keeps it: `update` and `install --update` leave `.spine` a symlink and print one `HINT:` line. Convert it to the vendor layout only on purpose, with `install --force` (see **Vendor install (default)**).
@@ -210,7 +212,7 @@ Vendor mode copies Spine into `.spine/` (no nested `.git`) and materializes `.ag
 ```bash
 cd /path/to/consumer-project
 python3 /path/to/spine/scripts/spine.py install
-# minimal skills: add --core; no pre-commit hook: add --no-pre-commit
+# no pre-commit hook: add --no-pre-commit
 ```
 
 On Windows, see **Windows** below.
@@ -410,7 +412,7 @@ Removes only the block; the hook file is deleted when nothing else remains. `pyt
 | Ran `bash install.sh` (global mode, removed in v1.3) | Remove Spine symlinks under `~/.cursor/`, `~/.config/opencode/`, `~/.claude/` if no longer wanted |
 | Ask agent in `~/.config/opencode/agents/` | Remove global symlink: `rm ~/.config/opencode/agents/ask.md`; use per-project `.opencode/agents/` via `python3 .spine/scripts/spine.py install` |
 | Consumer without `.spine` | Run `python3 /path/to/spine/scripts/spine.py install` once from the project root. That creates `.spine` and wires the IDE trees. |
-| Core-only skill symlinks | `python3 .spine/scripts/spine.py update` adds remaining skills (default is now `all`) |
+| Core-only skill symlinks | Nothing to do: `update` keeps the installed skills and adds `grill-me`, the sixth core skill |
 
 ### Migrating opencode.json (6 rules → 3)
 
@@ -536,9 +538,10 @@ Available agents:
 
 ## Skill Governance
 
-- `spine.py install` installs the **full skill catalog** by default (copies in the default vendor mode, symlinks with `--symlink`); use `--core` for the minimal 5-skill profile.
-- **Active allowlist** (5–8 skills in workflow) is governed by `docs/governance/skills-policy.md` — not by omitting symlinks unless you choose `--core` or `--remove-skill`.
-- Add trial skills with `python3 .spine/scripts/spine.py install --add-skill=NAME`.
+- `spine.py install` installs the six **core skills** by default (copies in the default vendor mode, symlinks with `--symlink`): `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `grill-me`. `--core` selects the same set; `--skills=all` installs the whole catalog.
+- `update` and `install --update` keep the skills already in `.agents/skills/`, add any missing core skill and nothing else. An explicit `install --update --skills=...` (or `--core`) replaces the set.
+- **Active allowlist** (5–8 skills in workflow) is governed by `docs/governance/skills-policy.md`.
+- Add a skill with `python3 .spine/scripts/spine.py install --add-skill=NAME`; remove a non-core one with `--remove-skill=NAME` (a removed core skill comes back on the next `update`).
 
 ## Operational Workflow
 
@@ -608,6 +611,7 @@ flowchart TD
 - Git pre-commit memory check (`spine_validate.py staged`), installed by default by `install`; `--no-pre-commit` skips it
 - Vendor is the default `install` on every OS: `.spine/` is a real directory and the IDE trees are real files. `install --symlink` keeps symlink wiring (not on Windows); symlink projects keep it on `update` with a `HINT:` and convert only with `install --force`. MkDocs works in vendor mode
 - Vendor update from the clone: `spine.py update --project-root=<project>` refreshes a vendor project (clean `develop` in a git work tree required, `git pull --ff-only` of the clone), never commits and prints the `chore: update vendored Spine` commit line; run from a vendored `.spine` it prints the command to run from the clone. `vendor --update` is an alias
+- Core skill default: `install` installs the six core skills (the former five plus `grill-me`) instead of the whole catalog; `update` keeps the installed skills, adds any missing core skill and nothing else; `--skills=all` installs the catalog
 - Self-install: the Spine repository dogfoods its own wiring without versioning it; Spine's memory bank in `docs/` is now public
 
 **v2.2.0** — Cross-platform installer and execution record.

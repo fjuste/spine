@@ -24,7 +24,7 @@ from spine_cli.paths import (
     resolve_spine_dir,
     same_path,
 )
-from spine_cli.skills import resolve_skills
+from spine_cli.skills import select_skills
 from spine_cli.vendor_copy import copy_rsync_tree, write_canonical_source
 from spine_cli.wiring import (
     add_one_skill,
@@ -347,7 +347,9 @@ def run_install(options: Options) -> int:
         if options.dry_run:
             print("Mode: dry-run (preview only)")
 
-        skill_names = resolve_skills(content if content.is_dir() else spine, options.skills)
+        skill_names = select_skills(
+            project, content if content.is_dir() else spine, options.skills
+        )
         print("\nSkills to install:")
         for name in skill_names:
             print(f"  - {name}")
@@ -516,6 +518,7 @@ def run_vendor(options: Options) -> int:
                 f"--spine-dir points at the project's vendored .spine ({dest}).\n"
                 "       Pass the upstream Spine clone path."
             )
+        skill_names = select_skills(project, source, options.skills)
         if _symlink_mode_detected(project):
             if not options.force:
                 die(
@@ -533,7 +536,6 @@ def run_vendor(options: Options) -> int:
         delete = options.update_mode or (dest.exists() and not dest.is_symlink())
         copy_vendor_tree(source, dest, log, delete=delete)
         content = source if log.dry_run or not dest.is_dir() else dest
-        skill_names = resolve_skills(source, options.skills)
         install_skills(
             project,
             content,

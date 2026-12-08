@@ -22,7 +22,9 @@ class Options:
         force: Replace conflicts and convert modes.
         dry_run: Preview without writing.
         update_mode: Reconcile wiring and drop dangling links.
-        skills: ``all``, ``core``, or a comma-separated list.
+        skills: ``all``, ``core``, or a comma-separated list. Empty (no
+            ``--skills`` or ``--core``) keeps the installed catalog skills plus
+            the core, which is exactly the core for a new project.
         add_skill: Install one skill and return.
         remove_skill: Remove one skill and return.
         list_skills: Print the skill catalog and return.
@@ -49,7 +51,7 @@ class Options:
     force: bool = False
     dry_run: bool = False
     update_mode: bool = False
-    skills: str = "all"
+    skills: str = ""
     add_skill: str = ""
     remove_skill: str = ""
     list_skills: bool = False

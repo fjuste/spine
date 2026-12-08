@@ -12,6 +12,7 @@ CORE_SKILLS: tuple[str, ...] = (
     "test-driven-development",
     "systematic-debugging",
     "verification-before-completion",
+    "grill-me",
 )
 
 CORE_RULES: tuple[str, ...] = (

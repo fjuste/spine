@@ -27,6 +27,7 @@ Reduzir complexidade operacional e manter somente skills com valor recorrente no
 - `test-driven-development`
 - `systematic-debugging`
 - `verification-before-completion`
+- `grill-me`
 
 ### Trial (entrada)
 - Skill nova entra como `Trial` por 2 ciclos.

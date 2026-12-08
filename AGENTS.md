@@ -146,7 +146,6 @@ _Applies to consumer application code._
 
 ```bash
 python3 scripts/spine.py install --core --project-root=.
-python3 scripts/spine.py install --add-skill=grill-me --project-root=.   # optional
 ```
 
 The installer detects the self-install (project root is the Spine clone) and keeps `.spine`, `.agents/`, `.cursor/`, `.claude/` and `.opencode/` ignored, so the framework repo never versions its own wiring. The wired rules and commands are links into the working tree: agents follow whatever branch is checked out, including unfinished rule edits on a feature branch.
@@ -266,11 +265,11 @@ PROJECT_ROOT/
 
 ```bash
 python3 .spine/scripts/spine.py install --list-skills
-python3 .spine/scripts/spine.py install --add-skill=grill-me
+python3 .spine/scripts/spine.py install --add-skill=python-patterns
 python3 .spine/scripts/spine.py install --remove-skill=astro
 python3 .spine/scripts/spine.py install --skills=python-patterns,fastapi-pro
-python3 .spine/scripts/spine.py install --skills=all             # explicit all (default)
-python3 .spine/scripts/spine.py install --skills=core            # minimal 5-skill profile
+python3 .spine/scripts/spine.py install --skills=all             # whole catalog
+python3 .spine/scripts/spine.py install --skills=core            # six-skill core (default for a new project)
 python3 .spine/scripts/spine.py install --update
 python3 .spine/scripts/spine.py install --uninstall
 python3 .spine/scripts/spine.py install --targets=cursor,opencode,claude,antigravity
@@ -282,15 +281,16 @@ python3 .spine/scripts/spine.py update --with-pre-commit  # add the hook to an e
 python3 .spine/scripts/spine.py install --pre-commit-uninstall
 ```
 
-**Core skills** (the `--core` profile):
+**Core skills** (the default profile, also `--core`):
 
 - `writing-plans`
 - `executing-plans`
 - `test-driven-development`
 - `systematic-debugging`
 - `verification-before-completion`
+- `grill-me`
 
-**Trial skill (opt-in):** `grill-me` — conditional discovery before `/spine-plan`; sharpens domain language and promotes terms to `domain-glossary.md`. Install with `--add-skill=grill-me`.
+`update` and `install --update` keep the installed skills, add any missing core skill and nothing else; add one with `install --add-skill=<name>`, remove a non-core one with `--remove-skill`.
 
 **Greenfield kickoff:** `spine_validate.py bootstrap` prints `greenfield: yes|no` (no code outside Spine wiring, `docs/`, README/LICENSE; logic `is_greenfield` in `scripts/spine_validate.py`). On `yes`, `/spine-bootstrap` reads `.spine/skills/project-kickoff/SKILL.md` and interviews the pilot (grill-me protocol, reference products with URLs, stack, hosting, security) in place of the code assessment, filling `global/*` and decision entries. It reads the skill from `.spine`, so it works without installing it or grill-me; it never writes `roadmap.md`, tasks or code.
 

@@ -13,6 +13,8 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import spine  # noqa: E402
 from spine_cli.constants import CORE_SKILLS, DOCS_SEED_PATHS  # noqa: E402
+from spine_cli.skills import resolve_skills  # noqa: E402
+from spine_cli.workflow_skills import workflow_names  # noqa: E402
 
 REMOVED_SHELL = (
     "install.sh",
@@ -338,8 +340,21 @@ def test_core_skills_match_constant() -> None:
         "test-driven-development",
         "systematic-debugging",
         "verification-before-completion",
+        "grill-me",
     )
     assert "docs/memory/ledger/learnings/INDEX.md" in DOCS_SEED_PATHS
+
+
+def test_core_skills_exist_in_catalog() -> None:
+    for name in CORE_SKILLS:
+        assert (REPO_ROOT / "skills" / name / "SKILL.md").is_file(), name
+
+
+def test_resolve_skills_empty_selection_is_core(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    _spine_fixture(source)
+    assert resolve_skills(source, "") == list(CORE_SKILLS)
+    assert resolve_skills(source, "core") == list(CORE_SKILLS)
 
 
 def test_operational_shell_scripts_are_gone() -> None:
@@ -431,7 +446,7 @@ def test_update_keeps_workflow_skill_and_removes_legacy_workflow(tmp_path: Path)
     extra.mkdir()
     (extra / "SKILL.md").write_text("# extra\n", encoding="utf-8")
     project.mkdir()
-    assert _install_default(project, source, "--symlink") == 0
+    assert _install_default(project, source, "--symlink", "--skills=all") == 0
     assert (project / ".agents" / "skills" / "extra-skill").is_symlink()
     assert (project / ".agents" / "skills" / "spine-plan" / "SKILL.md").is_file()
 
@@ -1237,3 +1252,240 @@ def test_symlink_update_skips_vendor_checks(tmp_path: Path, isolated_git_config:
 
     assert _vendor_update(project, "--no-pull") == 0
     assert (project / ".spine").is_symlink()
+
+
+# =============================================================================
+# Core skill default (new projects get the core; update keeps installed + core)
+# =============================================================================
+
+FIVE_CORE_SKILLS = CORE_SKILLS[:5]
+
+
+def _add_skills(source: Path, *names: str) -> None:
+    for name in names:
+        skill = source / "skills" / name
+        skill.mkdir(parents=True, exist_ok=True)
+        (skill / "SKILL.md").write_text(f"# {name}\n", encoding="utf-8")
+
+
+def _catalog_fixture(source: Path) -> None:
+    """Spine fixture whose catalog holds every core skill plus ``extra-skill``."""
+    _spine_fixture(source)
+    _add_skills(source, *CORE_SKILLS, "extra-skill")
+
+
+def _catalog_entries(project: Path, source: Path) -> set[str]:
+    """Names under ``.agents/skills`` that are not ``/spine-*`` workflow bundles."""
+    hub = project / ".agents" / "skills"
+    return {child.name for child in hub.iterdir()} - set(workflow_names(source))
+
+
+def _symlink_update(project: Path) -> int:
+    return spine.main(
+        ["update", "--project-root", str(project), "--no-pull", "--no-mkdocs-prompt"]
+    )
+
+
+@pytest.mark.parametrize("layout", ["vendor", "symlink"])
+def test_fresh_install_installs_exactly_core_skills(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: str
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    extra = ("--symlink",) if layout == "symlink" else ()
+
+    assert _install_default(project, source, *extra) == 0
+
+    assert _catalog_entries(project, source) == set(CORE_SKILLS)
+    assert (project / ".agents" / "skills" / "spine-plan" / "SKILL.md").is_file()
+
+
+def test_core_flag_matches_default_selection(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    _catalog_fixture(source)
+    default_project = tmp_path / "default"
+    core_project = tmp_path / "core"
+    default_project.mkdir()
+    core_project.mkdir()
+
+    assert _install_default(default_project, source, "--symlink") == 0
+    assert _install_default(core_project, source, "--symlink", "--core") == 0
+
+    assert _catalog_entries(core_project, source) == set(CORE_SKILLS)
+    assert _catalog_entries(core_project, source) == _catalog_entries(default_project, source)
+
+
+def test_install_skills_all_installs_whole_catalog(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+
+    assert _install_default(project, source, "--symlink", "--skills=all") == 0
+
+    assert _catalog_entries(project, source) == set(CORE_SKILLS) | {"extra-skill"}
+
+
+@pytest.mark.parametrize("command", ["update", "install-update"])
+def test_symlink_update_keeps_installed_skills_plus_core(tmp_path: Path, command: str) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    _add_skills(source, "extra-skill")
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=writing-plans,extra-skill") == 0
+    _add_skills(source, *CORE_SKILLS, "new-upstream")
+
+    if command == "update":
+        code = _symlink_update(project)
+    else:
+        code = _install_default(project, source, "--symlink", "--update")
+
+    assert code == 0
+    assert _catalog_entries(project, source) == {"writing-plans", "extra-skill"} | set(CORE_SKILLS)
+
+
+def test_update_adds_grill_me_to_five_skill_project(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=" + ",".join(FIVE_CORE_SKILLS)) == 0
+    assert _catalog_entries(project, source) == set(FIVE_CORE_SKILLS)
+
+    assert _symlink_update(project) == 0
+
+    assert _catalog_entries(project, source) == set(CORE_SKILLS)
+
+
+def test_vendor_update_keeps_installed_skills_plus_core(vendor_repo: tuple[Path, Path]) -> None:
+    source, project = vendor_repo
+    _add_skills(source, *CORE_SKILLS, "new-upstream")
+    (source / "skills" / "writing-plans" / "SKILL.md").write_text("# skill v2\n", encoding="utf-8")
+
+    assert _vendor_update(project, "--spine-dir", str(source), "--no-pull") == 0
+
+    assert _catalog_entries(project, source) == {"writing-plans"} | set(CORE_SKILLS)
+    skill = project / ".agents" / "skills" / "writing-plans" / "SKILL.md"
+    assert skill.read_text(encoding="utf-8") == "# skill v2\n"
+
+
+def test_install_rerun_keeps_installed_skills_plus_core(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    _add_skills(source, "extra-skill")
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=writing-plans,extra-skill") == 0
+    _add_skills(source, *CORE_SKILLS, "new-upstream")
+
+    assert _install_default(project, source, "--symlink") == 0
+
+    assert _catalog_entries(project, source) == {"writing-plans", "extra-skill"} | set(CORE_SKILLS)
+
+
+def test_install_force_conversion_keeps_installed_skills_plus_core(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    _add_skills(source, "extra-skill")
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=writing-plans,extra-skill") == 0
+    _add_skills(source, *CORE_SKILLS, "new-upstream")
+
+    assert _install_default(project, source, "--force") == 0
+
+    assert (project / ".spine-vendor").is_file()
+    entries = _catalog_entries(project, source)
+    assert entries == {"writing-plans", "extra-skill"} | set(CORE_SKILLS)
+    for name in entries:
+        entry = project / ".agents" / "skills" / name
+        assert entry.is_dir() and not entry.is_symlink(), name
+
+
+def test_update_without_catalog_skills_installs_core(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=writing-plans") == 0
+    assert _install_default(project, source, "--remove-skill=writing-plans") == 0
+    assert _catalog_entries(project, source) == set()
+
+    assert _symlink_update(project) == 0
+
+    assert _catalog_entries(project, source) == set(CORE_SKILLS)
+
+
+def test_update_restores_removed_core_skill(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink") == 0
+    assert _install_default(project, source, "--remove-skill=grill-me") == 0
+    assert not (project / ".agents" / "skills" / "grill-me").exists()
+
+    assert _symlink_update(project) == 0
+
+    assert (project / ".agents" / "skills" / "grill-me").exists()
+
+
+def test_install_update_core_flag_trims_to_core(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=all") == 0
+    assert "extra-skill" in _catalog_entries(project, source)
+
+    assert _install_default(project, source, "--symlink", "--update", "--core") == 0
+
+    assert _catalog_entries(project, source) == set(CORE_SKILLS)
+
+
+def test_readme_documents_core_default() -> None:
+    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "--skills=all" in text
+    assert "grill-me" in text
+    for stale in ("full skill catalog", "minimal 5-skill", "default is now `all`"):
+        assert stale not in text, stale
+
+
+def test_agents_md_documents_core_default() -> None:
+    text = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert "Trial skill (opt-in)" not in text
+    assert "add-skill=grill-me --project-root=." not in text
+    core_section = text.split("**Core skills**", 1)[1].split("\n\n", 2)[1]
+    for name in CORE_SKILLS:
+        assert f"`{name}`" in core_section, name
+
+
+def _policy_core_section(text: str) -> str:
+    return text.split("### Core obrigatório", 1)[1].split("\n### ", 1)[0]
+
+
+@pytest.mark.parametrize(
+    "relative",
+    ["templates/docs/governance/skills-policy.md", "docs/governance/skills-policy.md"],
+    ids=["template", "spine"],
+)
+def test_skills_policy_core_lists_core_skills(relative: str) -> None:
+    text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+    core = _policy_core_section(text)
+    for name in CORE_SKILLS:
+        assert name in core, name
+    if relative.startswith("templates/"):
+        assert "install --add-skill=grill-me" not in text
+        assert "full skill catalog by default" not in text
+
+
+def test_spine_update_documents_kept_skills() -> None:
+    text = (REPO_ROOT / "commands" / "spine-update.md").read_text(encoding="utf-8")
+    assert "install --add-skill=" in text
