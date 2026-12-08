@@ -1400,6 +1400,117 @@ def test_install_update_core_flag_trims_to_core(tmp_path: Path) -> None:
     assert _catalog_entries(project, source) == set(CORE_SKILLS)
 
 
+LOCAL_SKILL = "project-local-skill"
+
+
+def _add_local_skill(project: Path, *trees: str) -> None:
+    """Write a project-local skill (not in the Spine catalog) under each skill tree."""
+    for tree in trees:
+        skill = project / tree / LOCAL_SKILL
+        skill.mkdir(parents=True, exist_ok=True)
+        (skill / "SKILL.md").write_text("# local\n", encoding="utf-8")
+
+
+def _has_local_skill(project: Path, tree: str) -> bool:
+    return (project / tree / LOCAL_SKILL / "SKILL.md").is_file()
+
+
+@pytest.mark.parametrize("command", ["update", "install-update"])
+def test_update_keeps_project_local_skill(tmp_path: Path, command: str) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink") == 0
+    _add_local_skill(project, ".agents/skills")
+
+    if command == "update":
+        code = _symlink_update(project)
+    else:
+        code = _install_default(project, source, "--symlink", "--update")
+
+    assert code == 0
+    assert _has_local_skill(project, ".agents/skills")
+
+
+def test_vendor_update_keeps_project_local_skill(vendor_repo: tuple[Path, Path]) -> None:
+    source, project = vendor_repo
+    trees = (".agents/skills", ".claude/skills", ".cursor/skills")
+    _add_local_skill(project, *trees)
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "local skill")
+
+    assert _vendor_update(project, "--spine-dir", str(source), "--no-pull") == 0
+
+    for tree in trees:
+        assert _has_local_skill(project, tree), tree
+
+
+def test_vendor_update_keeps_local_skill_copies_in_ide_trees(
+    vendor_repo: tuple[Path, Path],
+) -> None:
+    source, project = vendor_repo
+    _add_local_skill(project, ".agents/skills", ".claude/skills", ".cursor/skills")
+    for tree in (".claude/skills", ".cursor/skills"):
+        (project / tree / LOCAL_SKILL / "SKILL.md").write_text("# newer\n", encoding="utf-8")
+    seed_only = project / ".agents" / "skills" / "hub-only-skill"
+    seed_only.mkdir()
+    (seed_only / "SKILL.md").write_text("# hub only\n", encoding="utf-8")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "local skills")
+    (source / "skills" / "writing-plans" / "SKILL.md").write_text("# skill v2\n", encoding="utf-8")
+
+    assert _vendor_update(project, "--spine-dir", str(source), "--no-pull") == 0
+
+    for tree in (".claude/skills", ".cursor/skills"):
+        local = project / tree / LOCAL_SKILL / "SKILL.md"
+        assert local.read_text(encoding="utf-8") == "# newer\n", tree
+        seeded = project / tree / "hub-only-skill" / "SKILL.md"
+        assert seeded.read_text(encoding="utf-8") == "# hub only\n", tree
+        catalog = project / tree / "writing-plans" / "SKILL.md"
+        assert catalog.read_text(encoding="utf-8") == "# skill v2\n", tree
+
+
+def test_core_trim_removes_catalog_skill_and_keeps_local_skill(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=all") == 0
+    _add_local_skill(project, ".agents/skills")
+
+    assert _install_default(project, source, "--symlink", "--update", "--core") == 0
+
+    assert not (project / ".agents" / "skills" / "extra-skill").exists()
+    assert _has_local_skill(project, ".agents/skills")
+
+
+def test_dry_run_update_lists_catalog_skill_removals(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _catalog_fixture(source)
+    project.mkdir()
+    assert _install_default(project, source, "--symlink", "--skills=all") == 0
+    _add_local_skill(project, ".agents/skills")
+    capsys.readouterr()
+
+    code = _install_default(project, source, "--symlink", "--update", "--core", "--dry-run")
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "Would remove skill (not in selection): extra-skill" in out
+    assert LOCAL_SKILL not in out
+    assert (project / ".agents" / "skills" / "extra-skill").exists()
+
+
+def test_docs_state_update_keeps_local_skills() -> None:
+    for relative in ("commands/spine-update.md", "README.md"):
+        text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+        assert "never removes project-local skills" in text, relative
+
+
 def test_readme_documents_core_default() -> None:
     text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert "--skills=all" in text

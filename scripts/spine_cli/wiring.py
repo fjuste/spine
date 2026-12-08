@@ -166,6 +166,40 @@ def copy_tree(src: Path, dest: Path, log: Log, *, force: bool, copy_mode: bool) 
     shutil.copytree(src, dest, symlinks=True, dirs_exist_ok=True)
 
 
+def mirror_skill_hub(hub: Path, dest: Path, content: Path, log: Log, *, force: bool) -> None:
+    """Copy the skill hub into an IDE skill tree without touching project-local skills.
+
+    Spine-owned entries (catalog skills and ``/spine-*`` workflow bundles) are
+    refreshed from ``hub``. Any other entry is copied only when ``dest`` lacks
+    it, so a project-local skill already in ``dest`` keeps its own content.
+
+    Args:
+        hub: ``.agents/skills`` of the consumer project.
+        dest: ``.claude/skills`` or ``.cursor/skills``.
+        content: Spine tree that holds ``skills/`` and ``commands/``.
+        log: Progress logger.
+        force: Replace a symlink at ``dest``.
+    """
+    if dest.is_symlink() or not dest.is_dir():
+        copy_tree(hub, dest, log, force=force, copy_mode=True)
+        return
+    if not hub.is_dir():
+        log.warn(f"Source missing, skip: {hub}")
+        return
+    owned = set(available_skills(content)) | set(workflow_names(content))
+    for entry in sorted(hub.iterdir()):
+        target = dest / entry.name
+        if entry.name not in owned and (target.exists() or target.is_symlink()):
+            continue
+        if log.dry_run:
+            log.dry(f"Would copy tree: {entry} -> {target}")
+            continue
+        if entry.is_dir():
+            shutil.copytree(entry, target, symlinks=True, dirs_exist_ok=True)
+        else:
+            shutil.copy2(entry, target, follow_symlinks=False)
+
+
 def _place_file(
     src: Path,
     dest: Path,
@@ -204,25 +238,26 @@ def install_skills(
         log: Progress logger.
         copy_mode: Copy trees instead of linking.
         force: Replace mismatched links.
-        update_mode: Remove skills that are no longer selected. ``commands/*.md``
-            bundles stay.
+        update_mode: Remove catalog skills that are no longer selected. Project-local
+            skills (not in the Spine catalog) and ``commands/*.md`` bundles stay.
     """
     hub = project / ".agents" / "skills"
     _mkdir(hub, log)
     print("\nSkills:")
-    if update_mode and not log.dry_run and hub.is_dir():
-        selected = set(skill_names)
-        reserved = set(workflow_names(content))
-        for existing in list(hub.iterdir()):
-            if existing.name in reserved:
+    if update_mode and hub.is_dir():
+        removable = set(available_skills(content)) - set(skill_names)
+        for existing in sorted(hub.iterdir()):
+            if existing.name not in removable:
                 continue
-            if existing.name not in selected and (existing.is_dir() or existing.is_symlink()):
-                if existing.is_dir() and not existing.is_symlink():
-                    shutil.rmtree(existing)
-                else:
-                    existing.unlink()
-                log.plus(f"removed skill (not in selection): {existing.name}")
-                log.cleaned += 1
+            if log.dry_run:
+                log.dry(f"Would remove skill (not in selection): {existing.name}")
+                continue
+            if existing.is_dir() and not existing.is_symlink():
+                shutil.rmtree(existing)
+            else:
+                existing.unlink()
+            log.plus(f"removed skill (not in selection): {existing.name}")
+            log.cleaned += 1
 
     for skill in skill_names:
         source = content / "skills" / skill
@@ -308,7 +343,7 @@ def install_cursor(
     skills_dest = project / ".cursor" / "skills"
     skills_src = project / ".agents" / "skills"
     if copy_mode:
-        copy_tree(skills_src, skills_dest, log, force=force, copy_mode=True)
+        mirror_skill_hub(skills_src, skills_dest, content, log, force=force)
         log.plus(".cursor/skills/ (copied)")
     else:
         create_relative_symlink("../.agents/skills", skills_dest, "skills", log, force=force)
@@ -347,7 +382,7 @@ def install_claude(
     )
     dest = project / ".claude" / "skills"
     if copy_mode:
-        copy_tree(project / ".agents" / "skills", dest, log, force=force, copy_mode=True)
+        mirror_skill_hub(project / ".agents" / "skills", dest, content, log, force=force)
         log.plus(".claude/skills/ (copied)")
     else:
         create_relative_symlink("../.agents/skills", dest, "skills", log, force=force)
