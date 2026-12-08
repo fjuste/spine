@@ -49,7 +49,7 @@ It refuses (exit 1, nothing written) a project outside a git work tree, modified
 
 A symlink project keeps its symlink wiring: the run prints one `HINT:` line naming `python3 <spine>/scripts/spine.py install --force --project-root=<project>`, the explicit conversion to the default vendor layout. Show the hint to the user; never run the conversion without their go-ahead. `update` and `install --update` never add the git pre-commit hook to a project that lacks it (`update --with-pre-commit` does).
 
-**Skills:** `update` refreshes the skills already in `.agents/skills/`, adds any missing core skill and nothing else; `install --add-skill=<name>` adds one.
+**Skills:** `update` refreshes the skills already in `.agents/skills/`, adds any missing core skill and nothing else; `install --add-skill=<name>` adds one. It never removes project-local skills (folders under `.agents/skills/` that are not in the Spine catalog); an explicit narrower selection removes only catalog skills, and `--dry-run` lists them.
 
 **Memory Bank v2.1 migration (manual, after update):** If DONE tasks remain in `active_tasks/`, run `git mv docs/memory/active_tasks/<file>.md docs/memory/completed_tasks/`. Seed the missing `ledger/{decisions,learnings,deliveries}/` folders (templates + `INDEX.md`), `.gitattributes` and `memory-tags-policy.md` via `python3 .spine/scripts/spine.py install --update` on a symlink project, or the vendor update from the clone (`python3 /path/to/spine/scripts/spine.py update --project-root=.`) on a vendor project (idempotent). See Spine README § Memory Bank v2.1.
 

@@ -539,7 +539,7 @@ Available agents:
 ## Skill Governance
 
 - `spine.py install` installs the six **core skills** by default (copies in the default vendor mode, symlinks with `--symlink`): `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `grill-me`. `--core` selects the same set; `--skills=all` installs the whole catalog.
-- `update` and `install --update` keep the skills already in `.agents/skills/`, add any missing core skill and nothing else. An explicit `install --update --skills=...` (or `--core`) replaces the set.
+- `update` and `install --update` keep the skills already in `.agents/skills/`, add any missing core skill and nothing else. An explicit `install --update --skills=...` (or `--core`) replaces the set. Update never removes project-local skills: a folder under `.agents/skills/` that is not in the Spine catalog stays, in `.claude/skills/` and `.cursor/skills/` too; `--dry-run` lists the catalog skills it would remove.
 - **Active allowlist** (5–8 skills in workflow) is governed by `docs/governance/skills-policy.md`.
 - Add a skill with `python3 .spine/scripts/spine.py install --add-skill=NAME`; remove a non-core one with `--remove-skill=NAME` (a removed core skill comes back on the next `update`).
 
@@ -613,6 +613,7 @@ flowchart TD
 - Vendor update from the clone: `spine.py update --project-root=<project>` refreshes a vendor project (clean `develop` in a git work tree required, `git pull --ff-only` of the clone), never commits and prints the `chore: update vendored Spine` commit line; run from a vendored `.spine` it prints the command to run from the clone. `vendor --update` is an alias
 - Core skill default: `install` installs the six core skills (the former five plus `grill-me`) instead of the whole catalog; `update` keeps the installed skills, adds any missing core skill and nothing else; `--skills=all` installs the catalog
 - Removed the `--copy` (hybrid) and `--rsync` install modes and the `.spine-canonical-source` machinery: both flags exit 1; `update` (or `install --update`) run from the clone converts a project still in either layout to vendor on a clean `develop`, keeping its skills and never committing
+- `update` removes only Spine catalog skills that left the selection: project-local skills under `.agents/skills/` are never touched, and `--dry-run` lists the removals
 - Self-install: the Spine repository dogfoods its own wiring without versioning it; Spine's memory bank in `docs/` is now public
 
 **v2.2.0** — Cross-platform installer and execution record.
