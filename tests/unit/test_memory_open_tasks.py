@@ -220,7 +220,7 @@ def test_harvest_explains_own_task_review_warning() -> None:
 
     assert "REVIEW" in step
     assert f"{memory.STALE_REVIEW_DAYS} days" in step
-    assert "being harvested" in step and "step 5" in step
+    assert "being harvested" not in step
     assert "completed_tasks/" in step
 
 
@@ -235,3 +235,15 @@ def test_docs_list_open_task_warnings(relative: str) -> None:
     assert f"{memory.STALE_REVIEW_DAYS} days" in text
     assert "completed_tasks/" in text
     assert "status" in text
+
+
+def test_open_tasks_check_covers_prefixed_files(tmp_path: Path) -> None:
+    _task(tmp_path, "fj-001-no-status.md", "task_id: fj-001\ntitle: x")
+    _task(tmp_path, "fj-002-done.md", "status: DONE")
+    _task(tmp_path, "031-legacy.md", "status: BLOCKED")
+
+    check = _check(tmp_path)
+
+    assert "fj-001-no-status.md" in _problem(check, "without a valid")
+    assert "031-legacy.md" in _problem(check, "without a valid")
+    assert "fj-002-done.md" in _problem(check, "DONE task")

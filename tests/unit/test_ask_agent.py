@@ -22,7 +22,6 @@ def test_ask_agent_has_spine_read_only_context() -> None:
     assert "02-memory-bank.md" in text
     assert "relevant to the question" in text
     assert "tiered sync" in text
-    assert "graphify-out/graph.json" in text
     assert "do not" in text and "create or update memory bank" in text
 
 

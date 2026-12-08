@@ -24,7 +24,6 @@ def _install(project: Path, *extra: str) -> int:
             str(project),
             "--spine-dir",
             str(REPO_ROOT),
-            "--no-graphify-prompt",
             "--no-mkdocs-prompt",
             "--core",
             *extra,
@@ -32,7 +31,7 @@ def _install(project: Path, *extra: str) -> int:
     )
 
 
-@pytest.mark.parametrize("mode", [(), ("--copy",)], ids=["symlink", "copy"])
+@pytest.mark.parametrize("mode", [("--symlink",), ()], ids=["symlink", "vendor"])
 def test_installed_execute_and_harvest_show_execution_sections(
     tmp_path: Path, mode: tuple[str, ...]
 ) -> None:

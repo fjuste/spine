@@ -12,6 +12,7 @@ from spine_cli.skills import available_skills, installed_skills, markdown_names
 from spine_cli.workflow_skills import (
     WORKFLOW_TARGETS,
     command_description,
+    command_model_tier,
     render_skill_markdown,
     workflow_names,
 )
@@ -115,14 +116,14 @@ def copy_file(src: Path, dest: Path, label: str, log: Log, *, force: bool, copy_
         label: Human label for logs.
         log: Progress logger.
         force: Replace an existing different file.
-        copy_mode: Hybrid or vendor materialize.
+        copy_mode: Vendor mode: real files instead of links.
     """
     if not src.is_file():
         log.warn(f"File missing, skip: {src}")
         return
     if dest.is_symlink():
         if not (force or copy_mode):
-            log.conflict(f"{label} ({dest} is a symlink; use --force or --copy)")
+            log.conflict(f"{label} ({dest} is a symlink; use --force)")
             return
         if not log.dry_run:
             dest.unlink()
@@ -145,14 +146,14 @@ def copy_tree(src: Path, dest: Path, log: Log, *, force: bool, copy_mode: bool) 
         dest: Destination directory.
         log: Progress logger.
         force: Replace a symlink at ``dest``.
-        copy_mode: Hybrid or vendor materialize.
+        copy_mode: Vendor mode: real files instead of links.
     """
     if not src.is_dir():
         log.warn(f"Source missing, skip: {src}")
         return
     if dest.is_symlink():
         if not (force or copy_mode):
-            log.conflict(f"{dest.name} ({dest} is a symlink; use --force or --copy)")
+            log.conflict(f"{dest.name} ({dest} is a symlink; use --force)")
             return
         if log.dry_run:
             log.dry(f"Would replace symlink with copy: {dest}")
@@ -520,6 +521,7 @@ def publish_workflow_skills(
             name,
             command_description(source),
             log,
+            command_model_tier(source),
         )
         procedure = dest_dir / "procedure.md"
         if copy_mode:
@@ -542,8 +544,10 @@ def publish_workflow_skills(
     remove_legacy_workflows(project, set(names), log)
 
 
-def _write_workflow_skill(path: Path, name: str, description: str, log: Log) -> None:
-    body = render_skill_markdown(name, description)
+def _write_workflow_skill(
+    path: Path, name: str, description: str, log: Log, model_tier: str = ""
+) -> None:
+    body = render_skill_markdown(name, description, model_tier)
     if path.is_file() and path.read_text(encoding="utf-8") == body:
         log.skip(f"workflow skill: {name} (already current)")
         return
@@ -701,7 +705,7 @@ def list_skills(project: Path, spine: Path) -> None:
     print("===========================================\n")
     print(f"Spine repo: {spine}")
     print(f"Project:    {project}\n")
-    print("Core skills (minimal profile with --core):")
+    print("Core skills (default profile; --core):")
     for name in CORE_SKILLS:
         marker = "x" if name in installed else " "
         print(f"  [{marker}] {name}")

@@ -2,9 +2,9 @@
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "ask",
   "instructions": [
-    "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/01-core-protocol.md",
-    "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/02-memory-bank.md",
-    "https://raw.githubusercontent.com/fjuste/spine/refs/heads/master/rules/03-code-quality.md"
+    ".spine/rules/01-core-protocol.md",
+    ".spine/rules/02-memory-bank.md",
+    ".spine/rules/03-code-quality.md"
   ],
   "permission": {
     "websearch": "allow",
@@ -23,7 +23,7 @@
   },
   "agent": {
     "ask": {
-      "description": "Read-only thinking partner — explore, critique, and plan without modifying the codebase",
+      "description": "Read-only thinking partner \u2014 explore, critique, and plan without modifying the codebase",
       "mode": "primary",
       "temperature": 0.3,
       "prompt": "{file:.spine/agents/ask.md}",
@@ -36,6 +36,14 @@
         "grep": "allow",
         "glob": "allow"
       }
+    },
+    "spine-deep": {
+      "description": "Spine commands that plan and assess; set `model` to your strongest model",
+      "mode": "subagent"
+    },
+    "spine-standard": {
+      "description": "Spine commands that execute and close work; set `model` to a cheaper model",
+      "mode": "subagent"
     }
   }
 }

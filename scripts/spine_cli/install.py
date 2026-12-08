@@ -1,27 +1,33 @@
-"""Symlink and rsync install orchestration."""
+"""Install orchestration: vendor (default) and symlink layouts.
+
+``install`` vendors Spine into the project on every OS unless ``--symlink`` is
+given, the project is the Spine clone itself, or an existing symlink project is
+updated (it keeps its wiring and gets a HINT). ``--copy`` and ``--rsync`` were
+removed: they exit 1, and a project still in either layout is converted to
+vendor.
+"""
 
 from __future__ import annotations
 
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from spine_cli import docs as docs_seed
-from spine_cli import graphify_setup, mkdocs_setup, precommit
-from spine_cli.constants import LEDGER_GITATTRIBUTES_LINE
+from spine_cli import mkdocs_setup, precommit
+from spine_cli.constants import CORE_RULES, LEDGER_GITATTRIBUTES_LINE, VENDOR_MARKER
 from spine_cli.gitignore import adjust_install_gitignore, ensure_gitattributes_line
 from spine_cli.log import Log, SpineExit, die
 from spine_cli.opencode_merge import merge_project_opencode
 from spine_cli.options import Options
 from spine_cli.paths import (
     is_spine_root,
-    package_spine_root,
     resolve_project_root,
     resolve_spine_dir,
     same_path,
 )
-from spine_cli.skills import resolve_skills
-from spine_cli.vendor_copy import copy_rsync_tree, write_canonical_source
+from spine_cli.skills import select_skills
 from spine_cli.wiring import (
     add_one_skill,
     cleanup_dangling,
@@ -34,6 +40,14 @@ from spine_cli.wiring import (
 )
 
 
+REMOVED_LAYOUT_MESSAGE = (
+    "{flag} was removed: install uses vendor mode by default "
+    "(use --symlink for symlink wiring).\n"
+    "       A project still in the --copy or --rsync layout is converted to vendor by: "
+    "python3 /path/to/spine/scripts/spine.py update --project-root=<project>"
+)
+
+
 def _reject_removed_flags(options: Options) -> None:
     if options.global_mode or options.project_mode:
         die(
@@ -41,58 +55,56 @@ def _reject_removed_flags(options: Options) -> None:
             "       Install is project-only. "
             "Run: python3 /path/to/spine/scripts/spine.py install"
         )
+    if options.removed_layout_flag:
+        die(REMOVED_LAYOUT_MESSAGE.format(flag=options.removed_layout_flag))
 
 
-def _install_side_command(options: Options) -> bool:
-    """Return True for install flags that are not a full project install."""
-    return bool(
-        options.list_skills
-        or options.add_skill
-        or options.remove_skill
-        or options.graphify_uninstall
-        or options.mkdocs_uninstall
-        or options.pre_commit_uninstall
-    )
+SYMLINK_HINT = (
+    "HINT: symlink wiring kept; vendor mode is the default. "
+    "Convert with: python3 {spine}/scripts/spine.py install --force --project-root={project}"
+)
 
 
-def windows_install_uses_vendor(options: Options) -> bool:
-    """Return True when ``install`` should copy a vendored tree.
+def install_layout(project: Path, spine: Path, options: Options) -> str:
+    """Choose the layout a full ``install`` writes.
 
-    Windows has no reliable symlink privilege, so a plain ``install`` uses
-    vendor mode. Linux and macOS stay on symlink wiring unless the user
-    runs the ``vendor`` subcommand.
+    First match wins: ``--symlink``; Windows (always vendor); self-install; an
+    existing vendor project; a project in the removed ``--copy`` or ``--rsync``
+    layout (converted to vendor); a symlink project (converted only by an
+    explicit ``install --force``, never in update mode); a fresh project.
 
     Args:
+        project: Consumer project root.
+        spine: Spine clone used as the install source.
         options: Parsed install flags.
 
     Returns:
-        True on Windows for a full install.
+        ``"vendor"``, ``"symlink"`` or ``"convert"``.
+
+    Raises:
+        SpineExit: ``--symlink`` on Windows or on a vendored project.
     """
-    if sys.platform != "win32":
-        return False
-    return not _install_side_command(options)
-
-
-def _run_windows_vendor_install(options: Options) -> int:
-    """Run vendor install for a Windows ``install`` invocation.
-
-    Args:
-        options: Parsed flags. ``--spine-dir`` defaults to this Spine clone.
-
-    Returns:
-        Process exit code from ``run_vendor``.
-    """
-    if options.copy_mode or options.rsync_mode:
-        die(
-            "On Windows, install uses vendor mode (real files, no symlinks).\n"
-            "       Omit --copy and --rsync."
-        )
-    if options.spine_dir is None:
-        options.spine_dir = package_spine_root()
-    print("Windows detected: install uses vendor mode.")
-    if options.with_graphify or options.with_mkdocs or options.graphify_hooks or options.with_pre_commit:
-        print("Graphify, MkDocs and the pre-commit memory check are not co-installed by vendor mode.")
-    return run_vendor(options)
+    if options.symlink_mode:
+        if sys.platform == "win32":
+            die("--symlink is not supported on Windows; install uses vendor mode.")
+        if (project / VENDOR_MARKER).is_file():
+            die(
+                "--symlink cannot convert a vendored project (.spine-vendor).\n"
+                "       Run spine.py uninstall first."
+            )
+        return "symlink"
+    if sys.platform == "win32":
+        return "vendor"
+    if same_path(project, spine):
+        return "symlink"
+    if (project / VENDOR_MARKER).is_file():
+        return "vendor"
+    if legacy_layout(project):
+        return "convert"
+    if _symlink_mode_detected(project):
+        converting = options.force and not options.update_mode
+        return "vendor" if converting else "symlink"
+    return "vendor"
 
 
 def _prompt_yes(question: str) -> bool:
@@ -106,37 +118,6 @@ def _prompt_yes(question: str) -> bool:
         if response in {"n", "no"}:
             return False
         print("Please answer y or n.")
-
-
-def _maybe_prompt_graphify(project: Path, options: Options) -> None:
-    if options.no_graphify_prompt or options.with_graphify or options.dry_run:
-        return
-    if options.list_skills or options.add_skill or options.remove_skill:
-        return
-    if not sys.stdin.isatty():
-        return
-    import spine_validate
-
-    quiet = spine_validate.Report(quiet=True)
-    if spine_validate.validate_graphify(project, "cursor,opencode,claude", quiet).passed:
-        print("\nGraphify: integration complete (graph + Cursor/OpenCode/Claude). Skipping opt-in prompt.")
-        return
-    graph_exists = (project / "graphify-out" / "graph.json").is_file()
-    title = "Complete Graphify integration?" if graph_exists else "Optional: Graphify"
-    question = (
-        "Complete Graphify integration for this project? [Y/n]: "
-        if graph_exists
-        else "Enable Graphify for this project? [Y/n]: "
-    )
-    print(f"\n===========================================\n  {title}\n===========================================\n")
-    print("Graphify is an optional code-structure layer (Spine owns docs/memory; Graphify maps source).")
-    print("Recommended for medium/large codebases. The memory bank remains the source of truth.\n")
-    if _prompt_yes(question):
-        options.with_graphify = True
-        options.graphify_init = True
-        print("\nGraphify: enabled (graph build + tri-platform co-install)")
-    else:
-        print("\nGraphify: skipped. Re-run with --with-graphify")
 
 
 def _maybe_prompt_mkdocs(options: Options) -> None:
@@ -155,18 +136,42 @@ def _maybe_prompt_mkdocs(options: Options) -> None:
         print("\nMkDocs: skipped. Re-run with --with-mkdocs")
 
 
-def _maybe_prompt_pre_commit(project: Path, options: Options) -> None:
-    if options.with_pre_commit or options.dry_run or not sys.stdin.isatty():
+def _wants_pre_commit(options: Options) -> bool:
+    """Return True when the install should add the git pre-commit memory check.
+
+    The hook is on by default for ``install`` and ``vendor``; ``--no-pre-commit``
+    opts out, and update passes never add a missing hook (``--with-pre-commit``
+    still does).
+
+    Args:
+        options: Parsed flags.
+
+    Returns:
+        True when the hook should be installed.
+    """
+    if options.with_pre_commit:
+        return True
+    return not (options.no_pre_commit or options.update_mode)
+
+
+def _finish_optional_setup(project: Path, spine: Path, options: Options, log: Log) -> None:
+    """Run the MkDocs and pre-commit steps shared by the vendor and symlink paths.
+
+    Args:
+        project: Consumer project root.
+        spine: Spine clone (template source).
+        options: Parsed flags.
+        log: Installer log.
+    """
+    _maybe_prompt_mkdocs(options)
+    if options.with_mkdocs:
+        mkdocs_setup.setup_mkdocs(project, spine, log)
+    if not _wants_pre_commit(options):
         return
-    if precommit.hook_installed(project) or precommit.hook_path(project) is None:
+    if not options.with_pre_commit and precommit.hook_path(project) is None:
+        log.skip("pre-commit memory check: not a git work tree")
         return
-    print("\n===========================================\n  Optional: pre-commit memory check\n===========================================\n")
-    print("A git pre-commit hook runs spine_validate.py staged: commits whose staged docs/memory/ files")
-    print("break the task contract, a ledger entry summary or a ledger INDEX.md are blocked.\n")
-    if _prompt_yes("Enable the git pre-commit memory check for this project? [Y/n]: "):
-        options.with_pre_commit = True
-    else:
-        print("\npre-commit memory check: skipped. Re-run with --with-pre-commit")
+    precommit.install_hook(project, log)
 
 
 def _link_spine(project: Path, spine: Path, log: Log, *, force: bool) -> None:
@@ -206,34 +211,6 @@ def _link_spine(project: Path, spine: Path, log: Log, *, force: bool) -> None:
         log.plus(f".spine (replaced) -> {spine}")
 
 
-def _populate_rsync(project: Path, spine: Path, log: Log, *, force: bool) -> Path:
-    dest = project / ".spine"
-    if dest.is_symlink():
-        if not force:
-            die(
-                ".spine is a symlink (symlink mode). "
-                "Re-run with --force to replace with rsync mode.",
-                code=3,
-            )
-        if not log.dry_run:
-            dest.unlink()
-            log.warn(".spine symlink removed")
-    elif dest.is_dir():
-        if not force:
-            die(
-                ".spine already exists as a real directory. "
-                "Re-run with --force to replace.",
-                code=3,
-            )
-    elif dest.exists():
-        die(f"{dest} exists and is not a symlink or directory.", code=3)
-
-    print("\nRsync .spine/ from canonical clone:")
-    copy_rsync_tree(spine, dest, log, delete=True)
-    write_canonical_source(dest, spine, log)
-    return dest
-
-
 def ensure_layout(project: Path, spine: Path, options: Options, log: Log) -> Path:
     """Create ``.spine`` when missing and return the tree wiring should read.
 
@@ -246,28 +223,13 @@ def ensure_layout(project: Path, spine: Path, options: Options, log: Log) -> Pat
     Returns:
         Directory whose ``rules/``, ``skills/``, and ``commands/`` are wired.
     """
-    if options.copy_mode and options.rsync_mode:
-        die("--copy and --rsync cannot be combined.")
-
     link = project / ".spine"
-    if options.rsync_mode:
-        content = _populate_rsync(project, spine, log, force=options.force)
-        if not log.dry_run and not is_spine_root(content):
-            die(f".spine is missing rules/, skills/, or commands/ in {content}")
-        return spine if log.dry_run else content
-
-    if link.is_dir() and not link.is_symlink() and options.copy_mode:
-        die(
-            "--copy requires .spine to be a symlink (not a real directory).\n"
-            "       For a fully vendored tree use: python3 scripts/spine.py vendor"
-        )
-
     if not link.exists() and not link.is_symlink():
         _link_spine(project, spine, log, force=options.force)
     elif link.is_symlink():
         _link_spine(project, spine, log, force=options.force)
     elif link.is_dir():
-        log.skip(".spine (rsync mode) OK")
+        log.skip(".spine (real directory) OK")
 
     content = link if link.is_dir() else spine
     if not log.dry_run and link.exists() and not is_spine_root(content):
@@ -289,8 +251,6 @@ def run_install(options: Options) -> int:
     log = Log(dry_run=options.dry_run)
     try:
         _reject_removed_flags(options)
-        if windows_install_uses_vendor(options):
-            return _run_windows_vendor_install(options)
         project = resolve_project_root(
             str(options.project_root) if options.project_root else None
         )
@@ -312,19 +272,9 @@ def run_install(options: Options) -> int:
                 skill_source,
                 options.add_skill,
                 log,
-                copy_mode=options.copy_mode,
+                copy_mode=(project / VENDOR_MARKER).is_file(),
                 force=options.force,
             )
-            return 0
-        if options.graphify_uninstall:
-            content = ensure_layout(project, spine, options, log)
-            graphify_setup.uninstall_graphify(
-                project,
-                log,
-                targets=options.targets,
-                purge=options.purge_graphify,
-            )
-            del content
             return 0
         if options.mkdocs_uninstall:
             ensure_layout(project, spine, options, log)
@@ -333,6 +283,15 @@ def run_install(options: Options) -> int:
         if options.pre_commit_uninstall:
             precommit.uninstall_hook(project, log)
             return 0
+
+        layout = install_layout(project, spine, options)
+        if layout == "convert":
+            return _convert_legacy_layout(project, spine, options)
+        if layout == "vendor":
+            if options.update_mode and (project / VENDOR_MARKER).is_file():
+                _refuse_vendor_update(project, spine)
+            options.spine_dir = spine
+            return run_vendor(options)
 
         content = ensure_layout(project, spine, options, log)
 
@@ -344,14 +303,12 @@ def run_install(options: Options) -> int:
             print("Mode: force (will replace existing symlinks/copies)")
         if options.update_mode:
             print("Mode: update (install + cleanup dangling)")
-        if options.copy_mode:
-            print("Mode: copy (physical files; .spine stays symlink)")
-        if options.rsync_mode:
-            print("Mode: rsync (real .spine directory, relative IDE symlinks)")
         if options.dry_run:
             print("Mode: dry-run (preview only)")
 
-        skill_names = resolve_skills(content if content.is_dir() else spine, options.skills)
+        skill_names = select_skills(
+            project, content if content.is_dir() else spine, options.skills
+        )
         print("\nSkills to install:")
         for name in skill_names:
             print(f"  - {name}")
@@ -361,7 +318,7 @@ def run_install(options: Options) -> int:
             content,
             skill_names,
             log,
-            copy_mode=options.copy_mode,
+            copy_mode=False,
             force=options.force or options.update_mode,
             update_mode=options.update_mode,
         )
@@ -370,7 +327,7 @@ def run_install(options: Options) -> int:
             content,
             parse_targets(options.targets),
             log,
-            copy_mode=options.copy_mode,
+            copy_mode=False,
             force=options.force or options.update_mode,
         )
         install_selected_targets(
@@ -378,7 +335,7 @@ def run_install(options: Options) -> int:
             content,
             parse_targets(options.targets),
             log,
-            copy_mode=options.copy_mode,
+            copy_mode=False,
             force=options.force or options.update_mode,
         )
         docs_seed.seed_docs(project, content if (content / "templates").is_dir() else spine, log)
@@ -387,28 +344,11 @@ def run_install(options: Options) -> int:
             project,
             log,
         )
-        adjust_install_gitignore(
-            project, options.copy_mode, log, self_install=same_path(project, spine)
-        )
+        adjust_install_gitignore(project, log, self_install=same_path(project, spine))
         if not same_path(project, spine):
             ensure_gitattributes_line(project, LEDGER_GITATTRIBUTES_LINE, log)
 
-        _maybe_prompt_graphify(project, options)
-        if options.with_graphify or options.graphify_init:
-            graphify_setup.setup_graphify(
-                project,
-                spine,
-                log,
-                targets=options.targets,
-                init_graph=options.graphify_init or options.with_graphify,
-                hooks=options.graphify_hooks,
-            )
-        _maybe_prompt_mkdocs(options)
-        if options.with_mkdocs:
-            mkdocs_setup.setup_mkdocs(project, spine, log)
-        _maybe_prompt_pre_commit(project, options)
-        if options.with_pre_commit:
-            precommit.install_hook(project, log)
+        _finish_optional_setup(project, spine, options, log)
 
         if options.update_mode:
             cleanup_dangling(project, log)
@@ -423,10 +363,132 @@ def run_install(options: Options) -> int:
             print("  Use --force to replace conflicting targets.")
         if options.dry_run:
             print("\nThis was a dry run. No changes were made.")
+        if _wants_symlink_hint(project, spine, options):
+            print("\n" + SYMLINK_HINT.format(spine=spine, project=project))
         print("\nNext step (IDE): /spine-bootstrap")
     except SpineExit as exc:
         return exc.code
     return 0
+
+
+def _refuse_vendor_update(project: Path, spine: Path) -> None:
+    """Apply the vendor update refusals to ``install --update`` before any write.
+
+    Args:
+        project: Vendor project root.
+        spine: Spine source resolved for this run.
+
+    Raises:
+        SpineExit: A refusal from ``vendor_update_blocker``, or ``spine`` is the
+            project's vendored ``.spine`` (prints the command to run from the clone).
+    """
+    from spine_cli.update import vendor_update_blocker, vendor_update_command
+    from spine_cli.vendor_copy import is_vendored_copy
+
+    blocker = vendor_update_blocker(project)
+    if blocker:
+        die(blocker)
+    if is_vendored_copy(spine):
+        die(
+            f"install --update needs the Spine clone, not the vendored {spine}.\n"
+            f"       Run: {vendor_update_command(project)}"
+        )
+
+
+def _convert_legacy_layout(project: Path, spine: Path, options: Options) -> int:
+    """Convert a project in the removed ``--copy`` or ``--rsync`` layout to vendor.
+
+    Applies the vendor update refusals before any write, then runs a forced
+    vendor install from ``spine``. Nothing is pulled or committed.
+
+    Args:
+        project: Consumer project root.
+        spine: Spine clone used as the install source.
+        options: Parsed install flags.
+
+    Returns:
+        Process exit code.
+
+    Raises:
+        SpineExit: A refusal from ``vendor_update_blocker``.
+    """
+    from spine_cli.update import vendor_update_blocker
+
+    blocker = vendor_update_blocker(project)
+    if blocker:
+        die(blocker)
+    print(
+        f"Converting {legacy_layout(project)} layout to vendor mode "
+        "(--copy and --rsync were removed)."
+    )
+    return run_vendor(replace(options, spine_dir=spine, force=True))
+
+
+def _wants_symlink_hint(project: Path, spine: Path, options: Options) -> bool:
+    """Return True for a symlink consumer kept on symlink wiring by default."""
+    if options.symlink_mode:
+        return False
+    if same_path(project, spine):
+        return False
+    return (project / ".spine").is_symlink()
+
+
+def _holds_real_files(directory: Path, names: set[str]) -> bool:
+    """Return True when ``directory`` holds a regular, non-symlink file in ``names``."""
+    if not directory.is_dir() or directory.is_symlink():
+        return False
+    return any(
+        child.name in names and child.is_file() and not child.is_symlink()
+        for child in directory.iterdir()
+    )
+
+
+def _materialized_ide_tree(project: Path) -> bool:
+    """Return True when a wired IDE tree holds real files where symlink wiring links."""
+    for relative in (".cursor/skills", ".claude/skills"):
+        path = project / relative
+        if path.is_dir() and not path.is_symlink():
+            return True
+    rules = set(CORE_RULES)
+    for relative in (".cursor/rules", ".claude/rules", ".agents/rules"):
+        if _holds_real_files(project / relative, rules):
+            return True
+    for relative in (".cursor/commands", ".opencode/commands"):
+        directory = project / relative
+        if not directory.is_dir() or directory.is_symlink():
+            continue
+        commands = {child.name for child in directory.glob("spine-*.md")}
+        if _holds_real_files(directory, commands):
+            return True
+    return False
+
+
+def legacy_layout(project: Path) -> str | None:
+    """Detect a project still in the removed ``--rsync`` or ``--copy`` layout.
+
+    First match wins: ``.spine-vendor`` present (vendor); ``.spine`` links the
+    project itself (Spine self-install); ``.spine`` is a real directory
+    (``"rsync"``); ``.spine`` is a symlink and a wired IDE tree holds real files
+    where symlink wiring puts links (``"hybrid"``). Project-local files such as
+    a custom command or a local skill do not count.
+
+    Args:
+        project: Consumer project root.
+
+    Returns:
+        ``"rsync"``, ``"hybrid"``, or None for vendor, symlink, self-install and
+        fresh projects.
+    """
+    spine = project / ".spine"
+    if (project / VENDOR_MARKER).is_file():
+        return None
+    if spine.is_symlink():
+        if same_path(spine, project):
+            return None
+        return "hybrid" if _materialized_ide_tree(project) else None
+    if spine.is_dir():
+        return "rsync"
+    return None
 
 
 def _symlink_mode_detected(project: Path) -> bool:
@@ -465,7 +527,8 @@ def run_vendor(options: Options) -> int:
     """Copy Spine into the project and materialize IDE trees as real files.
 
     Args:
-        options: Parsed flags. ``--update`` requires ``--spine-dir``.
+        options: Parsed flags. ``--update`` refreshes from ``spine_dir`` (set by
+            ``spine.py update``, which owns the vendor update checks).
 
     Returns:
         Process exit code. ``3`` when symlink mode is refused without ``--force``.
@@ -479,12 +542,6 @@ def run_vendor(options: Options) -> int:
         project = resolve_project_root(
             str(options.project_root) if options.project_root else None
         )
-        if options.update_mode and options.spine_dir is None:
-            die(
-                "--update requires --spine-dir=PATH "
-                "(source must differ from vendored .spine)."
-            )
-
         source = (
             resolve_spine_dir(str(options.spine_dir))
             if options.spine_dir is not None
@@ -505,6 +562,7 @@ def run_vendor(options: Options) -> int:
                 f"--spine-dir points at the project's vendored .spine ({dest}).\n"
                 "       Pass the upstream Spine clone path."
             )
+        skill_names = select_skills(project, source, options.skills)
         if _symlink_mode_detected(project):
             if not options.force:
                 die(
@@ -522,7 +580,6 @@ def run_vendor(options: Options) -> int:
         delete = options.update_mode or (dest.exists() and not dest.is_symlink())
         copy_vendor_tree(source, dest, log, delete=delete)
         content = source if log.dry_run or not dest.is_dir() else dest
-        skill_names = resolve_skills(source, options.skills)
         install_skills(
             project,
             content,
@@ -553,6 +610,7 @@ def run_vendor(options: Options) -> int:
         adjust_vendor_gitignore(project, log)
         ensure_gitattributes_line(project, LEDGER_GITATTRIBUTES_LINE, log)
         write_vendor_marker(project, source, log)
+        _finish_optional_setup(project, source, options, log)
         print("\nVendor install complete. .spine-vendor written.")
     except SpineExit as exc:
         return exc.code

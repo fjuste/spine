@@ -1,12 +1,10 @@
-"""``.gitignore`` policies for symlink, hybrid, and vendor installs."""
+"""``.gitignore`` policies for symlink and vendor installs."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from spine_cli.constants import (
-    COPY_GITIGNORE_ADD,
-    COPY_GITIGNORE_REMOVE,
     MKDOCS_GITIGNORE_ENTRY,
     SELF_INSTALL_GITIGNORE_KEEP,
     SYMLINK_GITIGNORE_ADD,
@@ -33,14 +31,11 @@ def _exact_present(lines: list[str], entry: str) -> bool:
     return any(line == entry for line in lines)
 
 
-def adjust_install_gitignore(
-    project: Path, copy_mode: bool, log: Log, *, self_install: bool = False
-) -> None:
-    """Add mode-specific ignores and drop obsolete ones.
+def adjust_install_gitignore(project: Path, log: Log, *, self_install: bool = False) -> None:
+    """Add the symlink-mode ignores and drop obsolete ones.
 
     Args:
         project: Consumer project root.
-        copy_mode: Hybrid ``--copy`` install versions ``.agents/``.
         log: Progress logger.
         self_install: The project is the Spine repository itself. Nothing is
             removed and every wired tree is kept ignored.
@@ -51,8 +46,8 @@ def adjust_install_gitignore(
         to_remove: tuple[str, ...] = ()
         log.info("Spine repository self-install: IDE trees stay ignored")
     else:
-        to_add = COPY_GITIGNORE_ADD if copy_mode else SYMLINK_GITIGNORE_ADD
-        to_remove = COPY_GITIGNORE_REMOVE if copy_mode else SYMLINK_GITIGNORE_REMOVE
+        to_add = SYMLINK_GITIGNORE_ADD
+        to_remove = SYMLINK_GITIGNORE_REMOVE
     gitignore = project / ".gitignore"
 
     if not gitignore.is_file():

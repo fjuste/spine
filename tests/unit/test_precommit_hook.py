@@ -193,7 +193,7 @@ def _spine(*args: str) -> int:
     return spine.main(list(args))
 
 
-def _install(project: Path, *extra: str) -> int:
+def _install(project: Path, *extra: str, layout: str = "--symlink") -> int:
     return _spine(
         "install",
         "--project-root",
@@ -202,8 +202,8 @@ def _install(project: Path, *extra: str) -> int:
         str(REPO_ROOT),
         "--skills=writing-plans",
         "--targets=cursor",
-        "--no-graphify-prompt",
         "--no-mkdocs-prompt",
+        *([layout] if layout else []),
         *extra,
     )
 
@@ -217,9 +217,66 @@ def test_install_flag_installs_and_side_command_uninstalls(repo: Path) -> None:
     assert (repo / ".spine").is_symlink(), "side command leaves the rest of the install in place"
 
 
-def test_install_without_flag_does_not_touch_hook(repo: Path) -> None:
-    assert _install(repo) == 0
+@pytest.mark.parametrize("layout", ["", "--symlink"], ids=["vendor", "symlink"])
+def test_install_installs_hook_by_default(repo: Path, layout: str) -> None:
+    assert _install(repo, layout=layout) == 0
+    assert precommit.hook_installed(repo)
+
+
+def test_install_no_pre_commit_flag_skips_hook(repo: Path) -> None:
+    assert _install(repo, "--no-pre-commit") == 0
     assert not _hook(repo).exists()
+    assert _install(repo, "--no-pre-commit", layout="") == 0
+    assert not _hook(repo).exists()
+
+
+def test_no_pre_commit_conflicts_with_with_pre_commit(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        _install(repo, "--no-pre-commit", "--with-pre-commit")
+    assert exc.value.code == 1
+    assert "not allowed with argument" in capsys.readouterr().err
+    assert not _hook(repo).exists()
+
+
+def test_update_does_not_add_missing_hook(repo: Path) -> None:
+    assert _install(repo, "--no-pre-commit") == 0
+    assert _install(repo, "--update") == 0
+    assert not _hook(repo).exists()
+    assert _spine("update", "--project-root", str(repo), "--no-pull", "--no-mkdocs-prompt") == 0
+    assert not _hook(repo).exists()
+    assert _spine(
+        "update", "--project-root", str(repo), "--no-pull", "--no-mkdocs-prompt", "--with-pre-commit"
+    ) == 0
+    assert precommit.hook_installed(repo)
+
+
+def test_default_install_outside_git_skips_hook_quietly(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    project = tmp_path / "plain"
+    project.mkdir()
+    capsys.readouterr()
+
+    assert _install(project, layout="") == 0
+
+    out = capsys.readouterr()
+    hook_lines = [line for line in out.out.splitlines() if "pre-commit" in line]
+    assert hook_lines and all("not a git work tree" in line for line in hook_lines)
+    assert not any(line.lstrip().startswith("!") for line in hook_lines)
+    assert "WARNING" not in out.err
+
+
+def test_wants_pre_commit_default_and_opt_out() -> None:
+    from spine_cli.install import _wants_pre_commit
+    from spine_cli.options import Options
+
+    assert _wants_pre_commit(Options())
+    assert not _wants_pre_commit(Options(no_pre_commit=True))
+    assert not _wants_pre_commit(Options(update_mode=True))
+    assert _wants_pre_commit(Options(update_mode=True, with_pre_commit=True))
 
 
 def test_spine_uninstall_removes_the_block(repo: Path) -> None:
@@ -231,43 +288,6 @@ def test_spine_uninstall_removes_the_block(repo: Path) -> None:
     assert _spine("uninstall", "--project-root", str(repo)) == 0
 
     assert hook.read_text(encoding="utf-8") == EXISTING_SH_HOOK
-
-
-class _Stdin:
-    def __init__(self, tty: bool) -> None:
-        self.tty = tty
-
-    def isatty(self) -> bool:
-        return self.tty
-
-
-def test_prompt_skipped_when_installed_or_not_tty(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from spine_cli import install
-    from spine_cli.options import Options
-
-    asked: list[str] = []
-    monkeypatch.setattr("builtins.input", lambda question: asked.append(question) or "y")
-
-    monkeypatch.setattr(sys, "stdin", _Stdin(tty=False))
-    options = Options(project_root=repo)
-    install._maybe_prompt_pre_commit(repo, options)
-    assert asked == [] and not options.with_pre_commit
-
-    monkeypatch.setattr(sys, "stdin", _Stdin(tty=True))
-    options = Options(project_root=repo, with_pre_commit=True)
-    install._maybe_prompt_pre_commit(repo, options)
-    assert asked == []
-
-    options = Options(project_root=repo)
-    install._maybe_prompt_pre_commit(repo, options)
-    assert len(asked) == 1
-    assert "Enable the git pre-commit memory check for this project? [Y/n]" in asked[0]
-    assert options.with_pre_commit
-
-    precommit.install_hook(repo, Log())
-    options = Options(project_root=repo)
-    install._maybe_prompt_pre_commit(repo, options)
-    assert len(asked) == 1, "no prompt once the block is installed"
 
 
 def test_install_dry_run_flag_writes_nothing(repo: Path) -> None:
@@ -382,10 +402,11 @@ def test_docs_describe_pre_commit_check() -> None:
     rule = (REPO_ROOT / "rules" / "01-core-protocol.md").read_text(encoding="utf-8")
     commit = (REPO_ROOT / "commands" / "spine-commit.md").read_text(encoding="utf-8")
 
-    assert "## Optional: pre-commit memory check" in readme
+    assert "## Pre-commit memory check" in readme
     for text in (readme, agents):
         assert "spine_validate.py staged" in text
         assert "--with-pre-commit" in text
+        assert "--no-pre-commit" in text
         assert "--pre-commit-uninstall" in text
     assert "--no-verify" in rule
     assert "spine_validate.py staged" in commit

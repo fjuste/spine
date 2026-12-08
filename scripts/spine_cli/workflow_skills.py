@@ -11,7 +11,7 @@ _SKILL_TEMPLATE = """\
 name: {name}
 description: {description}
 disable-model-invocation: true
----
+{model_line}---
 
 Follow the Spine workflow in [procedure.md](procedure.md). Arguments passed after the slash command are `$ARGUMENTS`.
 
@@ -57,27 +57,54 @@ def command_description(path: Path) -> str:
     return f"Run the /{path.stem} Spine workflow."
 
 
-def render_skill_markdown(name: str, description: str) -> str:
+MODEL_BY_TIER: dict[str, str] = {"deep": "opus", "standard": "sonnet"}
+
+
+def command_model_tier(path: Path) -> str:
+    """Read the IDE-neutral ``model-tier`` from a command's frontmatter.
+
+    Args:
+        path: Command markdown file.
+
+    Returns:
+        ``deep`` or ``standard``; empty string when absent or unknown.
+    """
+    value = _frontmatter_field(path.read_text(encoding="utf-8"), "model-tier")
+    return value if value in MODEL_BY_TIER else ""
+
+
+def render_skill_markdown(name: str, description: str, model_tier: str = "") -> str:
     """Build ``SKILL.md`` text for one Spine workflow.
 
     Args:
         name: Skill and slash-command name.
         description: When the workflow should run.
+        model_tier: Optional ``deep`` or ``standard``; mapped to a Claude Code
+            ``model:`` alias.
 
     Returns:
         Markdown with Claude Code and Agent Skills frontmatter.
     """
-    return _SKILL_TEMPLATE.format(name=name, description=_yaml_quote(description))
+    model = MODEL_BY_TIER.get(model_tier)
+    return _SKILL_TEMPLATE.format(
+        name=name,
+        description=_yaml_quote(description),
+        model_line=f"model: {model}\n" if model else "",
+    )
 
 
 def _frontmatter_description(text: str) -> str:
+    return _frontmatter_field(text, "description")
+
+
+def _frontmatter_field(text: str, key: str) -> str:
     if not text.startswith("---"):
         return ""
     end = text.find("\n---", 3)
     if end == -1:
         return ""
     for line in text[3:end].splitlines():
-        if not line.startswith("description:"):
+        if not line.startswith(f"{key}:"):
             continue
         value = line.split(":", 1)[1].strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:

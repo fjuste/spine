@@ -1,8 +1,9 @@
 ---
 summary: >-
   Scope, goals and boundaries of Spine (originally "Forja"): reusable
-  instructions for solo development shared via symlinks; memory bank and test
-  guard rails mandatory; no heavy team governance. Open before scope changes.
+  instructions for one developer or a small team, shared via symlinks; memory
+  bank and test guard rails mandatory; no heavy team governance. Open before
+  scope changes.
 ---
 
 # Project Brief
@@ -11,7 +12,7 @@ summary: >-
 Forja (Base de Instruções Reutilizável)
 
 ## Escopo
-Centralizar padrões operacionais para desenvolvimento solo e reutilizar essas instruções em outros projetos via links simbólicos.
+Centralizar padrões operacionais para desenvolvimento individual ou em equipe pequena e reutilizar essas instruções em outros projetos via links simbólicos.
 
 ## Objetivos
 - Padronizar workflow de entrega com gitflow adaptado.
@@ -25,4 +26,4 @@ Centralizar padrões operacionais para desenvolvimento solo e reutilizar essas i
 - Não manter catálogo amplo de skills sem curadoria.
 
 ## Stakeholders
-- Desenvolvedor principal (solo dev)
+- Desenvolvedores que usam o Spine, individualmente ou em equipe pequena
