@@ -103,3 +103,25 @@ def test_spine_update_documents_vendor_path() -> None:
     assert "update --project-root=" in text
     assert "develop" in text
     assert "chore: update vendored Spine" in text
+
+
+def test_readme_documents_legacy_layout_conversion() -> None:
+    text = _read("README.md")
+    body, version = text.split("\n## Version", 1)
+    for term in ("--copy", "--rsync", "removed", "update"):
+        assert term in body, term
+    assert "converted to vendor" in body
+    assert "--copy" in version
+
+
+def test_agents_md_documents_legacy_layout_conversion() -> None:
+    text = _read("AGENTS.md")
+    assert "symlink or hybrid" not in text
+    assert "Differs from `--copy`" not in text
+    assert "converted to vendor" in text
+
+
+def test_spine_update_documents_legacy_layout_conversion() -> None:
+    text = _read("commands/spine-update.md")
+    assert "--rsync" in text
+    assert "converted to vendor" in text

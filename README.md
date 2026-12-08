@@ -75,7 +75,7 @@ python3 ~/Workspace/ide/spine/scripts/spine.py install --no-pre-commit
 
 A new project gets the six core skills (see **Skill Governance**); `--skills=all` installs the whole catalog and `install --add-skill=<name>` adds one later.
 
-Other layouts, Linux and macOS only: `--symlink` links `.spine` to the clone and wires the IDE trees with symlinks; `--copy` writes physical IDE files and keeps `.spine` as a symlink; `--rsync` populates `.spine` as a real directory and wires IDEs with relative symlinks. On Windows, `--symlink`, `--copy` and `--rsync` are refused. See **Windows** below.
+The other layout, Linux and macOS only: `--symlink` links `.spine` to the clone and wires the IDE trees with symlinks; it is refused on Windows (see **Windows** below). The `--copy` and `--rsync` layouts were removed: both flags exit 1, and a project still in either layout is converted to vendor by its next `update` (see **5. Updating**).
 
 A project that already uses symlink wiring keeps it: `update` and `install --update` leave `.spine` a symlink and print one `HINT:` line. Convert it to the vendor layout only on purpose, with `install --force` (see **Vendor install (default)**).
 
@@ -102,8 +102,6 @@ PROJECT_ROOT/
 ```
 
 The default `install` produces the vendor layout in **Vendor install (default)** (real files, committed, marked by `.spine-vendor`).
-
-**Hybrid (`--copy`)**, Linux and macOS only, creates the same layout with **physical file copies** under `.agents/`, `.cursor/`, `.claude/`, and `.opencode/` (versionable). Only `.spine` remains a local symlink (gitignored). Teammates get applied trees via `git pull`; maintainers refresh with `python3 .spine/scripts/spine.py install --copy --update`.
 
 #### Platform wiring matrix
 
@@ -181,18 +179,20 @@ python3 /path/to/spine/scripts/spine.py update --project-root=/path/to/project
 
 It refuses (exit 1, nothing written) a project outside a git work tree, modified tracked files (untracked files do not block) and any branch other than `develop`. Then it pulls the clone (`git pull --ff-only`; `--no-pull` skips it), refreshes `.spine/` and the IDE trees, rewrites `.spine-vendor`, merges `opencode.json`, and **never commits**: it ends with a `Changed:` summary and the line `git add … && git commit -m "chore: update vendored Spine"`, so you review the diff first. `--spine-dir=PATH` picks another clone; `vendor --update --spine-dir=PATH` is an alias. Run from the project's vendored `.spine` (`python3 .spine/scripts/spine.py update`), it stops and prints the command to run from the clone (the `source=` path in `.spine-vendor`, or `<path-to-spine-clone>` when that path is not on this machine). `install --update` on a vendor project applies the same refusals and does not pull.
 
-Symlink and `--rsync` installs, from the consumer repository:
+**Removed layouts.** A project still in the removed `--copy` (hybrid: `.spine` symlink, IDE trees as real files) or `--rsync` (real `.spine` without `.spine-vendor`) layout is converted to vendor by its next `update` (or `install --update`), run from the clone on a clean `develop`, as above. The same refusals apply, the installed skills are kept, the `.spine` and `.agents/` ignores leave `.gitignore`, `.spine-vendor` is written, and nothing is committed: review the diff and run the printed `git add … && git commit` line. Run from an rsync project's own `.spine`, `update` stops and prints the command with `<path-to-spine-clone>`.
+
+Symlink installs, from the consumer repository:
 
 ```bash
 python3 .spine/scripts/spine.py update
 ```
 
-This pulls the Spine clone (`git pull` through a symlink, or the canonical clone and then a sync for `--rsync`), reconciles wiring (`install --update --force`), syncs `opencode.json`, and preserves `docs/memory/`, with no branch or clean-tree check. A symlink project stays on symlink wiring and `update` prints `HINT:` with the `install --force` command that converts it to vendor.
+This pulls the Spine clone (`git pull` through the symlink), reconciles wiring (`install --update --force`), syncs `opencode.json`, and preserves `docs/memory/`, with no branch or clean-tree check. A symlink project stays on symlink wiring and `update` prints `HINT:` with the `install --force` command that converts it to vendor.
 
 On Windows the vendor update is `py -3 C:\tools\spine\scripts\spine.py update --project-root=C:\dev\my-project`. `update` and `install --update` never add the pre-commit hook to a project that lacks it; `update --with-pre-commit` does.
 
 - **Rules:** OpenCode reads them from `.spine/rules/`, so they change with the Spine clone; `update` also migrates old GitHub rule URLs to those paths.
-- **Skills and commands:** symlink and `--rsync` `update` reconciles links after the pull. Vendor update overwrites the copied trees from the clone that runs it.
+- **Skills and commands:** symlink `update` reconciles links after the pull. Vendor update overwrites the copied trees from the clone that runs it.
 
 Optional update modes:
 
@@ -258,7 +258,7 @@ git push
 
 ### Windows
 
-The same Python CLI is the Windows installer. [Python 3.9+](https://www.python.org/downloads/windows/) is required (`winget install Python.Python.3.12`). Use `py -3` or `python` when `python3` is not on PATH. On Windows, `install` uses vendor mode (real files, `.spine-vendor` marker), the same as every other OS. `--symlink`, `--copy` and `--rsync` are refused there.
+The same Python CLI is the Windows installer. [Python 3.9+](https://www.python.org/downloads/windows/) is required (`winget install Python.Python.3.12`). Use `py -3` or `python` when `python3` is not on PATH. On Windows, `install` uses vendor mode (real files, `.spine-vendor` marker), the same as every other OS. `--symlink` is refused there; `--copy` and `--rsync` were removed on every OS.
 
 ```powershell
 py -3 C:\tools\spine\scripts\spine.py install --project-root=C:\dev\my-project
@@ -288,7 +288,7 @@ pip install mkdocs-material
 
 ### Enable MkDocs (primary: interactive prompt)
 
-During `python3 .spine/scripts/spine.py install` (or `python3 .spine/scripts/spine.py install --update`) in a terminal, answer **yes** at the MkDocs prompt. No extra flags are required. The prompt runs in every layout and on every OS.
+During `python3 /path/to/spine/scripts/spine.py install` in a terminal (on an existing vendor project, `python3 /path/to/spine/scripts/spine.py update --project-root=.`; on a symlink project, `python3 .spine/scripts/spine.py install --update`), answer **yes** at the MkDocs prompt. No extra flags are required. The prompt runs in every layout and on every OS.
 
 This seeds `docs/mkdocs/mkdocs.yml`, `docs/mkdocs/index.md`, `docs/mkdocs/architecture.md`, and runs `mkdocs build --strict` to verify.
 
@@ -301,15 +301,15 @@ python3 .spine/scripts/spine.py install --no-mkdocs-prompt          # skip promp
 
 ### Existing project already using Spine
 
-Re-run install and answer yes at the prompt (also offered on `--update` when integration is incomplete):
+Re-run the update and answer yes at the prompt (also offered when integration is incomplete):
 
 ```bash
 cd /path/to/existing-project
-python3 .spine/scripts/spine.py install
-# or: python3 .spine/scripts/spine.py install --update
+python3 /path/to/spine/scripts/spine.py update --project-root=.   # vendor project (the default)
+# symlink project: python3 .spine/scripts/spine.py install --update
 ```
 
-**Non-interactive:** `python3 .spine/scripts/spine.py install --with-mkdocs` or `python3 .spine/scripts/spine.py update --with-mkdocs`
+**Non-interactive:** `python3 /path/to/spine/scripts/spine.py update --project-root=. --with-mkdocs` (vendor) or `python3 .spine/scripts/spine.py update --with-mkdocs` (symlink)
 
 ### Verify activation
 
@@ -612,6 +612,7 @@ flowchart TD
 - Vendor is the default `install` on every OS: `.spine/` is a real directory and the IDE trees are real files. `install --symlink` keeps symlink wiring (not on Windows); symlink projects keep it on `update` with a `HINT:` and convert only with `install --force`. MkDocs works in vendor mode
 - Vendor update from the clone: `spine.py update --project-root=<project>` refreshes a vendor project (clean `develop` in a git work tree required, `git pull --ff-only` of the clone), never commits and prints the `chore: update vendored Spine` commit line; run from a vendored `.spine` it prints the command to run from the clone. `vendor --update` is an alias
 - Core skill default: `install` installs the six core skills (the former five plus `grill-me`) instead of the whole catalog; `update` keeps the installed skills, adds any missing core skill and nothing else; `--skills=all` installs the catalog
+- Removed the `--copy` (hybrid) and `--rsync` install modes and the `.spine-canonical-source` machinery: both flags exit 1; `update` (or `install --update`) run from the clone converts a project still in either layout to vendor on a clean `develop`, keeping its skills and never committing
 - Self-install: the Spine repository dogfoods its own wiring without versioning it; Spine's memory bank in `docs/` is now public
 
 **v2.2.0** — Cross-platform installer and execution record.

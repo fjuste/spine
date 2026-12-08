@@ -1,38 +1,32 @@
-"""Update a Spine consumer: symlink, rsync or vendor layout.
+"""Update a Spine consumer: symlink or vendor layout.
 
-Symlink and rsync projects pull their Spine clone and reconcile wiring. A
-vendor project (``.spine-vendor``) is updated from the Spine clone that runs
-the command (``--spine-dir`` overrides it): on a clean ``develop`` in a git
-work tree it pulls the clone (``--ff-only``), refreshes ``.spine/`` and the IDE
-trees, and prints the ``git add … && git commit`` line instead of committing.
-Run from a project's vendored ``.spine``, it stops and prints the command to
-run from the clone.
+Symlink projects pull their Spine clone and reconcile wiring. A vendor project
+(``.spine-vendor``) is updated from the Spine clone that runs the command
+(``--spine-dir`` overrides it): on a clean ``develop`` in a git work tree it
+pulls the clone (``--ff-only``), refreshes ``.spine/`` and the IDE trees, and
+prints the ``git add … && git commit`` line instead of committing. A project
+still in the removed ``--copy`` or ``--rsync`` layout takes the same vendor
+path and is converted to vendor. Run from a project's own ``.spine`` copy, it
+stops and prints the command to run from the clone.
 """
 
 from __future__ import annotations
 
-import os
 import subprocess
 from dataclasses import replace
 from pathlib import Path
 
-from spine_cli.constants import CANONICAL_SOURCE_FILE, VENDOR_MARKER
-from spine_cli.install import run_install, run_vendor
+from spine_cli.constants import VENDOR_MARKER
+from spine_cli.install import legacy_layout, run_install, run_vendor
 from spine_cli.lifecycle import BASE_BRANCH
 from spine_cli.log import Log, SpineExit, die
 from spine_cli.migrate import MIGRATE_CMD, has_legacy_logs
 from spine_cli.opencode_merge import merge_project_opencode, replace_project_opencode
 from spine_cli.options import Options
-from spine_cli.paths import resolve_project_root, resolve_spine_dir
+from spine_cli.paths import resolve_project_root, resolve_spine_dir, same_path
 from spine_cli.preflight import _git
 from spine_cli.task_start import _is_work_tree, _named, _tracked_changes
-from spine_cli.vendor_copy import (
-    copy_rsync_tree,
-    is_vendored_copy,
-    read_canonical_source,
-    read_vendor_source,
-    write_canonical_source,
-)
+from spine_cli.vendor_copy import is_vendored_copy, read_vendor_source
 
 VENDOR_COMMIT_MESSAGE = "chore: update vendored Spine"
 CLONE_PLACEHOLDER = "<path-to-spine-clone>"
@@ -48,21 +42,6 @@ def _git_pull(repo: Path, log: Log, *, ff_only: bool = False) -> None:
     completed = subprocess.run(args, check=False)
     if completed.returncode != 0:
         die(f"git pull failed in {repo}")
-
-
-def _canonical(spine_dir: Path) -> Path:
-    recorded = read_canonical_source(spine_dir)
-    env_path = os.environ.get("SPINE_CANONICAL_PATH", "").strip()
-    raw = recorded or env_path
-    if not raw:
-        die(
-            "Cannot resolve canonical Spine path for rsync mode.\n"
-            "       Recorded in .spine/.spine-canonical-source or set SPINE_CANONICAL_PATH."
-        )
-    path = Path(os.path.expanduser(raw))
-    if not path.is_dir():
-        die(f"Canonical Spine path is not a directory: {path}")
-    return path.resolve()
 
 
 def vendor_update_command(project: Path) -> str:
@@ -178,24 +157,36 @@ def _memory_bank_notes(project: Path) -> None:
         print("  Note: docs/memory/ still missing — run: python3 .spine/scripts/spine.py install --update")
 
 
-def _update_vendor(project: Path, options: Options, log: Log) -> int:
+def _runs_from_project_copy(project: Path, source: Path) -> bool:
+    """Return True when ``source`` is the project's own ``.spine`` copy, not a clone."""
+    if is_vendored_copy(source):
+        return True
+    own = project / ".spine"
+    return own.is_dir() and not own.is_symlink() and same_path(source, own)
+
+
+def _update_vendor(
+    project: Path, options: Options, log: Log, *, convert_from: str | None = None
+) -> int:
     """Refresh a vendor project from the Spine clone, leaving the commit to the pilot.
 
     Args:
-        project: Vendor project root.
+        project: Vendor project root, or a project in a removed layout.
         options: Parsed flags.
         log: Progress logger.
+        convert_from: ``"rsync"`` or ``"hybrid"`` when the project is still in a
+            removed layout and is converted to vendor; None for a vendor project.
 
     Returns:
         Process exit code.
 
     Raises:
-        SpineExit: Run from a vendored ``.spine``, a refusal, or a failed pull.
+        SpineExit: Run from the project's ``.spine`` copy, a refusal, or a failed pull.
     """
     source = resolve_spine_dir(str(options.spine_dir) if options.spine_dir else None)
-    if is_vendored_copy(source):
+    if _runs_from_project_copy(project, source):
         die(
-            f"update runs from the Spine clone, not from the vendored {source}.\n"
+            f"update runs from the Spine clone, not from the project's copy {source}.\n"
             f"       Run: {vendor_update_command(project)}"
         )
     blocker = vendor_update_blocker(project)
@@ -204,7 +195,7 @@ def _update_vendor(project: Path, options: Options, log: Log) -> int:
 
     print("Spine Project Updater")
     print(f"Project: {project}")
-    print("Mode:    vendor")
+    print(f"Mode:    vendor (converting {convert_from} layout)" if convert_from else "Mode:    vendor")
     print(f"Spine:   {source}")
 
     if options.no_pull:
@@ -220,9 +211,7 @@ def _update_vendor(project: Path, options: Options, log: Log) -> int:
         project_root=project,
         spine_dir=source,
         update_mode=True,
-        force=False,
-        copy_mode=False,
-        rsync_mode=False,
+        force=convert_from is not None,
     )
     code = run_vendor(vendor_options)
     if code != 0:
@@ -248,8 +237,9 @@ def run_update(options: Options) -> int:
     """Pull Spine and reconcile wiring, or refresh a vendor project.
 
     This is not ``install --update``. The pull happens here; wiring is an
-    ``install --update --force`` pass afterwards (symlink and rsync), or a
-    ``run_vendor`` refresh from the clone (vendor, never committed).
+    ``install --update --force`` pass afterwards (symlink), or a ``run_vendor``
+    refresh from the clone (vendor, never committed). A project in the removed
+    ``--copy`` or ``--rsync`` layout takes the vendor path and is converted.
 
     Args:
         options: Parsed flags.
@@ -262,40 +252,25 @@ def run_update(options: Options) -> int:
         project = resolve_project_root(
             str(options.project_root) if options.project_root else None
         )
-        if (project / VENDOR_MARKER).is_file():
-            return _update_vendor(project, options, log)
+        layout = legacy_layout(project)
+        if (project / VENDOR_MARKER).is_file() or layout:
+            return _update_vendor(project, options, log, convert_from=layout)
         spine_path = project / ".spine"
-        if spine_path.is_symlink():
-            mode = "symlink"
-            spine_dir = spine_path.resolve()
-            canonical: Path | None = None
-        elif spine_path.is_dir():
-            mode = "rsync"
-            spine_dir = spine_path.resolve()
-            canonical = _canonical(spine_dir)
-        else:
+        if not spine_path.is_symlink():
             die(
                 f".spine not found in project root: {project}\n"
                 "       Run: python3 /path/to/spine/scripts/spine.py install"
             )
+        spine_dir = spine_path.resolve()
 
         print("Spine Project Updater")
         print(f"Project: {project}")
-        print(f"Mode:    {mode}")
+        print("Mode:    symlink")
         print(f"Spine:   {spine_dir}")
 
         if not options.no_pull:
-            if mode == "symlink":
-                print("Step 1/4: Update Spine repository (git pull via symlink)")
-                _git_pull(spine_dir, log)
-            else:
-                print("Step 1/4: Update canonical Spine + sync .spine/")
-                assert canonical is not None
-                _git_pull(canonical, log)
-                copy_rsync_tree(canonical, spine_path, log, delete=True)
-                write_canonical_source(spine_path, canonical, log)
-                if (spine_path / CANONICAL_SOURCE_FILE).is_file() or log.dry_run:
-                    print(f"  Canonical: {canonical}")
+            print("Step 1/4: Update Spine repository (git pull via symlink)")
+            _git_pull(spine_dir, log)
         else:
             print("Step 1/4: Skipped Spine pull (--no-pull)")
 
@@ -306,8 +281,6 @@ def run_update(options: Options) -> int:
             spine_dir=spine_dir,
             update_mode=True,
             force=True,
-            rsync_mode=False,
-            copy_mode=False,
             no_pull=True,
         )
         code = run_install(install_options)
@@ -315,8 +288,7 @@ def run_update(options: Options) -> int:
             return code
 
         print("\nStep 3/4: Sync opencode.json")
-        template_root = canonical if mode == "rsync" and canonical is not None else spine_dir
-        _sync_opencode(template_root, project, options, log)
+        _sync_opencode(spine_dir, project, options, log)
 
         print("\nStep 4/4: Memory bank")
         _memory_bank_notes(project)

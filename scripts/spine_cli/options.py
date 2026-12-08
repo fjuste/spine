@@ -17,8 +17,6 @@ class Options:
         spine_dir: Spine clone. None uses the repo that contains spine.py.
         symlink_mode: Install with symlink wiring (``.spine`` links the clone)
             instead of the default vendor layout.
-        copy_mode: Hybrid install: physical IDE files, ``.spine`` stays a symlink.
-        rsync_mode: Populate ``.spine`` as a real directory.
         force: Replace conflicts and convert modes.
         dry_run: Preview without writing.
         update_mode: Reconcile wiring and drop dangling links.
@@ -41,13 +39,13 @@ class Options:
         replace_opencode: Replace ``opencode.json`` instead of merging.
         global_mode: Rejected v1.3 flag.
         project_mode: Rejected v1.3 flag.
+        removed_layout_flag: ``--copy`` or ``--rsync`` when given; both layouts
+            were removed and the flag is rejected.
     """
 
     project_root: Path | None = None
     spine_dir: Path | None = None
     symlink_mode: bool = False
-    copy_mode: bool = False
-    rsync_mode: bool = False
     force: bool = False
     dry_run: bool = False
     update_mode: bool = False
@@ -67,3 +65,4 @@ class Options:
     replace_opencode: bool = False
     global_mode: bool = False
     project_mode: bool = False
+    removed_layout_flag: str = ""

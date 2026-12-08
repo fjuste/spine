@@ -116,14 +116,14 @@ def copy_file(src: Path, dest: Path, label: str, log: Log, *, force: bool, copy_
         label: Human label for logs.
         log: Progress logger.
         force: Replace an existing different file.
-        copy_mode: Hybrid or vendor materialize.
+        copy_mode: Vendor mode: real files instead of links.
     """
     if not src.is_file():
         log.warn(f"File missing, skip: {src}")
         return
     if dest.is_symlink():
         if not (force or copy_mode):
-            log.conflict(f"{label} ({dest} is a symlink; use --force or --copy)")
+            log.conflict(f"{label} ({dest} is a symlink; use --force)")
             return
         if not log.dry_run:
             dest.unlink()
@@ -146,14 +146,14 @@ def copy_tree(src: Path, dest: Path, log: Log, *, force: bool, copy_mode: bool) 
         dest: Destination directory.
         log: Progress logger.
         force: Replace a symlink at ``dest``.
-        copy_mode: Hybrid or vendor materialize.
+        copy_mode: Vendor mode: real files instead of links.
     """
     if not src.is_dir():
         log.warn(f"Source missing, skip: {src}")
         return
     if dest.is_symlink():
         if not (force or copy_mode):
-            log.conflict(f"{dest.name} ({dest} is a symlink; use --force or --copy)")
+            log.conflict(f"{dest.name} ({dest} is a symlink; use --force)")
             return
         if log.dry_run:
             log.dry(f"Would replace symlink with copy: {dest}")

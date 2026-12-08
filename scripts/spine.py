@@ -37,7 +37,9 @@ refreshes ``.spine/`` and the IDE trees and prints the commit line instead of
 committing; run from a vendored ``.spine`` it prints the command to use.
 ``install --update`` only reconciles wiring; it does not run ``git pull`` (on a
 vendor project it applies the same refusals). ``vendor --update`` is an alias
-of ``update``.
+of ``update``. ``install --copy`` and ``install --rsync`` were removed: they exit
+1, and ``update`` / ``install`` convert a project still in either layout to
+vendor (clean ``develop``, no commit).
 
 Use ``py -3`` or ``python`` when ``python3`` is not on PATH. Python 3.9+.
 """
@@ -91,8 +93,7 @@ def _options_from(args: argparse.Namespace) -> Options:
         project_root=Path(args.project_root) if getattr(args, "project_root", None) else None,
         spine_dir=Path(args.spine_dir) if getattr(args, "spine_dir", None) else None,
         symlink_mode=bool(getattr(args, "symlink", False)),
-        copy_mode=bool(getattr(args, "copy", False)),
-        rsync_mode=bool(getattr(args, "rsync", False)),
+        removed_layout_flag=getattr(args, "removed_layout_flag", "") or "",
         force=bool(args.force),
         dry_run=bool(args.dry_run),
         update_mode=bool(getattr(args, "update", False)),
@@ -198,8 +199,15 @@ def build_parser() -> argparse.ArgumentParser:
     install = sub.add_parser("install", help="Vendor Spine into the project (default) and wire IDE trees")
     _add_project_flags(install)
     install.add_argument("--symlink", action="store_true", help="Symlink wiring instead of the vendor layout (not on Windows)")
-    install.add_argument("--copy", action="store_true", help="Physical IDE files; .spine stays a symlink")
-    install.add_argument("--rsync", action="store_true", help="Populate .spine as a real directory")
+    for removed in ("--copy", "--rsync"):
+        install.add_argument(
+            removed,
+            dest="removed_layout_flag",
+            action="store_const",
+            const=removed,
+            default="",
+            help=argparse.SUPPRESS,
+        )
     install.add_argument(
         "--core",
         action="store_true",

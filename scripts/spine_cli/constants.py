@@ -67,16 +67,11 @@ DOCS_GITKEEP_PATHS: tuple[str, ...] = (
 LEDGER_GITATTRIBUTES_LINE = "docs/memory/ledger/*/INDEX.md merge=union"
 
 SYMLINK_GITIGNORE_ADD: tuple[str, ...] = (".spine", ".agents/")
-COPY_GITIGNORE_ADD: tuple[str, ...] = (".spine",)
 SYMLINK_GITIGNORE_REMOVE: tuple[str, ...] = (
     ".cursor/",
     ".claude/",
     ".opencode/",
     ".spine-vendor",
-)
-COPY_GITIGNORE_REMOVE: tuple[str, ...] = SYMLINK_GITIGNORE_REMOVE + (
-    ".agents/",
-    ".agents",
 )
 
 # Spine repository installed into itself (dogfooding): every wired tree stays local,
@@ -97,7 +92,7 @@ VENDOR_GITIGNORE_STRIP: tuple[str, ...] = (
     ".opencode/",
 )
 
-# Directory names skipped anywhere in a vendored or rsync copy.
+# Directory names skipped anywhere in a vendored copy.
 COPY_SKIP_ANYWHERE: frozenset[str] = frozenset(
     {
         ".git",
@@ -114,13 +109,9 @@ COPY_SKIP_ANYWHERE: frozenset[str] = frozenset(
     }
 )
 
-# Skipped only at the root of an rsync-mode copy (templates/docs must remain).
-RSYNC_SKIP_ROOT: frozenset[str] = frozenset({"docs", ".spine"})
-
 # Vendor copy also drops root ``docs/`` (consumer memory bank is not Spine) and the
 # root ``.spine`` self-link, which is an absolute symlink only valid on the dev machine.
 VENDOR_SKIP_ROOT: frozenset[str] = frozenset({"docs", ".spine"})
 
-CANONICAL_SOURCE_FILE = ".spine-canonical-source"
 VENDOR_MARKER = ".spine-vendor"
 MKDOCS_GITIGNORE_ENTRY = "docs/mkdocs/site/"

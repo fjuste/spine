@@ -27,6 +27,7 @@ sources:
 
 | Completed on | Type | ID | Title | Tasks |
 |---|---|---|---|---|
+| 2026-12-08 | Idea | I46 | Vendor as the default install mode on Linux/macOS (Windows already is): a teammate's `git clone` works without a Spine clone, upgrades arrive as a reviewable diff, consumers stop following the branch checked out in the maintainer's clone; symlink stays behind a flag for dogfooding; needs a decision entry and a path for existing symlink consumers | fj-011, fj-012, fj-013, fj-014 |
 | 2026-12-07 | Idea | I45 | Pilot language: `git config spine.language <tag>` (`--global` per person, local override per repo, same mechanism as `spine.prefix`); the digest prints `Pilot language: <tag>` and rule 01 tells the agent to talk to the pilot in it. Chat only: memory files, generated content and script labels stay English | fj-010 |
 | 2026-12-05 | Idea | I39 | Lifecycle scripts: `spine.py task new/start/close/ship` run the mechanical steps of `/spine-plan`, `/spine-execute` and `/spine-harvest` (task file, branch and `ff-only` sync, status and dates, `git mv`, delivery skeleton with `[Fill in]` markers, Idea Bank row, indexes, validation, commit, local merge, cleanup); idempotent and resumable, no prose fallback, agent hooks retired (DEC 2026-12-04-lifecycle-scripts-replace-agent-hooks) | fj-002, fj-003, fj-004, fj-005, fj-006, fj-007, fj-008 |
 | 2026-12-04 | Idea | I16 | Harvest cleanup: remove redundancy; split docs closure vs git closure (AgentHub A.1) | 032 |
@@ -153,7 +154,7 @@ sources:
 | I43 | Memory storage backend option: a storage layer in `spine.py` (files default, parity tests), then an opt-in central Supabase as the single source of project memory (tasks, epics, ledger, progress, roadmap, narrative) with RLS, per-developer auth, optimistic locking, `task_versions`, `memory import/export`; dashboard reads, then writes (RFC-002 P0–P4, DEC 2026-12-07-supabase-memory-backend) | G6 | 64 (8×4×2) | 4 | Candidate |  |
 | I44 | Usage collector: `spine.py usage collect` reads agent session stores read-only (OpenCode SQLite first), links sessions to tasks via slash command and task path, sends numbers only (model, cost, tokens, duration, lines changed) to `session_usage`; check the existing consumption-tracking plugins first (RFC-002 § 7, P5) | G6 | 100 (5×5×4) | 5 | Candidate |  |
 | I45 | Pilot language: `git config spine.language <tag>` (`--global` per person, local override per repo, same mechanism as `spine.prefix`); the digest prints `Pilot language: <tag>` and rule 01 tells the agent to talk to the pilot in it. Chat only: memory files, generated content and script labels stay English | — | 192 (4×6×8) | 6 | Done | 2026-12-07 |
-| I46 | Vendor as the default install mode on Linux/macOS (Windows already is): a teammate's `git clone` works without a Spine clone, upgrades arrive as a reviewable diff, consumers stop following the branch checked out in the maintainer's clone; symlink stays behind a flag for dogfooding; needs a decision entry and a path for existing symlink consumers | G4 | 125 (5×5×5) | 5 | In Progress |  |
+| I46 | Vendor as the default install mode on Linux/macOS (Windows already is): a teammate's `git clone` works without a Spine clone, upgrades arrive as a reviewable diff, consumers stop following the branch checked out in the maintainer's clone; symlink stays behind a flag for dogfooding; needs a decision entry and a path for existing symlink consumers | G4 | 125 (5×5×5) | 5 | Done | 2026-12-08 |
 | I47 | Consumer registry + `spine.py update --all`: `install` records each project in a global registry (storage decided at plan: `git config --global --add spine.project` or a JSON file); `update --all` updates every registered project, with no per-project opt-out; it skips and names projects that are missing, have a dirty tree or are off `develop`, and never commits. Depends on I46 | G4 | 80 (4×4×5) | 4 | Candidate |  |
 
 ## Release sequence (proposed)
@@ -249,3 +250,4 @@ sources:
 | 2026-12-08 | I46 | Harvested task fj-011-vendor-default-install — still In Progress (open tasks remain) |
 | 2026-12-08 | I46 | Harvested task fj-012-vendor-update-from-clone — still In Progress (open tasks remain) |
 | 2026-12-08 | I46 | Harvested task fj-013-core-skill-default — still In Progress (open tasks remain) |
+| 2026-12-08 | I46 | Harvested task fj-014-remove-copy-rsync-modes → Done |

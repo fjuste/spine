@@ -2,7 +2,7 @@
 task_id: fj-014
 title: remove the --copy and --rsync install modes
 goal: --copy, --rsync, spine-init.sh and .spine-canonical-source are gone, and update converts a hybrid or rsync project on a clean develop to vendor without committing
-status: PLANNING
+status: DONE
 tags:
   - area/infra
   - area/workflow
@@ -15,8 +15,8 @@ roadmap_idea: I46
 epic: fj-E02
 depends_on: [fj-013]
 created_at: 2026-12-07
-updated_at: 2026-12-07
-completed_at:
+updated_at: 2026-12-08
+completed_at: 2026-12-08
 related_learnings: []
 ---
 
@@ -65,12 +65,13 @@ Implement decision item 5 of `DEC 2026-12-07-vendor-default-install`: the `--cop
 - `README.md`: § 2 Install drops the `install --copy` / `--copy --update` lines, the `--copy` / `--rsync` sentences, the Windows "refused there" clause and the "Hybrid (`--copy`)" paragraph; § 5 Updating drops the rsync wording (canonical clone, "symlink and `--rsync`") and gains one paragraph: a project still in the removed `--copy` or `--rsync` layout is converted to vendor by its next `update` (or `install --update`), run from the clone on a clean `develop`; nothing is committed; § Version gains one Unreleased bullet. The v2.2.0 history bullet stays.
 - `AGENTS.md` § 6: drop the `# Hybrid` install block, the `install --copy --update` line, "(symlink or hybrid)", "Differs from `--copy`", the `--copy` column of the "What `spine.py install` creates" table (as fj-011 leaves it), the `install --copy --targets=…` skill-management line and "with `--copy`, also `.agents/`" in § Gitignore; add the same one-sentence conversion note.
 - `commands/spine-update.md` § 1 Preconditions: a project in the removed `--copy` / `--rsync` layout is converted to vendor by `update` run from the clone (clean `develop`, no commit; report the printed `git add … && git commit` line).
+- Refresh check (fj-012 / fj-013 follow-up): README § MkDocs (prompt sentence, "Existing project already using Spine") and `commands/spine-update.md` (§ Adopt MkDocs, Memory Bank v2.1 migration line) name the clone form `python3 /path/to/spine/scripts/spine.py update --project-root=.` for a vendor project instead of only `python3 .spine/scripts/spine.py install --update`, which stops on a vendor project.
 - Module docstrings: `scripts/spine.py`, `scripts/spine_cli/install.py` ("Symlink and rsync install orchestration"), `scripts/spine_cli/update.py`, `scripts/spine_cli/gitignore.py` ("symlink, hybrid, and vendor"), `Options` docstring.
 
 ## Inputs
 
 - `docs/memory/epics/fj-E02-vendor-default-install.md`, `docs/memory/ledger/decisions/2026-12-07-vendor-default-install.md` (item 5)
-- `docs/memory/active_tasks/fj-011-vendor-default-install.md`, `fj-012-vendor-update-from-clone.md`, `fj-013-core-skill-default.md` (functions, fixtures and test names this task builds on)
+- `docs/memory/completed_tasks/fj-011-vendor-default-install.md`, `fj-012-vendor-update-from-clone.md`, `fj-013-core-skill-default.md` (functions, fixtures and test names this task builds on)
 - `scripts/spine.py` (`build_parser` install flags, `_options_from`, module docstring)
 - `scripts/spine_cli/install.py` (`_reject_removed_flags`, `install_layout`, `run_install`, `ensure_layout`, `_populate_rsync`, `_symlink_mode_detected`, `_drop_symlink_hubs`, `run_vendor`)
 - `scripts/spine_cli/update.py` (`run_update`, `_canonical`, `_update_vendor`, `vendor_update_blocker`, `vendor_update_command`)
@@ -206,21 +207,43 @@ If execution stops midway (blocker, end of session), append a `resume` entry wit
 
 When nothing deviated, keep a single line: `No deviations from plan.`
 
+- 2026-12-08 — deviation — Refresh check against fj-011, fj-012 and fj-013 (delivery summaries and notes): `install_layout`, `_symlink_mode_detected`, `_drop_symlink_hubs`, `run_vendor` (with `select_skills` after the vendored-copy guard), `_update_vendor`, `vendor_update_blocker`, `vendor_update_command`, `is_vendored_copy`, the `isolated_git_config` / `vendor_repo` fixtures and `_catalog_fixture` match the plan. Small fixes: Inputs pointed at `active_tasks/fj-01{1,2,3}-…`, now in `completed_tasks/`; added to Objective § Docs the follow-up left by fj-012 and fj-013 (README § MkDocs and `commands/spine-update.md` still suggest `python3 .spine/scripts/spine.py install --update`, which stops on a vendor project): those lines gain the clone form. No scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — deviation — `_legacy_repo` builds the source with `_spine_fixture` plus `extra-skill` (as `test_install_force_conversion_keeps_installed_skills_plus_core` does), not `_catalog_fixture`: with every core skill in the catalog, fj-013's `select_skills` adds the missing core skills, so AC 3's exact `{writing-plans, extra-skill}` could not hold. The test still proves the conversion keeps the installed catalog skills. No scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — deviation — The own-`.spine` stop in `_update_vendor` (`_runs_from_project_copy`) also requires `.spine` to be a real directory: a hybrid project's `.spine` is a symlink to the clone, so a bare `same_path(source, project / ".spine")` would refuse every hybrid update run through `python3 .spine/scripts/spine.py update`. The stop message now says "the project's copy" instead of "the vendored" so it reads right for rsync too. The update refusal tests run without `--no-pull` so the empty `_git_pull` recorder proves the refusal comes before the pull. No scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — decision — Tasks 1–3 tests were written together and run red (23 failed: flags still accepted, `legacy_layout` missing, rsync update read the canonical path), then implemented in one pass; all 99 tests of `test_spine_cli.py` passed after it. → no promotion
+
 ## Execution evidence
 
 (Written by `/spine-execute` before `status: REVIEW`. Never paste secrets, tokens, keys, or credentials — redact them and point to where the raw output is stored.)
 
 **Tests executed:**
 
-- `[command]`
+- `python3 -m pytest tests/unit/test_spine_cli.py -q -k "removed_layout or help_hides or legacy_layout or rsync_copy"` (Tasks 1–3, red then green)
+- `python3 -m pytest tests/unit/test_no_copy_rsync_modes.py -q` (Task 4)
+- `python3 -m pytest tests/unit/test_install_vendor.py tests/unit/test_no_copy_rsync_modes.py tests/unit/test_mkdocs_consumer_adoption.py -q` (Task 5, red then green)
+- `python3 -m pytest tests -q`
+- `python3 scripts/spine_validate.py memory`
 
 **Test results:**
 
-- [passed/failed counts, notable failures and how they were resolved]
+- Tasks 1–3: the 23 new behaviour tests failed first (flags accepted and listed in help, `legacy_layout` missing, rsync update read the canonical path, hybrid took the symlink path), then passed; `test_spine_cli.py` 99 passed.
+- Task 4: scripts guard passed (the `wiring.py` hints were already edited in Task 3); docs guard failed on README and AGENTS.md, then passed after Task 5.
+- Task 5: the 3 doc tests failed first, then passed; `test_mkdocs_consumer_adoption.py` still green after the MkDocs line edits.
+- Full suite: 950 passed (932 before; 29 new tests, `tests/unit/test_rsync_mode.py` deleted (5), 3 copy/rsync tests deleted or replaced, 3 `--copy` parameters dropped, one test rewritten as `test_vendor_install_materializes_workflow_procedure`).
+- `spine_validate.py memory`: OK, within budget.
 
-**Manual / external evidence:** (one entry per run; omit when none)
+**Manual / external evidence:**
 
-- Who ran it: [person or agent] | When: YYYY-MM-DD | Commit/branch: [sha or branch]
-  - Command: `[command or procedure]`
-  - Summary: [observed result]
-  - Raw output: [path, CI link, or ticket — not pasted inline]
+- Who ran it: agent | When: 2026-12-08 | Commit/branch: feature/fj-014-remove-copy-rsync-modes (uncommitted working tree)
+  - Command: in a scratch git repo on `develop`: `spine.py install --symlink --no-pre-commit --no-mkdocs-prompt --project-root=.`, then `.spine` replaced by a copy of the clone plus `.spine/.spine-canonical-source`, committed; `python3 <clone>/scripts/spine.py update --project-root=. --no-pull --no-mkdocs-prompt`; in an empty directory `python3 <clone>/scripts/spine.py install --copy --project-root=<dir>`
+  - Summary: update exit 0 with `Mode:    vendor (converting rsync layout)`, `.spine-vendor` written, `.spine-canonical-source` gone, a `Changed:` summary and the `git add … && git commit -m "chore: update vendored Spine"` line, `git log` unchanged; `install --copy` exit 1 with the removal message, directory left empty.
+  - Raw output: session scratchpad logs (not kept)
+
+## Delivery summary
+
+The `--copy` (hybrid) and `--rsync` install modes and the `.spine-canonical-source` machinery are gone: `install --copy` / `--rsync` exit 1 on every OS with a message naming vendor as the default and `--symlink`, and both flags are hidden from `--help`. New `legacy_layout` (`scripts/spine_cli/install.py`) detects a project still in either layout from the disk; `update` routes it into fj-012's vendor path (`_update_vendor(…, convert_from=…)`, same refusals, no commit, review summary) and `install` / `install --update` convert it through a forced `run_vendor` after `vendor_update_blocker`; fj-013's skill selection keeps the installed skills. Run from an rsync project's own `.spine`, `update` stops with the `<path-to-spine-clone>` command. The rsync update branch, `_populate_rsync`, `copy_rsync_tree`, the canonical-source helpers and the copy-mode gitignore constants were deleted. README, AGENTS.md and `/spine-update` document the removal and the conversion, and their MkDocs lines now give the clone form for vendor projects. Delivery entry: `ledger/deliveries/2026-12-08-fj-014-remove-copy-rsync-modes.md`.
+
+- **Evidence (from `## Execution evidence`):** `python3 -m pytest tests -q` 950 passed (932 before; 29 new tests: 23 behaviour tests red first, 3 guard tests in `test_no_copy_rsync_modes.py`, 3 doc tests; `test_rsync_mode.py` deleted); `spine_validate.py memory` OK; manual scratch-repo run (agent, 2026-12-08): an rsync-layout project converted by `update` from the clone (marker written, canonical file gone, HEAD unchanged, commit line printed) and `install --copy` exited 1 leaving the directory empty (scratchpad logs, not kept).
+- **Notes promoted:** three deviations (refresh check: Inputs paths and the MkDocs clone-form lines; `_legacy_repo` fixture without every core skill; own-`.spine` stop limited to a real directory) and one decision (tests of Tasks 1–3 written together) stay in the task, no promotion. No out-of-scope notes.
+- **Learnings and decisions:** none; the behaviour is decision item 5 of `DEC 2026-12-07-vendor-default-install`. Open point for the pilot: the legacy `.spine/.spine-canonical-source` is not read for the run-from-copy hint, so it always prints `<path-to-spine-clone>`.
+- **Idea Bank:** I46 → Done

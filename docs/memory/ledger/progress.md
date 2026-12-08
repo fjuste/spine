@@ -1,14 +1,14 @@
 ---
 # Recommended next step, written by /spine-harvest and /spine-plan; shown by spine.py brief and the digest.
-next_step: Execute fj-014, remove the --copy and --rsync install modes (epic fj-E02, task 4 of 4)
-next_command: /spine-execute @docs/memory/epics/fj-E02-vendor-default-install.md
+next_step: Re-score the roadmap now that epic fj-E02 (I46) is done, then plan the consumer registry (I47)
+next_command: /spine-roadmap --review
 next_alternatives:
-  - /spine-execute @docs/memory/active_tasks/fj-014-remove-copy-rsync-modes.md
+  - /spine-plan I47
 ---
 # Progress
 
 ## Current state
-- In flight: epic fj-E01 (lifecycle scripts, I39). Delivered: fj-002 `task new`, fj-007 `/spine-epic` plans every task, fj-003 `task start`/`task review`, fj-004 `task close`, fj-005 `task ship`, fj-008 `/spine-execute <epic>` epic mode, fj-006 (2026-12-05) docs pass: rules, commands, skills, README and AGENTS.md describe the five verbs alike, guarded by `test_lifecycle_docs.py`. Epic fj-E01 is complete; I39 is Done (re-scored 2026-12-05). fj-009 (2026-12-07): OpenCode reads the rules from `.spine/rules/`, `update` migrates the old GitHub URLs. fj-010 (2026-12-07, I45): `git config spine.language` sets the pilot language; the digest prints it and rule 01 scopes it to chat. Epic fj-E02 (I46, vendor default install): fj-011 done 2026-12-08 (`install` vendors on every OS, `--symlink`, hook default-on); fj-012 done 2026-12-08 (`update --project-root` from the clone refreshes a vendor project, never commits); fj-013 done 2026-12-08 (six-skill core with `grill-me` is the default; update keeps installed skills plus core); next fj-014.
+- In flight: nothing. Epic fj-E01 (I39, lifecycle verbs) done 2026-12-05; fj-009 and fj-010 (I45 pilot language) done 2026-12-07. Epic fj-E02 (I46, vendor default install) done 2026-12-08: fj-011 vendor default, fj-012 vendor update from the clone, fj-013 six-skill core default, fj-014 `--copy` / `--rsync` removed with automatic conversion to vendor. I46 awaits an ICE re-score; I47 (registry, `update --all`) is unblocked.
 - Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
 - Next: see the recorded next step (`spine.py brief`).
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.

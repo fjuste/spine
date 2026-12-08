@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -96,18 +97,6 @@ def test_windows_install_uses_vendor_without_extra_flags(
     assert (project / "opencode.json").is_file()
 
 
-def test_windows_install_rejects_symlink_modes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(sys, "platform", "win32")
-    source = tmp_path / "spine"
-    project = tmp_path / "proj"
-    _spine_fixture(source)
-    project.mkdir()
-    assert _install(project, source, "--copy") == 1
-    assert not (project / ".spine-vendor").exists()
-
-
 def test_install_creates_spine_symlink_and_skill_hub(tmp_path: Path) -> None:
     source = tmp_path / "spine"
     project = tmp_path / "proj"
@@ -144,19 +133,6 @@ def test_install_does_not_overwrite_docs_or_seed_sample_task(tmp_path: Path) -> 
     assert "003-fix-quote-item" not in (REPO_ROOT / "scripts" / "spine_cli" / "docs.py").read_text(
         encoding="utf-8"
     )
-
-
-def test_install_copy_keeps_spine_symlink_and_writes_real_files(tmp_path: Path) -> None:
-    source = tmp_path / "spine"
-    project = tmp_path / "proj"
-    _spine_fixture(source)
-    project.mkdir()
-    assert _install(project, source, "--copy") == 0
-    assert (project / ".spine").is_symlink()
-    skill = project / ".agents" / "skills" / "writing-plans"
-    assert skill.is_dir()
-    assert not skill.is_symlink()
-    assert (skill / "SKILL.md").is_file()
 
 
 def test_add_remove_and_list_skills(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -246,32 +222,6 @@ def test_uninstall_preserves_docs_and_opencode(tmp_path: Path) -> None:
         assert opencode.is_file()
         assert (project / ".spine").exists() is keep_spine
         assert not (project / ".spine-vendor").exists()
-
-
-def test_rsync_install_writes_canonical_source_without_nested_git(tmp_path: Path) -> None:
-    source = tmp_path / "spine"
-    project = tmp_path / "proj"
-    _spine_fixture(source)
-    project.mkdir()
-    assert _install(project, source, "--rsync") == 0
-    spine_dir = project / ".spine"
-    assert spine_dir.is_dir()
-    assert not spine_dir.is_symlink()
-    assert not (spine_dir / ".git").exists()
-    assert (spine_dir / ".spine-canonical-source").read_text(encoding="utf-8").strip() == str(source.resolve())
-    again = spine.main(
-        [
-            "install",
-            "--project-root",
-            str(project),
-            "--spine-dir",
-            str(source),
-            "--rsync",
-            "--skills=writing-plans",
-            "--no-mkdocs-prompt",
-        ]
-    )
-    assert again == 3
 
 
 def test_update_no_pull_does_not_call_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -415,14 +365,17 @@ def test_default_install_wires_slash_commands_on_four_tools(tmp_path: Path) -> N
     assert not (project / ".agents" / "workflows" / "spine-plan.md").exists()
 
 
-def test_copy_install_materializes_workflow_procedure(tmp_path: Path) -> None:
+def test_vendor_install_materializes_workflow_procedure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
     source = tmp_path / "spine"
     project = tmp_path / "proj"
     _spine_fixture(source)
     command = "---\ndescription: Plan a task\n---\n# plan\n"
     (source / "commands" / "spine-plan.md").write_text(command, encoding="utf-8")
     project.mkdir()
-    assert _install_default(project, source, "--copy", "--skills=writing-plans") == 0
+    assert _install_default(project, source, "--skills=writing-plans") == 0
     procedure = project / ".agents" / "skills" / "spine-plan" / "procedure.md"
     assert procedure.is_file()
     assert not procedure.is_symlink()
@@ -474,14 +427,13 @@ def _gitignore_lines(project: Path) -> list[str]:
     return (project / ".gitignore").read_text(encoding="utf-8").splitlines()
 
 
-@pytest.mark.parametrize("extra", [[], ["--copy"]], ids=["symlink", "copy"])
-def test_self_install_keeps_ide_tree_ignores(tmp_path: Path, extra: list[str]) -> None:
+def test_self_install_keeps_ide_tree_ignores(tmp_path: Path) -> None:
     source = tmp_path / "spine"
     _spine_fixture(source)
     original = ["/docs/", *IDE_TREE_IGNORES, ".agents/", "/opencode.json", ".spine", "__pycache__/"]
     (source / ".gitignore").write_text("\n".join(original) + "\n", encoding="utf-8")
 
-    assert _install(source, source, *extra) == 0
+    assert _install(source, source) == 0
     lines = _gitignore_lines(source)
     for entry in original:
         assert entry in lines, f"self-install removed {entry!r}"
@@ -550,9 +502,7 @@ def _gitattributes_lines(project: Path) -> list[str]:
     return (project / ".gitattributes").read_text(encoding="utf-8").splitlines()
 
 
-@pytest.mark.parametrize(
-    "extra", [["--symlink"], ["--copy"], []], ids=["symlink", "copy", "vendor"]
-)
+@pytest.mark.parametrize("extra", [["--symlink"], []], ids=["symlink", "vendor"])
 def test_install_adds_gitattributes_union_once(
     tmp_path: Path, isolated_git_config: None, extra: list[str]
 ) -> None:
@@ -1489,3 +1439,274 @@ def test_skills_policy_core_lists_core_skills(relative: str) -> None:
 def test_spine_update_documents_kept_skills() -> None:
     text = (REPO_ROOT / "commands" / "spine-update.md").read_text(encoding="utf-8")
     assert "install --add-skill=" in text
+
+
+# =============================================================================
+# Removed copy and rsync modes (legacy layouts convert to vendor)
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    ("flag", "platform"),
+    [("--copy", "linux"), ("--rsync", "linux"), ("--copy", "win32")],
+    ids=["copy-linux", "rsync-linux", "copy-win32"],
+)
+def test_removed_layout_flags_are_rejected(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+    platform: str,
+) -> None:
+    monkeypatch.setattr(sys, "platform", platform)
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    capsys.readouterr()
+
+    assert _install(project, source, flag) == 1
+
+    assert not (project / ".spine").exists() and not (project / ".spine").is_symlink()
+    assert not (project / ".spine-vendor").exists()
+    assert not (project / ".gitignore").exists()
+    err = capsys.readouterr().err
+    assert flag in err and "vendor" in err and "--symlink" in err
+
+
+def test_install_help_hides_removed_layout_flags(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        spine.main(["install", "--help"])
+
+    out = capsys.readouterr().out
+    assert "--copy" not in out
+    assert "--rsync" not in out
+
+
+def _to_rsync(project: Path, source: Path) -> None:
+    """Turn a symlink install into the removed rsync layout (real ``.spine``)."""
+    spine_dir = project / ".spine"
+    spine_dir.unlink()
+    shutil.copytree(source, spine_dir, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    (spine_dir / ".spine-canonical-source").write_text(f"{source}\n", encoding="utf-8")
+
+
+def _materialize(path: Path) -> None:
+    """Replace every symlink under ``path``, outermost first, with a real copy."""
+    if path.is_symlink():
+        target = path.resolve()
+        path.unlink()
+        if target.is_dir():
+            shutil.copytree(target, path)
+        else:
+            shutil.copy2(target, path)
+        return
+    if path.is_dir():
+        for child in list(path.iterdir()):
+            _materialize(child)
+
+
+def _to_hybrid(project: Path) -> None:
+    """Turn a symlink install into the removed ``--copy`` layout (real IDE trees)."""
+    for top in (".agents", ".cursor", ".claude", ".opencode"):
+        _materialize(project / top)
+    gitignore = project / ".gitignore"
+    kept = [line for line in _gitignore_lines(project) if line != ".agents/"]
+    gitignore.write_text("\n".join(kept) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "rsync",
+        "hybrid",
+        "hybrid-opencode-only",
+        "symlink",
+        "symlink-with-local-files",
+        "vendor",
+        "fresh",
+        "self-install",
+    ],
+)
+def test_legacy_layout_detection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    from spine_cli.install import legacy_layout
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    if case == "self-install":
+        assert _install(source, source) == 0
+        assert legacy_layout(source) is None
+        return
+    if case == "vendor":
+        assert _install(project, source) == 0
+    elif case != "fresh":
+        assert _install(project, source, "--symlink", "--no-pre-commit") == 0
+
+    expected: str | None = None
+    if case == "rsync":
+        _to_rsync(project, source)
+        expected = "rsync"
+    elif case == "hybrid":
+        _to_hybrid(project)
+        expected = "hybrid"
+    elif case == "hybrid-opencode-only":
+        command = project / ".opencode" / "commands" / "spine-plan.md"
+        command.unlink()
+        shutil.copy2(source / "commands" / "spine-plan.md", command)
+        expected = "hybrid"
+    elif case == "symlink-with-local-files":
+        (project / ".cursor" / "commands" / "deploy.md").write_text("# deploy\n", encoding="utf-8")
+        local = project / ".agents" / "skills" / "local-skill"
+        local.mkdir()
+        (local / "SKILL.md").write_text("# local\n", encoding="utf-8")
+
+    assert legacy_layout(project) == expected
+
+
+def _legacy_repo(tmp_path: Path, layout: str) -> tuple[Path, Path]:
+    """Committed project on ``develop`` in the removed rsync or hybrid layout."""
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    _add_skills(source, "extra-skill")
+    project.mkdir()
+    _git(project, "init", "-q")
+    assert _install_default(
+        project, source, "--symlink", "--no-pre-commit", "--skills=writing-plans,extra-skill"
+    ) == 0
+    if layout == "rsync":
+        _to_rsync(project, source)
+    else:
+        _to_hybrid(project)
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", f"{layout} spine")
+    return source, project
+
+
+def _run_conversion(project: Path, source: Path, command: str, *update_extra: str) -> int:
+    if command == "update":
+        return _vendor_update(project, "--spine-dir", str(source), *update_extra)
+    if command == "install-update":
+        return _install_default(project, source, "--update")
+    return _install_default(project, source)
+
+
+@pytest.mark.parametrize(
+    ("layout", "command"),
+    [
+        ("rsync", "update"),
+        ("rsync", "install-update"),
+        ("rsync", "install"),
+        ("hybrid", "update"),
+        ("hybrid", "install-update"),
+        ("hybrid", "install"),
+    ],
+    ids=[
+        "rsync-update",
+        "rsync-install-update",
+        "rsync-install",
+        "hybrid-update",
+        "hybrid-install-update",
+        "hybrid-install",
+    ],
+)
+def test_legacy_layout_converts_to_vendor(
+    tmp_path: Path,
+    isolated_git_config: None,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    layout: str,
+    command: str,
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source, project = _legacy_repo(tmp_path, layout)
+    head = _git(project, "rev-parse", "HEAD")
+    capsys.readouterr()
+
+    code = _run_conversion(project, source, command, "--no-pull")
+
+    out = capsys.readouterr().out
+    assert code == 0
+    vendored = project / ".spine"
+    assert vendored.is_dir() and not vendored.is_symlink()
+    assert not (vendored / ".git").exists()
+    assert not (vendored / ".spine-canonical-source").exists()
+    assert f"source={source.resolve()}" in (project / ".spine-vendor").read_text(encoding="utf-8")
+    assert not _symlinks_under(project)
+    ignores = _gitignore_lines(project)
+    assert ".spine" not in ignores and ".agents/" not in ignores
+    assert _catalog_entries(project, source) == {"writing-plans", "extra-skill"}
+    assert _git(project, "rev-parse", "HEAD") == head
+    if command == "update":
+        add_line = next(line for line in out.splitlines() if "git add" in line)
+        assert ".spine" in add_line.split("git add", 1)[1].split()
+        assert VENDOR_COMMIT_LINE in add_line
+
+
+@pytest.mark.parametrize(
+    ("layout", "command", "state"),
+    [
+        ("rsync", "update", "dirty"),
+        ("hybrid", "update", "feature"),
+        ("rsync", "install-update", "feature"),
+        ("hybrid", "install-update", "dirty"),
+    ],
+    ids=[
+        "rsync-update-dirty",
+        "hybrid-update-feature",
+        "rsync-install-update-feature",
+        "hybrid-install-update-dirty",
+    ],
+)
+def test_legacy_layout_conversion_refused(
+    tmp_path: Path,
+    isolated_git_config: None,
+    monkeypatch: pytest.MonkeyPatch,
+    layout: str,
+    command: str,
+    state: str,
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source, project = _legacy_repo(tmp_path, layout)
+    if state == "dirty":
+        (project / "opencode.json").write_text("{}\n", encoding="utf-8")
+    else:
+        _git(project, "checkout", "-q", "-b", "feature/x")
+    calls = _pull_recorder(monkeypatch)
+    spine_dir = project / ".spine"
+    was_symlink = spine_dir.is_symlink()
+    gitignore = (project / ".gitignore").read_bytes()
+
+    assert _run_conversion(project, source, command) == 1
+
+    assert spine_dir.is_symlink() is was_symlink and spine_dir.is_dir()
+    assert not (project / ".spine-vendor").exists()
+    assert (project / ".gitignore").read_bytes() == gitignore
+    assert calls == []
+
+
+def test_update_from_rsync_copy_prints_clone_command(
+    tmp_path: Path,
+    isolated_git_config: None,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    _source, project = _legacy_repo(tmp_path, "rsync")
+    monkeypatch.setattr("spine_cli.paths.package_spine_root", lambda: project / ".spine")
+    calls = _pull_recorder(monkeypatch)
+    capsys.readouterr()
+
+    code = _vendor_update(project)
+
+    assert code == 1
+    err = capsys.readouterr().err
+    assert f"python3 <path-to-spine-clone>/scripts/spine.py update --project-root={project}" in err
+    assert (project / ".spine" / ".spine-canonical-source").is_file()
+    assert not (project / ".spine-vendor").exists()
+    assert calls == []

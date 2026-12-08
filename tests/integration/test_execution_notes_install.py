@@ -31,9 +31,7 @@ def _install(project: Path, *extra: str) -> int:
     )
 
 
-@pytest.mark.parametrize(
-    "mode", [("--symlink",), ("--copy",), ()], ids=["symlink", "copy", "vendor"]
-)
+@pytest.mark.parametrize("mode", [("--symlink",), ()], ids=["symlink", "vendor"])
 def test_installed_execute_and_harvest_show_execution_sections(
     tmp_path: Path, mode: tuple[str, ...]
 ) -> None:

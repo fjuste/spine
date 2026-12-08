@@ -168,10 +168,6 @@ python3 ~/Workspace/ide/spine/scripts/spine.py install --core
 # Symlink wiring instead (Linux and macOS only): .spine links the clone, .agents/ ignored
 python3 ~/Workspace/ide/spine/scripts/spine.py install --symlink
 
-# Hybrid: physical copies of applied trees; .spine stays symlink (gitignored)
-python3 .spine/scripts/spine.py install --copy
-python3 .spine/scripts/spine.py install --copy --update
-
 # 4. In the agent IDE (slash commands exist only after step 3)
 /spine-bootstrap  # deep assessment; fill docs/memory/ global + progress (agent-optimized context)
 /spine-plan       # first delivery task and plan
@@ -185,13 +181,12 @@ Readiness: `python3 .spine/scripts/spine_validate.py bootstrap`
 
 After step 2, only `python3 .spine/scripts/spine.py install` works from the terminal — `/spine-*` commands are not available until step 3 creates IDE command/workflow trees.
 
-**Update an existing consumer project (symlink or hybrid; the vendor update is below):**
+**Update an existing symlink project (the vendor update is below):**
 
 ```bash
 python3 .spine/scripts/spine.py update
 # or explicitly:
 python3 .spine/scripts/spine.py install --update
-python3 .spine/scripts/spine.py install --copy --update
 ```
 
 A symlink project keeps its wiring on `update` and `install --update` and the run prints one `HINT:` line naming `install --force`; it is never converted automatically. Self-install (project root is the Spine clone) always stays symlink.
@@ -204,7 +199,9 @@ python3 ~/Workspace/ide/spine/scripts/spine.py update --project-root=/path/to/pr
 
 It refuses (exit 1, nothing written) a project outside a git work tree, modified tracked files (untracked files do not block) and a branch other than `develop`; then pulls the clone (`--ff-only`, `--no-pull` skips), refreshes `.spine/` and the IDE trees, rewrites `.spine-vendor` and **never commits**: it prints a `Changed:` summary and `git add … && git commit -m "chore: update vendored Spine"` for the pilot. `--spine-dir=PATH` overrides the source. Run from a vendored `.spine`, it stops and prints the command to run from the clone. `install --update` on a vendor project applies the same refusals (no pull). Logic: `scripts/spine_cli/update.py`.
 
-**Vendor mode (the default `install`; copy files including `.spine/` directory, commit into the consumer repo):** Spine itself is versioned inside the consumer (no per-machine clone). Differs from `--copy`: vendor materializes `.spine/` as a real directory + `.spine-vendor` marker. The `vendor` subcommand is an alias of the default `install`.
+**Removed layouts:** `install --copy` and `install --rsync` were removed (exit 1, nothing written). A project still in the hybrid (`--copy`) or rsync (`--rsync`) layout is converted to vendor by its next `update` (or `install --update`) run from the clone: same refusals, installed skills kept, Spine ignores stripped, `.spine-vendor` written, nothing committed. Detection: `legacy_layout` in `scripts/spine_cli/install.py`.
+
+**Vendor mode (the default `install`; copy files including `.spine/` directory, commit into the consumer repo):** Spine itself is versioned inside the consumer (no per-machine clone): `.spine/` is a real directory with a `.spine-vendor` marker. The `vendor` subcommand is an alias of the default `install`.
 
 ```bash
 # Install (maintainer) — copies .spine + materializes IDE trees as real files
@@ -218,21 +215,21 @@ python3 ~/Workspace/ide/spine/scripts/spine.py update --project-root=.
 # alias: spine.py vendor --update --spine-dir=~/Workspace/ide/spine --project-root=.
 ```
 
-**Windows:** the same `install` vendors. `py -3 C:\tools\spine\scripts\spine.py install --project-root=C:\dev\my-project`. Python 3.9+ is required. `--symlink`, `--copy` and `--rsync` are refused there.
+**Windows:** the same `install` vendors. `py -3 C:\tools\spine\scripts\spine.py install --project-root=C:\dev\my-project`. Python 3.9+ is required. `--symlink` is refused there.
 
 Full notes: README § **Vendor install (default)** (incl. **Windows**).
 
 #### What `spine.py install` creates
 
-Layouts other than the default (`--symlink`, `--copy`):
+The other layout (`--symlink`):
 
-| File | Source | Versioned? (`--symlink`) | Versioned? (`--copy`) |
-|---|---|---|---|
-| `docs/` | `templates/docs/` | Yes | Yes |
-| `opencode.json` | template merge | Yes | Yes |
-| `.cursor/`, `.claude/`, `.opencode/` | wiring | Yes (rel. symlinks) | Yes (real files) |
-| `.agents/skills|rules` | wiring | No (`.agents/` ignored) | Yes (real files) |
-| `.spine` | `spine.py install` | No (symlink) | No (symlink) |
+| File | Source | Versioned? (`--symlink`) |
+|---|---|---|
+| `docs/` | `templates/docs/` | Yes |
+| `opencode.json` | template merge | Yes |
+| `.cursor/`, `.claude/`, `.opencode/` | wiring | Yes (rel. symlinks) |
+| `.agents/skills|rules` | wiring | No (`.agents/` ignored) |
+| `.spine` | `spine.py install` | No (symlink) |
 
 #### What the default `spine.py install` (vendor) creates
 
@@ -274,7 +271,6 @@ python3 .spine/scripts/spine.py install --update
 python3 .spine/scripts/spine.py install --uninstall
 python3 .spine/scripts/spine.py install --targets=cursor,opencode,claude,antigravity
 python3 .spine/scripts/spine.py install --symlink --targets=cursor,opencode,claude,antigravity
-python3 .spine/scripts/spine.py install --copy --targets=cursor,opencode,claude,antigravity
 python3 .spine/scripts/spine.py install --with-mkdocs     # non-interactive MkDocs (prompt: answer yes during install)
 python3 .spine/scripts/spine.py install --no-pre-commit   # skip the git pre-commit memory check (installed by default)
 python3 .spine/scripts/spine.py update --with-pre-commit  # add the hook to an existing project that lacks it
@@ -411,7 +407,7 @@ Available in `commands/`:
 
 **Machine-specific (gitignored, `--symlink` installs only):** `.spine` (symlink to local Spine clone) and `.agents/`.
 
-**Committable IDE trees:** `.cursor/`, `.claude/`, `.opencode/` — and with `--copy`, also `.agents/` (skills and rules as real files). `spine.py install --update` strips obsolete ignores for those paths.
+**Committable IDE trees:** `.cursor/`, `.claude/`, `.opencode/`. `spine.py install --update` strips obsolete ignores for those paths.
 
 **Vendor mode (the default):** also commits `.spine/` as a real directory plus `.spine-vendor` (not gitignored).
 
