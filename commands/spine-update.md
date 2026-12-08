@@ -17,7 +17,7 @@ Goal: update an existing Spine-enabled consumer project safely, preserving `docs
 ## 1. Preconditions
 
 - Project must be a git repository.
-- `.spine` symlink must exist in the project root.
+- `.spine` must exist in the project root as a symlink. A vendored project (`.spine-vendor`) is not handled by `update`.
 - If `.spine` is missing, stop and ask the user to run `python3 /path/to/spine/scripts/spine.py install`, then `python3 .spine/scripts/spine.py install`.
 - If slash commands are missing, stop and ask the user to run `python3 .spine/scripts/spine.py install` from the terminal (step 3 in README), reload the IDE, then retry `/spine-update` or use `python3 .spine/scripts/spine.py update` directly.
 
@@ -36,6 +36,8 @@ This performs:
 2. reconcile project symlinks (`install --update --force`);
 3. sync `opencode.json` with current Spine template (merge mode);
 4. preserve `docs/memory/` (non-destructive).
+
+A symlink project keeps its symlink wiring: the run prints one `HINT:` line naming `python3 <spine>/scripts/spine.py install --force --project-root=<project>`, the explicit conversion to the default vendor layout. Show the hint to the user; never run the conversion without their go-ahead. `update` and `install --update` never add the git pre-commit hook to a project that lacks it (`update --with-pre-commit` does).
 
 **Memory Bank v2.1 migration (manual, after update):** If DONE tasks remain in `active_tasks/`, run `git mv docs/memory/active_tasks/<file>.md docs/memory/completed_tasks/`. Seed the missing `ledger/{decisions,learnings,deliveries}/` folders (templates + `INDEX.md`), `.gitattributes` and `memory-tags-policy.md` via `python3 .spine/scripts/spine.py install --update` (idempotent). See Spine README § Memory Bank v2.1.
 
@@ -104,7 +106,7 @@ Full guide: Spine repository README, section **Optional: MkDocs**.
 Always report:
 
 - Whether `.spine` pull was executed or skipped.
-- Symlink reconciliation result.
+- Symlink reconciliation result, and the `HINT:` line when it was printed.
 - `opencode.json` mode used (merge or replace).
 - Confirmation that `docs/memory/` was preserved.
 - Whether update printed the legacy log files hint, and the `spine.py memory migrate` result when it was run.

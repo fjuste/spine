@@ -110,7 +110,7 @@ def test_install_creates_spine_symlink_and_skill_hub(tmp_path: Path) -> None:
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
     link = project / ".spine"
     assert link.is_symlink()
     assert link.resolve() == source.resolve()
@@ -161,7 +161,7 @@ def test_add_remove_and_list_skills(tmp_path: Path, capsys: pytest.CaptureFixtur
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
     capsys.readouterr()
     assert spine.main(["install", "--project-root", str(project), "--spine-dir", str(source), "--list-skills"]) == 0
     listed = capsys.readouterr().out
@@ -241,7 +241,7 @@ def test_uninstall_preserves_docs_and_opencode(tmp_path: Path) -> None:
     _spine_fixture(source)
     symlink_project.mkdir()
     vendor_project.mkdir()
-    assert _install(symlink_project, source) == 0
+    assert _install(symlink_project, source, "--symlink") == 0
     assert spine.main(
         [
             "vendor",
@@ -296,7 +296,7 @@ def test_update_no_pull_does_not_call_git(tmp_path: Path, monkeypatch: pytest.Mo
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
     calls: list[list[str]] = []
 
     def fake_run(args: list[str], **_kwargs: object) -> object:
@@ -326,7 +326,7 @@ def test_update_pulls_via_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
     calls: list[list[str]] = []
 
     def fake_run(args: list[str], **_kwargs: object) -> object:
@@ -416,7 +416,7 @@ def test_default_install_wires_slash_commands_on_four_tools(tmp_path: Path) -> N
         encoding="utf-8",
     )
     project.mkdir()
-    assert _install_default(project, source, "--skills=writing-plans") == 0
+    assert _install_default(project, source, "--symlink", "--skills=writing-plans") == 0
 
     skill = project / ".agents" / "skills" / "spine-plan" / "SKILL.md"
     text = skill.read_text(encoding="utf-8")
@@ -470,7 +470,7 @@ def test_update_keeps_workflow_skill_and_removes_legacy_workflow(tmp_path: Path)
     extra.mkdir()
     (extra / "SKILL.md").write_text("# extra\n", encoding="utf-8")
     project.mkdir()
-    assert _install_default(project, source) == 0
+    assert _install_default(project, source, "--symlink") == 0
     assert (project / ".agents" / "skills" / "extra-skill").is_symlink()
     assert (project / ".agents" / "skills" / "spine-plan" / "SKILL.md").is_file()
 
@@ -574,7 +574,9 @@ def _gitattributes_lines(project: Path) -> list[str]:
     return (project / ".gitattributes").read_text(encoding="utf-8").splitlines()
 
 
-@pytest.mark.parametrize("extra", [[], ["--copy"]], ids=["symlink", "copy"])
+@pytest.mark.parametrize(
+    "extra", [["--symlink"], ["--copy"], []], ids=["symlink", "copy", "vendor"]
+)
 def test_install_adds_gitattributes_union_once(tmp_path: Path, extra: list[str]) -> None:
     source = tmp_path / "spine"
     project = tmp_path / "proj"
@@ -608,7 +610,7 @@ def test_update_adds_gitattributes_union(tmp_path: Path) -> None:
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
     (project / ".gitattributes").unlink()
 
     assert spine.main(["update", "--project-root", str(project), "--no-pull", "--no-mkdocs-prompt"]) == 0
@@ -636,7 +638,7 @@ def test_update_hints_migrate_when_legacy_files_exist(tmp_path: Path, capsys: py
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
     legacy = project / "docs" / "memory" / "global" / "decision-log.md"
     legacy.parent.mkdir(parents=True, exist_ok=True)
     legacy.write_text("# Decision Log\n\n### 2026-01-01 - Old decision\n\nBody.\n", encoding="utf-8")
@@ -654,6 +656,233 @@ def test_update_no_hint_without_legacy_files(tmp_path: Path, capsys: pytest.Capt
     project = tmp_path / "proj"
     _spine_fixture(source)
     project.mkdir()
-    assert _install(project, source) == 0
+    assert _install(project, source, "--symlink") == 0
 
     assert "memory migrate" not in _update_output(project, capsys)
+
+
+# =============================================================================
+# Vendor default (install vendors on every OS; --symlink opts into symlink wiring)
+# =============================================================================
+
+
+def _hint_lines(out: str) -> list[str]:
+    return [line for line in out.splitlines() if line.startswith("HINT:")]
+
+
+def _symlinks_under(project: Path) -> list[Path]:
+    found: list[Path] = []
+    for relative in (".agents/skills", ".cursor/skills", ".claude/skills"):
+        root = project / relative
+        if root.is_symlink():
+            found.append(root)
+        elif root.is_dir():
+            found.extend(child for child in root.iterdir() if child.is_symlink())
+    return found
+
+
+def test_install_defaults_to_vendor_on_linux(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+
+    assert _install(project, source) == 0
+
+    vendored = project / ".spine"
+    assert vendored.is_dir() and not vendored.is_symlink()
+    assert not (vendored / ".git").exists()
+    assert (project / ".spine-vendor").is_file()
+    skill = project / ".agents" / "skills" / "writing-plans"
+    assert skill.is_dir() and not skill.is_symlink()
+    ignores = (project / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".spine" not in ignores and ".agents/" not in ignores
+    assert GITATTRIBUTES_UNION in _gitattributes_lines(project)
+
+
+def test_add_skill_in_vendor_project_copies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    extra = source / "skills" / "extra-skill"
+    extra.mkdir()
+    (extra / "SKILL.md").write_text("# extra\n", encoding="utf-8")
+    project.mkdir()
+    assert _install(project, source) == 0
+
+    assert spine.main(
+        ["install", "--project-root", str(project), "--spine-dir", str(source), "--add-skill=extra-skill"]
+    ) == 0
+
+    added = project / ".agents" / "skills" / "extra-skill"
+    assert added.is_dir() and not added.is_symlink()
+    assert (added / "SKILL.md").is_file()
+
+
+def test_install_symlink_flag_keeps_symlink_layout(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+
+    assert _install(project, source, "--symlink") == 0
+
+    assert (project / ".spine").is_symlink()
+    assert not (project / ".spine-vendor").exists()
+    assert (project / ".agents" / "skills" / "writing-plans").is_symlink()
+
+
+def test_self_install_stays_symlink_without_flag(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    _spine_fixture(source)
+
+    assert _install(source, source) == 0
+
+    assert not (source / ".spine-vendor").exists()
+    assert (source / ".agents" / "skills" / "writing-plans").is_symlink()
+
+
+def test_windows_install_refuses_symlink_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+
+    assert _install(project, source, "--symlink") == 1
+    assert list(project.iterdir()) == []
+
+
+def test_symlink_flag_refused_on_vendor_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    assert _install(project, source) == 0
+
+    assert _install(project, source, "--symlink") == 1
+    assert (project / ".spine").is_dir() and not (project / ".spine").is_symlink()
+    assert not _symlinks_under(project)
+
+
+def test_update_keeps_symlink_project_and_prints_hint(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    assert _install(project, source, "--symlink") == 0
+
+    out = _update_output(project, capsys)
+
+    assert (project / ".spine").is_symlink()
+    hints = _hint_lines(out)
+    assert len(hints) == 1 and "install --force" in hints[0]
+
+
+def test_install_update_keeps_symlink_project_and_prints_hint(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    assert _install(project, source, "--symlink") == 0
+    capsys.readouterr()
+
+    assert _install(project, source, "--update") == 0
+
+    assert (project / ".spine").is_symlink()
+    assert not (project / ".spine-vendor").exists()
+    hints = _hint_lines(capsys.readouterr().out)
+    assert len(hints) == 1 and "install --force" in hints[0]
+
+
+def test_symlink_flag_and_self_install_print_no_hint(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    capsys.readouterr()
+
+    assert _install(project, source, "--symlink") == 0
+    assert _install(project, source, "--symlink", "--update") == 0
+    assert _install(source, source) == 0
+
+    assert _hint_lines(capsys.readouterr().out) == []
+
+
+def test_install_force_converts_symlink_project_to_vendor(tmp_path: Path) -> None:
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    project.mkdir()
+    assert _install(project, source, "--symlink") == 0
+    assert (project / ".spine").is_symlink()
+
+    assert _install(project, source, "--force") == 0
+
+    vendored = project / ".spine"
+    assert vendored.is_dir() and not vendored.is_symlink()
+    assert (project / ".spine-vendor").is_file()
+    assert not _symlinks_under(project)
+
+
+def _add_mkdocs_template(source: Path) -> None:
+    mkdocs = source / "templates" / "docs" / "mkdocs"
+    mkdocs.mkdir(parents=True)
+    (mkdocs / "mkdocs.yml").write_text("site_name: PROJECT_NAME_PLACEHOLDER\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("command", ["install", "vendor"])
+def test_vendor_install_with_mkdocs_seeds_templates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr("spine_cli.mkdocs_setup._runner", lambda _project: None)
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    _add_mkdocs_template(source)
+    project.mkdir()
+
+    code = spine.main(
+        [
+            command,
+            "--project-root",
+            str(project),
+            "--spine-dir",
+            str(source),
+            "--skills=writing-plans",
+            "--targets=cursor",
+            "--with-mkdocs",
+            "--no-pre-commit",
+        ]
+    )
+
+    assert code == 0
+    assert (project / ".spine-vendor").is_file()
+    assert (project / "docs" / "mkdocs" / "mkdocs.yml").read_text(encoding="utf-8") == "site_name: proj\n"
+    assert "docs/mkdocs/site/" in _gitignore_lines(project)
+
+
+def test_vendor_install_without_mkdocs_flag_skips_mkdocs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr("spine_cli.mkdocs_setup._runner", lambda _project: None)
+    source = tmp_path / "spine"
+    project = tmp_path / "proj"
+    _spine_fixture(source)
+    _add_mkdocs_template(source)
+    project.mkdir()
+
+    assert _install(project, source) == 0
+
+    assert not (project / "docs" / "mkdocs").exists()

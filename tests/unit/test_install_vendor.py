@@ -37,8 +37,9 @@ def test_vendor_preserves_docs_memory_on_seed() -> None:
 
 def test_readme_documents_vendor_install() -> None:
     text = _read("README.md")
-    assert "Optional: Vendor install" in text
-    assert "spine.py vendor" in text
+    assert "## Vendor install (default)" in text
+    assert "Optional: Vendor install" not in text
+    assert "vendor --update --spine-dir" in text
 
 
 def test_vendor_copy_skips_root_spine_self_link_and_tool_caches(tmp_path: Path) -> None:
@@ -62,3 +63,28 @@ def test_vendor_copy_skips_root_spine_self_link_and_tool_caches(tmp_path: Path) 
     assert not (dest / ".spine").exists() and not (dest / ".spine").is_symlink()
     assert not (dest / "docs").exists()
     assert not (dest / ".pytest_cache").exists()
+
+
+def test_readme_documents_vendor_default() -> None:
+    text = _read("README.md")
+    assert "--symlink" in text
+    assert "--no-pre-commit" in text
+    assert "install --force" in text
+    assert "symlink mode remains the default" not in text
+    assert "Default on Linux and macOS (symlink wiring)" not in text
+
+
+def test_agents_md_documents_vendor_default() -> None:
+    text = _read("AGENTS.md")
+    assert "Setup flow (default — vendor install on every OS)" in text
+    assert "--symlink" in text
+    assert "--no-pre-commit" in text
+    assert "install --force" in text
+    assert "symlink mode stays the default" not in text
+    assert "Optional: Vendor install" not in text
+
+
+def test_spine_update_documents_symlink_hint() -> None:
+    text = _read("commands/spine-update.md")
+    assert "HINT:" in text
+    assert "install --force" in text

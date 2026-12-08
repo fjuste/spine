@@ -2,7 +2,7 @@
 task_id: fj-011
 title: install vendors by default on every OS
 goal: spine.py install writes a vendored layout with the pre-commit hook on every OS, symlink only with --symlink, and symlink consumers get a conversion hint
-status: PLANNING
+status: DONE
 tags:
   - area/infra
   - area/workflow
@@ -15,8 +15,8 @@ roadmap_idea: I46
 epic: fj-E02
 depends_on: []
 created_at: 2026-12-07
-updated_at: 2026-12-07
-completed_at:
+updated_at: 2026-12-08
+completed_at: 2026-12-08
 related_learnings: []
 ---
 
@@ -194,21 +194,37 @@ If execution stops midway (blocker, end of session), append a `resume` entry wit
 
 When nothing deviated, keep a single line: `No deviations from plan.`
 
-## Execution evidence
+- 2026-12-08 — decision — The symlink `HINT:` prints only when `.spine` is a symlink (`_wants_symlink_hint`), not for any `_symlink_mode_detected` project: an rsync project (real `.spine`, relative IDE symlinks) is not "symlink wiring" and `update` passes `rsync_mode=False`, so the plan's wording would have hinted a conversion that the hint text does not describe. → no promotion
+- 2026-12-08 — decision — Removed `_install_side_command` and the `package_spine_root` import from `install.py`: both were used only by the replaced Windows path (orphans of this change). → no promotion
+- 2026-12-08 — deviation — Minor: `install_layout` and the `--symlink` regression flags were implemented before their new tests (the existing suite was run red/green instead of writing each failing test first); every acceptance test was added and passes. No scope or approach change. → no promotion (stays in the task)
+- 2026-12-08 — out-of-scope — `install --update` on a vendored project run from the project's own vendored `.spine` now routes to `run_vendor`, which dies with "--spine-dir points at the project's vendored .spine"; the vendor update path is fj-E02 task 2. → no promotion
+- 2026-12-08 — out-of-scope — `install --add-skill` on a project with no `.spine` yet still calls `ensure_layout` (symlink); a fresh project is not vendored by the side command. Only the vendored-project case was in scope. → no promotion
 
-(Written by `/spine-execute` before `status: REVIEW`. Never paste secrets, tokens, keys, or credentials — redact them and point to where the raw output is stored.)
+## Execution evidence
 
 **Tests executed:**
 
-- `[command]`
+- `python3 -m pytest tests/unit/test_spine_cli.py tests/unit/test_precommit_hook.py tests/unit/test_install_vendor.py -q`
+- `python3 -m pytest tests -q`
+- `python3 scripts/spine_validate.py memory`
 
 **Test results:**
 
-- [passed/failed counts, notable failures and how they were resolved]
+- Full suite: 896 passed (873 before the task). New tests: vendor default, `--symlink`, self-install, Windows and vendored refusals, HINT (update, install --update, no hint), `install --force` conversion, MkDocs in vendor mode (install and vendor), hook default-on, `--no-pre-commit`, flag conflict, update never adds a hook, non-git quiet skip, `_wants_pre_commit`, three doc tests; integration test gains the vendor parameter.
+- `spine_validate.py memory`: OK, within budget.
 
-**Manual / external evidence:** (one entry per run; omit when none)
+**Manual / external evidence:**
 
-- Who ran it: [person or agent] | When: YYYY-MM-DD | Commit/branch: [sha or branch]
-  - Command: `[command or procedure]`
-  - Summary: [observed result]
-  - Raw output: [path, CI link, or ticket — not pasted inline]
+- Who ran it: agent | When: 2026-12-08 | Commit/branch: feature/fj-011-vendor-default-install
+  - Command: `python3 scripts/spine.py install --core --no-mkdocs-prompt --project-root=<scratch git repo>`
+  - Summary: wrote `.spine/` as a real directory without `.git`, `.spine-vendor`, `.git/hooks/pre-commit` (executable); no symlinks.
+  - Raw output: session terminal (scratchpad project, not kept)
+
+## Delivery summary
+
+`spine.py install` now vendors Spine on every OS (real `.spine/`, `.spine-vendor`, real IDE trees) via a new `install_layout`; `--symlink` keeps symlink wiring (refused on Windows and on vendored projects), self-install stays symlink, symlink projects keep their wiring on `update` / `install --update` with one `HINT:` line and convert only on an explicit `install --force`. The git pre-commit memory check is installed by default (`--no-pre-commit` skips it, update never adds it), MkDocs works in vendor mode, `--add-skill` copies in vendored projects, and the `vendor` alias gained the same flags. README, AGENTS.md and `/spine-update` describe it. Delivery entry: `ledger/deliveries/2026-12-08-fj-011-vendor-default-install.md`.
+
+- **Evidence (from `## Execution evidence`):** full suite `python3 -m pytest tests -q` 896 passed (873 before); `spine_validate.py memory` OK; manual scratch-repo `install --core` wrote the vendor layout and the hook (agent, 2026-12-08, terminal only).
+- **Notes promoted:** two decisions (HINT only for a real `.spine` symlink; orphan removal) and one minor deviation (test order) stay in the task, no promotion; two `out-of-scope` notes (vendor update path from a vendored `.spine` is fj-E02 task 2; `--add-skill` on a fresh project still symlinks) need no new entry.
+- **Learnings and decisions:** none; the decision is already recorded in `DEC 2026-12-07-vendor-default-install`.
+- **Idea Bank:** I46 stays In Progress (open tasks remain)

@@ -49,7 +49,7 @@ spine/
 
 ## Setup
 
-Spine installs **per project only**. On Linux and macOS, `install` links `.spine` to a local Spine clone and wires rules, commands, and skills with symlinks. On Windows, the same `install` command copies those trees as real files (vendor mode).
+Spine installs **per project only**. On every OS, `install` vendors Spine into the project: `.spine/` is a real directory copied from a local Spine clone, and rules, commands, and skills are real files you commit. `install --symlink` keeps the older symlink wiring (Linux and macOS only), and installing into the Spine clone itself always uses it.
 
 ### 1. Clone Spine (machine-local)
 
@@ -67,19 +67,21 @@ From the consumer project root. Python 3.9+ is required (`python3` on Linux/macO
 cd /path/to/my-project
 python3 ~/Workspace/ide/spine/scripts/spine.py install
 python3 ~/Workspace/ide/spine/scripts/spine.py install --core
-python3 ~/Workspace/ide/spine/scripts/spine.py install --copy
-python3 ~/Workspace/ide/spine/scripts/spine.py install --copy --update
+python3 ~/Workspace/ide/spine/scripts/spine.py install --symlink
+python3 ~/Workspace/ide/spine/scripts/spine.py install --no-pre-commit
 ```
 
-On Linux and macOS, `install` creates `.spine` (symlink to the clone) when it is missing, then wires IDE trees, seeds `docs/`, and merges `opencode.json`. Use `--spine-dir=PATH` if the clone is not the repo that contains `spine.py`, `--force` to replace a mismatched symlink, or `--dry-run` to preview. `--copy` writes physical IDE files and keeps `.spine` as a symlink. `--rsync` populates `.spine` as a real directory and still wires IDEs with relative symlinks.
+`install` copies Spine into `.spine/` (no nested `.git`), writes the IDE trees as real files, seeds `docs/`, merges `opencode.json`, writes the `.spine-vendor` marker and installs the git pre-commit memory check (see **Pre-commit memory check**). Use `--spine-dir=PATH` if the clone is not the repo that contains `spine.py`, `--no-pre-commit` to skip the hook, or `--dry-run` to preview. `vendor` is an alias of the default `install`.
 
-On Windows, `install` uses vendor mode: `.spine` is a real directory, IDE trees are real files, and `.spine-vendor` is written. `--copy` and `--rsync` are refused there. See **Windows** below.
+Other layouts, Linux and macOS only: `--symlink` links `.spine` to the clone and wires the IDE trees with symlinks; `--copy` writes physical IDE files and keeps `.spine` as a symlink; `--rsync` populates `.spine` as a real directory and wires IDEs with relative symlinks. On Windows, `--symlink`, `--copy` and `--rsync` are refused. See **Windows** below.
+
+A project that already uses symlink wiring keeps it: `update` and `install --update` leave `.spine` a symlink and print one `HINT:` line. Convert it to the vendor layout only on purpose, with `install --force` (see **Vendor install (default)**).
 
 > **Important:** Slash commands (`/spine-bootstrap`, `/spine-plan`, etc.) are **not** available until this step completes.
 
 `spine.py install` is idempotent — existing `docs/` content is never overwritten. `install --update` reconciles wiring and does **not** `git pull`. Pulling is `spine.py update`.
 
-**Default on Linux and macOS (symlink wiring)** creates:
+**Symlink wiring (`install --symlink`, Linux and macOS)** creates:
 
 ```text
 PROJECT_ROOT/
@@ -97,7 +99,7 @@ PROJECT_ROOT/
 └── docs/               memory bank templates (versioned)
 ```
 
-Windows `install` produces the vendor layout in **Optional: Vendor install** (real files, committed, marked by `.spine-vendor`).
+The default `install` produces the vendor layout in **Vendor install (default)** (real files, committed, marked by `.spine-vendor`).
 
 **Hybrid (`--copy`)**, Linux and macOS only, creates the same layout with **physical file copies** under `.agents/`, `.cursor/`, `.claude/`, and `.opencode/` (versionable). Only `.spine` remains a local symlink (gitignored). Teammates get applied trees via `git pull`; maintainers refresh with `python3 .spine/scripts/spine.py install --copy --update`.
 
@@ -155,9 +157,9 @@ Each Spine project opts in via `opencode.json` with `instructions` pointing to t
 
 The template pins no model: OpenCode uses your configured default. Add `model` (and per-agent `model` / `variant`) in the project file if you want one.
 
-Canonical full template (with the `permission` block and the full `ask` agent): [`templates/opencode.json`](templates/opencode.json). Ask loads its prompt from `.spine/agents/ask.md` via `{file:...}` (`.spine` may be a symlink or a vendored directory). `python3 .spine/scripts/spine.py install` also places the file in `.opencode/agents/` for OpenCode-native discovery: a symlink on Linux and macOS, a real file in vendor mode.
+Canonical full template (with the `permission` block and the full `ask` agent): [`templates/opencode.json`](templates/opencode.json). Ask loads its prompt from `.spine/agents/ask.md` via `{file:...}` (`.spine` may be a symlink or a vendored directory). `python3 .spine/scripts/spine.py install` also places the file in `.opencode/agents/` for OpenCode-native discovery: a real file in the default vendor mode, a symlink with `--symlink`.
 
-> **Why local paths?** The rules come from the same `.spine` clone as the commands and scripts, so they always match the installed version: an older clone never receives rules that name scripts it lacks. The version is whatever `.spine` holds (pull, checkout a tag, or vendor it). `opencode.json` stays plain JSON, safe to commit. Like the other wiring, the paths resolve only where `.spine` exists (run `spine.py install` on a fresh clone in symlink mode).
+> **Why local paths?** The rules come from the same `.spine` clone as the commands and scripts, so they always match the installed version: an older clone never receives rules that name scripts it lacks. The version is whatever `.spine` holds (pull, checkout a tag, or vendor it). `opencode.json` stays plain JSON, safe to commit. Like the other wiring, the paths resolve only where `.spine` exists (run `spine.py install` on a fresh clone).
 >
 > Projects created with the old GitHub URLs (`https://raw.githubusercontent.com/...`) migrate on the next `spine.py update` or `install`: the merge drops Spine's rule URLs and adds the `.spine/rules/` paths, keeping every other instruction.
 
@@ -169,21 +171,21 @@ Projects that do not follow Spine simply omit the Spine rules from their `openco
 
 ### 5. Updating
 
-Symlink and `--rsync` installs, from the consumer repository:
+Symlink and `--rsync` installs (the default vendor layout has its own refresh, below), from the consumer repository:
 
 ```bash
 python3 .spine/scripts/spine.py update
 ```
 
-This pulls the Spine clone (`git pull` through a symlink, or the canonical clone and then a sync for `--rsync`), reconciles wiring (`install --update --force`), syncs `opencode.json`, and preserves `docs/memory/`. It refuses a vendored tree (`.spine-vendor`).
+This pulls the Spine clone (`git pull` through a symlink, or the canonical clone and then a sync for `--rsync`), reconciles wiring (`install --update --force`), syncs `opencode.json`, and preserves `docs/memory/`. It refuses a vendored tree (`.spine-vendor`). A symlink project stays on symlink wiring and `update` prints `HINT:` with the `install --force` command that converts it to vendor.
 
-Vendor installs, including every Windows `install`, refresh from the upstream clone:
+Vendor installs refresh from the upstream clone:
 
 ```bash
 python3 /path/to/spine/scripts/spine.py vendor --update --spine-dir=/path/to/spine --project-root=.
 ```
 
-On Windows the same refresh is `py -3 C:\tools\spine\scripts\spine.py install --update --project-root=C:\dev\my-project`. Run it from the upstream clone, not from the project's vendored `.spine`.
+On Windows the same refresh is `py -3 C:\tools\spine\scripts\spine.py install --update --project-root=C:\dev\my-project`. Run it from the upstream clone, not from the project's vendored `.spine`. `update` and `install --update` never add the pre-commit hook to a project that lacks it; `update --with-pre-commit` does.
 
 - **Rules:** OpenCode reads them from `.spine/rules/`, so they change with the Spine clone; `update` also migrates old GitHub rule URLs to those paths.
 - **Skills and commands:** symlink and `--rsync` `update` reconciles links after the pull. Vendor update overwrites the copied trees from `--spine-dir`.
@@ -195,9 +197,9 @@ python3 .spine/scripts/spine.py update --dry-run
 python3 .spine/scripts/spine.py update --replace-opencode
 ```
 
-## Optional: Vendor install (commit Spine into the project)
+## Vendor install (default)
 
-On Linux and macOS, symlink mode remains the default (`spine.py install`). Use the `vendor` subcommand when the team needs Spine as **real files** in the consumer repo (share via `git clone` with no per-machine Spine clone for day-to-day use). On Windows, `install` already vendors; do not pass `vendor` for a normal install.
+`spine.py install` vendors Spine on every OS, so the consumer repo carries Spine as **real files** (share via `git clone` with no per-machine Spine clone for day-to-day use). The `vendor` subcommand is an alias of the same install; pass `--symlink` (Linux and macOS) for symlink wiring instead.
 
 Vendor mode copies Spine into `.spine/` (no nested `.git`) and materializes `.agents/`, `.cursor/`, `.opencode/`, and `.claude/` as real files. Those trees are intended to be **committed**.
 
@@ -205,16 +207,16 @@ Vendor mode copies Spine into `.spine/` (no nested `.git`) and materializes `.ag
 
 ```bash
 cd /path/to/consumer-project
-python3 /path/to/spine/scripts/spine.py vendor --spine-dir=/path/to/spine
-# minimal skills: add --core
+python3 /path/to/spine/scripts/spine.py install
+# minimal skills: add --core; no pre-commit hook: add --no-pre-commit
 ```
 
-On Windows, `install` already uses vendor mode. See **Windows** below.
+On Windows, see **Windows** below.
 
-If the project already has symlink-mode Spine, conversion is refused unless you opt in:
+If the project already has symlink-mode Spine, `install --update` and `update` keep it. Convert it on purpose with an explicit `--force` (without `--update`):
 
 ```bash
-python3 /path/to/spine/scripts/spine.py vendor --force --spine-dir=/path/to/spine
+python3 .spine/scripts/spine.py install --force
 ```
 
 Then commit:
@@ -243,12 +245,13 @@ git push
 
 - Marker file: `.spine-vendor` (signals vendor mode).
 - Do **not** ignore `.spine`, `.agents/`, `.cursor/`, `.claude/`, or `.opencode/` in vendor mode (the script strips those ignores when present).
-- MkDocs is not co-installed by `vendor` or by Windows `install`. The interactive prompt and `--with-mkdocs` apply to symlink `install` on Linux and macOS.
+- MkDocs stays opt-in: the interactive prompt (terminal only) and `--with-mkdocs` work in vendor mode on every OS, including through `vendor`.
+- The git pre-commit memory check is installed by default; `--no-pre-commit` skips it.
 - Uninstall vendor trees (leaves `docs/` and `opencode.json`): `python3 .spine/scripts/spine.py uninstall`
 
 ### Windows
 
-The same Python CLI is the Windows installer. [Python 3.9+](https://www.python.org/downloads/windows/) is required (`winget install Python.Python.3.12`). Use `py -3` or `python` when `python3` is not on PATH. On Windows, `install` uses vendor mode automatically (real files, `.spine-vendor` marker). No extra flag.
+The same Python CLI is the Windows installer. [Python 3.9+](https://www.python.org/downloads/windows/) is required (`winget install Python.Python.3.12`). Use `py -3` or `python` when `python3` is not on PATH. On Windows, `install` uses vendor mode (real files, `.spine-vendor` marker), the same as every other OS. `--symlink`, `--copy` and `--rsync` are refused there.
 
 ```powershell
 py -3 C:\tools\spine\scripts\spine.py install --project-root=C:\dev\my-project
@@ -260,8 +263,7 @@ Then commit the trees exactly as in **Install (maintainer)** above. Run `--updat
 
 Limitations:
 
-- MkDocs is not co-installed by Windows `install` (vendor mode).
-- On Linux and macOS, `install` stays symlink mode. Vendor mode runs only when you pass the `vendor` subcommand.
+- `install --symlink` is refused on Windows (no symlink privilege).
 
 ## Optional: MkDocs
 
@@ -279,7 +281,7 @@ pip install mkdocs-material
 
 ### Enable MkDocs (primary: interactive prompt)
 
-During `python3 .spine/scripts/spine.py install` (or `python3 .spine/scripts/spine.py install --update`) in a terminal, answer **yes** at the MkDocs prompt. No extra flags are required. The prompt runs on Linux and macOS symlink installs. Windows `install` uses vendor mode and does not ask or co-install MkDocs.
+During `python3 .spine/scripts/spine.py install` (or `python3 .spine/scripts/spine.py install --update`) in a terminal, answer **yes** at the MkDocs prompt. No extra flags are required. The prompt runs in every layout and on every OS.
 
 This seeds `docs/mkdocs/mkdocs.yml`, `docs/mkdocs/index.md`, `docs/mkdocs/architecture.md`, and runs `mkdocs build --strict` to verify.
 
@@ -352,9 +354,9 @@ Remove templates and config only: `python3 .spine/scripts/spine.py install --mkd
 | `site/` appears in git status | Add `docs/mkdocs/site/` to `.gitignore` and re-run install |
 | Documentation not updating at harvest | Ensure `docs/mkdocs/mkdocs.yml` exists; run harvest step 4e manually |
 
-## Optional: pre-commit memory check
+## Pre-commit memory check
 
-An opt-in git `pre-commit` hook runs `python3 .spine/scripts/spine_validate.py staged` before every commit. It is agent-neutral: it stops memory-format errors whether Claude Code, Cursor, OpenCode, another agent or a human made them, at `git commit` instead of at harvest.
+A git `pre-commit` hook, installed by `spine.py install` by default, runs `python3 .spine/scripts/spine_validate.py staged` before every commit. It is agent-neutral: it stops memory-format errors whether Claude Code, Cursor, OpenCode, another agent or a human made them, at `git commit` instead of at harvest.
 
 ### What it checks
 
@@ -372,10 +374,10 @@ When it blocks: fix the files it names (`python3 .spine/scripts/spine.py memory 
 
 ### Enable
 
-During `python3 .spine/scripts/spine.py install` (or `update`) in a terminal, answer **yes** at the pre-commit prompt; it is asked only while the hook is not installed. Non-interactive:
+`python3 .spine/scripts/spine.py install` installs the hook by default, in vendor and `--symlink` layouts; there is no prompt. Skip it with `--no-pre-commit` (outside a git work tree the hook is skipped with a note). `--with-pre-commit` stays accepted and is what adds the hook to an existing project: `install --update` and `update` never add a missing hook, because an earlier opt-out cannot be told apart from an older install.
 
 ```bash
-python3 .spine/scripts/spine.py install --with-pre-commit
+python3 .spine/scripts/spine.py install --no-pre-commit
 python3 .spine/scripts/spine.py update --with-pre-commit
 ```
 
@@ -387,8 +389,6 @@ The installer writes a marked block (`# >>> spine pre-commit >>>` … `# <<< spi
 - any other hook (no shebang, another interpreter, hook managers such as husky, lefthook or the `pre-commit` framework) → left untouched; the installer prints the line to add yourself: `python3 .spine/scripts/spine_validate.py staged || exit 1`.
 
 The hook is machine-local (`.git/hooks` is not versioned): each clone enables it. When `.spine` or Python is missing, the hook prints a skip note and lets the commit through.
-
-`vendor` and the Windows `install` (vendor mode) do not install the hook; add the manual line to your hook if you want it there.
 
 ### Remove
 
@@ -499,7 +499,7 @@ Validate a task file manually: `python3 .spine/scripts/spine_validate.py task do
 
 ## Slash Commands
 
-Slash commands are wired by `python3 .spine/scripts/spine.py install` (symlinks on Linux and macOS, real files on Windows and in vendor mode). Cursor reads `.cursor/commands/`, OpenCode reads `.opencode/commands/`, and Claude Code and Antigravity read a skill bundle at `.agents/skills/<name>/SKILL.md` (Claude Code through `.claude/skills`). They are unavailable until that step completes. Deterministic setup (`docs/` seed, `opencode.json`, IDE trees) is handled by `spine.py` — not by a slash command.
+Slash commands are wired by `python3 .spine/scripts/spine.py install` (real files by default, symlinks with `--symlink`). Cursor reads `.cursor/commands/`, OpenCode reads `.opencode/commands/`, and Claude Code and Antigravity read a skill bundle at `.agents/skills/<name>/SKILL.md` (Claude Code through `.claude/skills`). They are unavailable until that step completes. Deterministic setup (`docs/` seed, `opencode.json`, IDE trees) is handled by `spine.py` — not by a slash command.
 
 Available command templates in `commands/`:
 - `/spine-update` to refresh an already-installed consumer project safely.
@@ -523,7 +523,7 @@ Each `/spine-*` command declares an IDE-neutral `model-tier`: `deep` for `/spine
 
 ## OpenCode Agents
 
-Spine ships agent definitions in `agents/`. `spine.py install` deploys them **per project only** to `.opencode/agents/` (per-file symlinks in symlink mode, real files in vendor mode). Do not symlink Spine agents into global `~/.config/opencode/agents/` — OpenCode loads project agents from `.opencode/agents/` when working in that repository.
+Spine ships agent definitions in `agents/`. `spine.py install` deploys them **per project only** to `.opencode/agents/` (real files in the default vendor mode, per-file symlinks with `--symlink`). Do not symlink Spine agents into global `~/.config/opencode/agents/` — OpenCode loads project agents from `.opencode/agents/` when working in that repository.
 
 Available agents:
 
@@ -531,7 +531,7 @@ Available agents:
 
 ## Skill Governance
 
-- `spine.py install` installs the **full skill catalog** by default (symlinks on Linux and macOS, copies in vendor mode); use `--core` for the minimal 5-skill profile.
+- `spine.py install` installs the **full skill catalog** by default (copies in the default vendor mode, symlinks with `--symlink`); use `--core` for the minimal 5-skill profile.
 - **Active allowlist** (5–8 skills in workflow) is governed by `docs/governance/skills-policy.md` — not by omitting symlinks unless you choose `--core` or `--remove-skill`.
 - Add trial skills with `python3 .spine/scripts/spine.py install --add-skill=NAME`.
 
@@ -600,7 +600,8 @@ flowchart TD
 - `spine.py memory digest` is the Core SYNC: narrative files carry `summary:` frontmatter, PLANNING tasks print as one compact line, and a pre-approved `SETUP:` block paces missing summaries across sessions; `spine.py memory stats` measures the load
 - `spine_validate.py memory` warns on memory budgets and on open tasks a human should close (no valid `status:`, stale REVIEW, DONE left in `active_tasks/`)
 - `spine.py brief`: zero-token pilot brief with recent deliveries (`why:`) and the next step from `progress.md` frontmatter (`next_step`, `next_command`, `next_alternatives`)
-- Opt-in git pre-commit memory check (`spine_validate.py staged`, `install --with-pre-commit`)
+- Git pre-commit memory check (`spine_validate.py staged`), installed by default by `install`; `--no-pre-commit` skips it
+- Vendor is the default `install` on every OS: `.spine/` is a real directory and the IDE trees are real files. `install --symlink` keeps symlink wiring (not on Windows); symlink projects keep it on `update` with a `HINT:` and convert only with `install --force`. MkDocs works in vendor mode
 - Self-install: the Spine repository dogfoods its own wiring without versioning it; Spine's memory bank in `docs/` is now public
 
 **v2.2.0** — Cross-platform installer and execution record.

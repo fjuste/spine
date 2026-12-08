@@ -22,14 +22,18 @@ Usage (from a consumer project, or pass ``--project-root``)::
     python3 .spine/scripts/spine.py epic status <epic_id>
     python3 .spine/scripts/spine.py epic next-id
 
+``install`` vendors Spine into the project (real files, ``.spine-vendor``) on
+every OS and installs the git pre-commit memory check; ``--no-pre-commit``
+skips the hook. ``install --symlink`` keeps the symlink wiring (not on
+Windows); installing into the Spine clone itself always uses it. An existing
+symlink project keeps its wiring on ``update`` / ``install --update`` (with a
+``HINT:``) and converts only on an explicit ``install --force``. ``vendor`` is
+an alias of the default ``install``.
 ``update`` pulls the Spine clone and then reconciles wiring.
 ``install --update`` only reconciles wiring; it does not run ``git pull``.
 ``vendor --update`` refreshes a vendored tree and requires ``--spine-dir``.
 
-On Windows, ``install`` uses vendor mode (real files). On Linux and macOS,
-``install`` keeps symlink wiring; vendor mode runs only via the ``vendor``
-subcommand. Use ``py -3`` or ``python`` when ``python3`` is not on PATH.
-Python 3.9+.
+Use ``py -3`` or ``python`` when ``python3`` is not on PATH. Python 3.9+.
 """
 
 from __future__ import annotations
@@ -82,6 +86,7 @@ def _options_from(args: argparse.Namespace) -> Options:
     return Options(
         project_root=Path(args.project_root) if getattr(args, "project_root", None) else None,
         spine_dir=Path(args.spine_dir) if getattr(args, "spine_dir", None) else None,
+        symlink_mode=bool(getattr(args, "symlink", False)),
         copy_mode=bool(getattr(args, "copy", False)),
         rsync_mode=bool(getattr(args, "rsync", False)),
         force=bool(args.force),
@@ -97,6 +102,7 @@ def _options_from(args: argparse.Namespace) -> Options:
         purge_mkdocs=bool(getattr(args, "purge_mkdocs", False)),
         no_mkdocs_prompt=bool(getattr(args, "no_mkdocs_prompt", False)),
         with_pre_commit=bool(getattr(args, "with_pre_commit", False)),
+        no_pre_commit=bool(getattr(args, "no_pre_commit", False)),
         pre_commit_uninstall=bool(getattr(args, "pre_commit_uninstall", False)),
         no_pull=bool(getattr(args, "no_pull", False)),
         replace_opencode=bool(getattr(args, "replace_opencode", False)),
@@ -183,8 +189,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(prog="spine.py", description="Spine project installer")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    install = sub.add_parser("install", help="Link .spine and wire IDE trees")
+    install = sub.add_parser("install", help="Vendor Spine into the project (default) and wire IDE trees")
     _add_project_flags(install)
+    install.add_argument("--symlink", action="store_true", help="Symlink wiring instead of the vendor layout (not on Windows)")
     install.add_argument("--copy", action="store_true", help="Physical IDE files; .spine stays a symlink")
     install.add_argument("--rsync", action="store_true", help="Populate .spine as a real directory")
     install.add_argument("--core", action="store_true", help="Install the five core skills only")
@@ -199,7 +206,9 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--mkdocs-uninstall", action="store_true")
     install.add_argument("--purge-mkdocs", action="store_true")
     install.add_argument("--no-mkdocs-prompt", action="store_true")
-    install.add_argument("--with-pre-commit", action="store_true", help="Install the git pre-commit memory check")
+    install_hook = install.add_mutually_exclusive_group()
+    install_hook.add_argument("--with-pre-commit", action="store_true", help="Install the git pre-commit memory check (default on install)")
+    install_hook.add_argument("--no-pre-commit", action="store_true", help="Skip the git pre-commit memory check")
     install.add_argument("--pre-commit-uninstall", action="store_true", help="Remove the git pre-commit memory check")
     install.add_argument("--global", dest="global_mode", action="store_true", help=argparse.SUPPRESS)
     install.add_argument("--project", dest="project_mode", action="store_true", help=argparse.SUPPRESS)
@@ -212,6 +221,11 @@ def build_parser() -> argparse.ArgumentParser:
     vendor.add_argument("--targets", default=DEFAULT_TARGETS)
     vendor.add_argument("--update", action="store_true")
     vendor.add_argument("--uninstall", action="store_true")
+    vendor.add_argument("--with-mkdocs", action="store_true")
+    vendor.add_argument("--no-mkdocs-prompt", action="store_true")
+    vendor_hook = vendor.add_mutually_exclusive_group()
+    vendor_hook.add_argument("--with-pre-commit", action="store_true", help="Install the git pre-commit memory check (default)")
+    vendor_hook.add_argument("--no-pre-commit", action="store_true", help="Skip the git pre-commit memory check")
     vendor.set_defaults(handler=_cmd_vendor)
 
     update = sub.add_parser("update", help="git pull, then reconcile wiring")

@@ -15,6 +15,8 @@ class Options:
     Args:
         project_root: Consumer project. None resolves via git.
         spine_dir: Spine clone. None uses the repo that contains spine.py.
+        symlink_mode: Install with symlink wiring (``.spine`` links the clone)
+            instead of the default vendor layout.
         copy_mode: Hybrid install: physical IDE files, ``.spine`` stays a symlink.
         rsync_mode: Populate ``.spine`` as a real directory.
         force: Replace conflicts and convert modes.
@@ -29,7 +31,9 @@ class Options:
         mkdocs_uninstall: Remove MkDocs templates only.
         purge_mkdocs: Also remove ``docs/mkdocs/site/``.
         no_mkdocs_prompt: Do not ask on a TTY.
-        with_pre_commit: Install the git pre-commit memory check.
+        with_pre_commit: Install the git pre-commit memory check even in update
+            mode (``install`` installs it by default).
+        no_pre_commit: Skip the git pre-commit memory check on ``install``.
         pre_commit_uninstall: Remove the git pre-commit memory check only.
         no_pull: Skip ``git pull`` during update.
         replace_opencode: Replace ``opencode.json`` instead of merging.
@@ -39,6 +43,7 @@ class Options:
 
     project_root: Path | None = None
     spine_dir: Path | None = None
+    symlink_mode: bool = False
     copy_mode: bool = False
     rsync_mode: bool = False
     force: bool = False
@@ -54,6 +59,7 @@ class Options:
     purge_mkdocs: bool = False
     no_mkdocs_prompt: bool = False
     with_pre_commit: bool = False
+    no_pre_commit: bool = False
     pre_commit_uninstall: bool = False
     no_pull: bool = False
     replace_opencode: bool = False
