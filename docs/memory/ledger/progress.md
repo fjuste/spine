@@ -8,8 +8,8 @@ next_alternatives:
 # Progress
 
 ## Current state
-- In flight: nothing. Epic fj-E01 (I39, lifecycle verbs) done 2026-12-05; fj-009 and fj-010 (I45 pilot language) done 2026-12-07. Epic fj-E02 (I46, vendor default install) done 2026-12-08: fj-011 vendor default, fj-012 vendor update from the clone, fj-013 six-skill core default, fj-014 `--copy` / `--rsync` removed with automatic conversion to vendor. I46 awaits an ICE re-score; I47 (registry, `update --all`) is unblocked.
-- Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`).
+- In flight: nothing. Epic fj-E01 (I39, lifecycle verbs) done 2026-12-05; fj-009 and fj-010 (I45 pilot language) done 2026-12-07. Epic fj-E02 (I46, vendor default install) done 2026-12-08: fj-011 vendor default, fj-012 vendor update from the clone, fj-013 six-skill core default, fj-014 `--copy` / `--rsync` removed with automatic conversion to vendor. I46 awaits an ICE re-score; I47 (registry, `update --all`) is unblocked. fj-015 (2026-12-08): update removes only catalog skills and never overwrites project-local skills in IDE trees.
+- Blocked: nothing. Pending: manual scratch-epic run of epic mode (not run yet); live kickoff interview (034); manual IDE check of model tiers (029); I10 prompt hook waits for I12; `spine_validate.py bootstrap` reports a missing epic template seed (run `spine.py update`). Follow-up: vendor IDE-tree copies keep a catalog skill trimmed by `--core`.
 - Next: see the recorded next step (`spine.py brief`).
 - Legacy sections below (`O que funciona` … `Issues Conhecidos`) predate Memory Bank v2.1 and are kept for history.
 
