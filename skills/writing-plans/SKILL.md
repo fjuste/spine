@@ -14,7 +14,7 @@ Write comprehensive implementation plans assuming the engineer has zero context 
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Save plans to:** `docs/memory/active_tasks/<sequential-number>-<descriptive-name>.md`
+**Save plans to:** `docs/memory/active_tasks/<task_id>-<descriptive-name>.md` (created by `spine.py task new`)
 
 **Conflict rule:** When used from `/spine-plan`, that command and [`templates/docs/memory/active_tasks/_task-template.md`](../../templates/docs/memory/active_tasks/_task-template.md) (consumer: `docs/memory/active_tasks/_task-template.md`) **take precedence**. This skill fills content; it does not redefine structure.
 
@@ -22,7 +22,7 @@ Write comprehensive implementation plans assuming the engineer has zero context 
 
 1. Read `_task-template.md` in the consumer project (`docs/memory/active_tasks/_task-template.md`).
 2. Search `docs/memory/ledger/learnings/INDEX.md` and `docs/memory/ledger/deliveries/INDEX.md` for related **tags** per `docs/governance/memory-tags-policy.md`.
-3. Assign the next sequential `NNN` by scanning `active_tasks/` and `completed_tasks/` (ignore `_task-template.md`).
+3. From `/spine-plan`, the file already exists: `/spine-plan` creates it with `python3 .spine/scripts/spine.py task new` (ID, branch, dates, `PLANNING`). Fill its body; never allocate an ID or write the frontmatter skeleton by hand.
 
 ## Document structure (mandatory)
 

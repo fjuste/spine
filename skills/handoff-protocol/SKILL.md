@@ -32,7 +32,7 @@ Scope → <seq>-<name>.md → Execution → Tests → Harvest
 1. Every execution needs `docs/memory/active_tasks/<seq>-<name>.md`
 2. Structural changes to `global/` must be explicit and justified
 3. Decision conflicts are escalated to the human
-4. Set frontmatter `status: DONE` and `git mv` task to `completed_tasks/` when finished
+4. When finished, `spine.py task close` (run by `/spine-harvest`) sets `status: DONE` and moves the task to `completed_tasks/`
 5. Skill selection must respect `docs/governance/skills-policy.md`
 
 ## Reference

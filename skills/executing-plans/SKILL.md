@@ -61,11 +61,11 @@ When batch complete:
 
 After all work passes tests:
 
-1. Update frontmatter: `status: REVIEW`, bump `updated_at`
-2. Record in `## Execution evidence`: **Tests executed** and **Test results** (plus manual/external runs when any)
-3. Confirm `## Execution notes` holds the dated entries written during execution, or the single line `No deviations from plan.`
+1. Record in `## Execution evidence`: **Tests executed** and **Test results** (plus manual/external runs when any)
+2. Confirm `## Execution notes` holds the dated entries written during execution, or the single line `No deviations from plan.`
+3. Run `python3 .spine/scripts/spine.py task review <plan_file_path>`: it checks the Completion Gate and, only when it passes, sets `REVIEW`; fix what it names and run it again
 4. Stop — do **not** merge, harvest, or move to `completed_tasks/`
-5. User runs `/spine-harvest` for the delivery, learning and decision entries, and `git mv`
+5. User runs `/spine-harvest`: `task close` closes the task and writes the delivery skeleton, the model fills the delivery, learning and decision entries, and `task ship` commits and merges
 
 **Do not use** `superpowers:finishing-a-development-branch`. Spine owns closure via `/spine-harvest`.
 

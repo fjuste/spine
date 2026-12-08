@@ -7,7 +7,6 @@ alwaysApply: true
 # MEMORY BANK V2.1 - State API
 
 The `docs/memory/` directory is the **operational source of truth**.
-The memory bank remains mandatory even when Graphify is available.
 
 Tag conventions: see `docs/governance/memory-tags-policy.md`.
 
@@ -27,10 +26,11 @@ docs/memory/
     decisions/               # One file per architectural decision (WHY) + generated INDEX.md
     learnings/               # One file per LEARN-NNN (incidents, root causes — harvest only) + INDEX.md
     deliveries/              # One file per harvested delivery + INDEX.md
+  epics/                     # One file per epic (<prefix>-E<NN>-<slug>.md), created by /spine-epic
   active_tasks/              # Open work only (PLANNING | IN_PROGRESS | REVIEW)
-    <sequential-number>-<descriptive-name>.md
-  completed_tasks/           # DONE tasks moved on harvest
-    <sequential-number>-<descriptive-name>.md
+    <task_id>-<descriptive-name>.md
+  completed_tasks/           # DONE tasks, moved by `task close` at harvest
+    <task_id>-<descriptive-name>.md
 ```
 
 Projects created before the per-entry ledger may still hold the legacy single files `global/decision-log.md`, `ledger/learnings.md` and a legacy delivery log section in `progress.md`: they are frozen (§ Ledger entries).
@@ -44,7 +44,7 @@ Projects created before the per-entry ledger may still hold the legacy single fi
 | `domain-glossary.md` | Yes | Terms + code location hints |
 | `system-patterns.md` | Yes | Architecture; § **Project-Specific Alterations** (custom payment, auth, etc.) — agents must not revert |
 | `tech-context.md` | Yes | Dev commands, env; § **Known Risks** |
-| `roadmap.md` | **No** | Seeded with GIST-informed template; filled by `/spine-roadmap`; `/spine-plan` sets Idea Bank `In Progress` + `roadmap_idea`; `/spine-harvest` marks `Done`; optional split-plan notes from `/spine-plan` |
+| `roadmap.md` | **No** | Seeded with GIST-informed template; filled by `/spine-roadmap`; `task new --idea` (via `/spine-plan`) sets Idea Bank `In Progress` + `roadmap_idea`; `task close` (via `/spine-harvest`) marks `Done`; optional split-plan notes from `/spine-plan`. Every `Done` idea and `Achieved` goal carries an ISO `Completed on` date (idea: the largest `completed_at` among its linked tasks; goal: the review date), and `## Completed milestones` lists them newest first. Both are written by `spine.py roadmap dates --apply`, never by hand |
 | `ledger/decisions/` | Yes (baseline entry) | WHY for major alterations; one entry per decision |
 | `ledger/learnings/` | Rarely at bootstrap | Incidents at `/spine-harvest` only |
 | `ledger/deliveries/` | No | One entry per `/spine-harvest` |
@@ -55,45 +55,17 @@ Projects created before the per-entry ledger may still hold the legacy single fi
 
 | Layer | Author | When it changes |
 |---|---|---|
-| `global/` | Human or agent with explicit approval | Scope/architecture changes |
+| `global/` | Human or agent with explicit approval; exception: the `summary:` frontmatter a digest `SETUP:` block lists is pre-approved | Scope/architecture changes |
 | `ledger/` | Executing agent | Every delivery cycle |
-| `active_tasks/` | Executing agent | Created in PLAN; updated until harvest |
+| `active_tasks/` | `task new` creates the file (`PLANNING`); the model writes the plan; `task start` and `task review` set `IN_PROGRESS` and `REVIEW` | Created in PLAN; updated until harvest |
 | Task `## Execution notes` | `/spine-execute` writes; `/spine-harvest` reads | Appended when each fact happens (dated, typed, append-only); harvest only appends a destination marker (`→ LEARN-NNN`, `→ no promotion`, …) |
 | Task `## Execution evidence` | `/spine-execute` writes; `/spine-harvest` reads | Filled before `REVIEW` (tests executed, results, manual/external runs); harvest cites it in the delivery summary |
-| `completed_tasks/` | Executing agent | Written only at harvest (`git mv` from `active_tasks/`) |
-| `ledger/decisions/`, `learnings/`, `deliveries/` | Executing agent | At harvest: new entry files (learnings when root cause / incident / rework recorded); `INDEX.md` only via `spine.py memory index` |
+| `completed_tasks/` | `task close` | Written only at harvest (`git mv` from `active_tasks/`) |
+| `ledger/decisions/`, `learnings/`, `deliveries/` | `task close` writes the delivery skeleton; the model fills it and adds learnings and decisions; `task close` and `task ship` regenerate `INDEX.md` | At harvest: new entry files (learnings when root cause / incident / rework recorded); `INDEX.md` only via `spine.py memory index` or those verbs |
 
 ## Tiered SYNC (reading rules)
 
-If `graphify-out/graph.json` exists, follow the **Graphify Discovery Protocol** below after memory bank SYNC. Graphify is an auxiliary code-structure layer; it does not replace reading and maintaining the memory bank.
-
 If a file does not exist, create it only if it is part of the current task flow.
-
-## Graphify Discovery Protocol
-
-**When:** `graphify-out/graph.json` exists in the project root (Graphify active).
-
-**Precedence (highest first):**
-
-1. Memory bank (`docs/memory/`) — scope, alterations, decisions
-2. This protocol — how to use the graph
-3. Graphify platform always-on artifacts (Cursor `graphify.mdc`, OpenCode plugin, Claude PreToolUse hook)
-4. Broad file search (Glob/grep) — last resort when graph is absent or insufficient
-
-**Discovery sequence (execute in order; do not skip because file search is easier):**
-
-1. Read `graphify-out/GRAPH_REPORT.md` (god nodes, communities, suggested questions)
-2. Run targeted queries from project root:
-   ```bash
-   graphify query "<question>" --graph graphify-out/graph.json
-   ```
-3. Open source files cited in query output; confirm **EXTRACTED** edges; treat **INFERRED** as hypotheses until file reads confirm
-4. Cross-check `docs/memory/global/system-patterns.md` § Project-Specific Alterations before suggesting "standard" platform behavior
-5. Do **not** paste full `graph.json` into context
-
-**Skill trigger:** When the user types `/graphify`, invoke the graphify skill before other work (rebuild, query, or explain per skill).
-
-**Verify integration:** `python3 .spine/scripts/spine_validate.py graphify` (from project root after enabling Graphify via `python3 .spine/scripts/spine.py install` prompt or `--with-graphify`).
 
 ### Core (every session)
 
@@ -103,11 +75,11 @@ If a file does not exist, create it only if it is part of the current task flow.
 python3 .spine/scripts/spine.py memory digest
 ```
 
-It prints `progress.md` **Current state**, one line per open task (`NNN | STATUS | title — goal` for IN_PROGRESS/REVIEW, `NNN title` under a Planning label for PLANNING), the `summary:` of each narrative file (or a capped outline marked `summary missing`), entry counts and newest titles of the ledger folders (plus any legacy log file), and Extended-tier pointers. The digest **is** the Core SYNC:
+It prints `progress.md` **Current state**, one line per open task (`NNN | STATUS | title — goal` for IN_PROGRESS/REVIEW, `NNN title` under a Planning label for PLANNING), the `summary:` of each narrative file (or a capped outline marked `summary missing`), entry counts and newest titles of the ledger folders (plus any legacy log file), and Extended-tier pointers. When `git config spine.language` is set it also prints a `Pilot language: <tag>` line before Current state; rule 01 says what that language covers (chat with the pilot only). The digest **is** the Core SYNC:
 
 1. Read the digest. Do not open full memory files by default.
 2. Open a full file only when the task needs it: the task file you execute or plan against, a narrative file whose area you change, a ledger entry whose title the digest or a `ledger/<folder>/INDEX.md` row lists.
-3. **SETUP:** if the digest ends with a `SETUP:` block, first write `summary:` frontmatter for the listed files only (§ Narrative summaries), then continue the task. Files the block defers wait for later sessions.
+3. **SETUP:** if the digest ends with a `SETUP:` block, first write `summary:` frontmatter for the listed files only (§ Narrative summaries), then continue the task. This edit is pre-approved, read-only tasks included: change only the `summary:` field, never the file body, and list the summarized files in your reply. Files the block defers wait for later sessions.
 4. When you edit a narrative file, update its `summary:` in the same change.
 
 **Fallback (script unavailable):** if the command fails (older `.spine` without `memory`, no Python), read the legacy Core list below and suggest `python3 .spine/scripts/spine.py update` to the user:
@@ -158,7 +130,7 @@ summary: >-
 - At most 5 lines: what the file holds and when to open it. Leave out facts that change every task.
 - Whoever edits a narrative file (bootstrap, harvest, any agent edit) updates its `summary:` in the same change.
 - A value starting with `[Fill in` (seeded template placeholder) counts as missing.
-- Write missing summaries only when a digest `SETUP:` block lists them; the block paces the one-time setup by a source budget per session.
+- Write missing summaries only when a digest `SETUP:` block lists them; the block paces the one-time setup by a source budget per session. That write is pre-approved (§ Access Rules) and runs before the task, even a read-only one.
 
 ## Ledger entries
 
@@ -198,7 +170,7 @@ superseded_by:
 
 ## Memory budgets
 
-`python3 .spine/scripts/spine_validate.py memory` measures the memory bank against fixed char budgets. Over-budget scopes print `WARNING:` lines (exit 0); only a missing `docs/memory/` is an error (exit 1).
+`python3 .spine/scripts/spine_validate.py memory` measures the memory bank against fixed char budgets. Over-budget scopes print `WARNING:` lines (exit 0). Errors (exit 1): a missing `docs/memory/`, and, in a roadmap that has the `## Completed milestones` section, a `Done` idea or `Achieved` goal without an ISO `Completed on` date. A legacy roadmap without that section only warns until `python3 .spine/scripts/spine.py roadmap dates --apply` migrates it; the same command lists the cases it cannot date unambiguously.
 
 | Scope | Budget (chars) | Remedy |
 |---|---|---|
@@ -210,9 +182,27 @@ superseded_by:
 | `progress.md` whole file (legacy delivery log included) | 6,000 | Legacy delivery log: split with `spine.py memory migrate`; other pre-v2.1 legacy sections: trim with human approval |
 | Legacy `learnings.md` | 6,000 | Frozen; split with `spine.py memory migrate` |
 
-**Open tasks:** the same command checks the frontmatter of `active_tasks/NNN-*.md` (template ignored) and prints one `WARNING:` per problem kind, naming up to 5 files: tasks without a valid `status:` (missing or not `PLANNING`, `IN_PROGRESS`, `REVIEW`, `DONE`) → add it, or harvest / move the file; `REVIEW` tasks whose `updated_at` is more than 14 days old (or missing) → run `/spine-harvest`, or set `status: IN_PROGRESS` if work resumed; `DONE` tasks still in `active_tasks/` → `git mv` them to `completed_tasks/`. `PLANNING` and `IN_PROGRESS` tasks are never flagged. The check never edits files: a human closes the tasks.
+**Open tasks:** the same command checks the frontmatter of `active_tasks/*.md` task files, legacy `NNN-` or `<prefix>-NNN-` (template ignored) and prints one `WARNING:` per problem kind, naming up to 5 files: tasks without a valid `status:` (missing or not `PLANNING`, `IN_PROGRESS`, `REVIEW`, `DONE`) → add it, or harvest / move the file; `REVIEW` tasks whose `updated_at` is more than 14 days old (or missing) → run `/spine-harvest`, or set `status: IN_PROGRESS` if work resumed; `DONE` tasks still in `active_tasks/` → `git mv` them to `completed_tasks/`. `PLANNING` and `IN_PROGRESS` tasks are never flagged. The check never edits files: a human closes the tasks.
 
-Task files, `roadmap.md`, `completed_tasks/` and whole `INDEX.md` files have no budget (an index grows by one line per entry; agents search it). The digest never shows budgets. `/spine-harvest` runs the validator, rewrites an over-budget Current state (which it owns) and reports every other warning as a follow-up. Never edit `global/` to meet a budget without showing the diff to the human first.
+Task files, `roadmap.md`, `completed_tasks/` and whole `INDEX.md` files have no budget (an index grows by one line per entry; agents search it). The digest never shows budgets. `/spine-harvest` runs the validator, rewrites an over-budget Current state (which it owns) and reports every other warning as a follow-up. Never edit `global/` to meet a budget without showing the diff to the human first; a `summary:` written for a digest `SETUP:` block is not a budget edit.
+
+## Task IDs
+
+New tasks get `<prefix>-NNN` (`fj-001`), so developers planning on different branches never pick the same number.
+
+- **Allocate:** `python3 .spine/scripts/spine.py task next-id` prints the next ID. Prefix: `git config spine.prefix` (2-4 lowercase letters), else the initials of `git config user.name` (first letter of the first and last word, ASCII-folded: "Fernando Juste" → `fj`). Sequence: max + 1 for that prefix over `active_tasks/` and `completed_tasks/`, three digits, from `001`.
+- **Legacy:** `NNN` task files stay valid; there is no migration. Readers order legacy by number, then prefixed by prefix and number.
+- **Known limits:** the same developer planning on two branches at once can still collide on their own prefix (merge the first plan, or pick the next number by hand); two developers with the same initials must set `spine.prefix`. `spine.py task next-id` does not detect either.
+
+## Epics
+
+An epic groups the tasks that deliver one Idea Bank item: Goal → Epic → Task. `/spine-epic` plans every task: it creates the epic file (ID from `spine.py epic next-id`) and one task file per task (`spine.py task new --epic`), writes each plan and asks for one approval; `/spine-execute <epic>` then runs the ready tasks. `/spine-plan` re-plans one existing epic task in place.
+
+- **File:** `epics/<prefix>-E<NN>-<slug>.md` (`fj-E01-team-ready.md`). Allocate the ID with `python3 .spine/scripts/spine.py epic next-id`: prefix as for task IDs (`spine.prefix`, else name initials), sequence per prefix over `epics/`. Seeded template: `epics/_epic-template.md`.
+- **Epic frontmatter:** `epic_id` (matches the file name), `title`, `goal`, `roadmap_idea`, `tags` (1–5), `created_at`, `updated_at`. Body: Goal, Acceptance Criteria, Decomposition rationale, Out of scope. Never a task list and never a stored status.
+- **Task fields:** `epic: <epic_id>` and `depends_on: [<task_id>, …]` in the task's own frontmatter, the single owner of the graph. `task new --epic` copies the epic's `roadmap_idea` into each task, so `/spine-harvest` marks the idea `Done` when its last open linked task is harvested.
+- **Derived status:** `python3 .spine/scripts/spine.py epic status <epic_id>` prints `PLANNING` (every task `PLANNING`, or no task), `DONE` (every task `DONE`) or `IN_PROGRESS`, then the **ready** tasks (not `DONE`, every dependency `DONE`), the **blocked** ones with the dependencies they wait on, the done ones and an `Unplanned (n)` line for tasks whose plan is still the bare skeleton (a `/spine-epic` re-run plans exactly those). Active and completed tasks are both read.
+- **Validation:** `python3 .spine/scripts/spine_validate.py epic [PATH]` exits 1 on a dependency cycle, a `depends_on` naming an unknown task, a task whose `epic` has no file and a malformed epic frontmatter. `spine_validate.py task` checks the two task fields are well formed.
 
 ## Template: active_tasks/_task-template.md
 
@@ -239,17 +229,19 @@ related_learnings: []
 
 | Property | Required | Notes |
 |---|---|---|
-| `task_id` | yes | Zero-padded number matching filename prefix |
+| `task_id` | yes | Legacy `NNN` or `<prefix>-NNN` (`fj-001`), matching the file name; allocated by `task new` (`python3 .spine/scripts/spine.py task next-id` prints the next one) |
 | `title` | yes | Human-readable title |
 | `goal` | yes | Single outcome sentence |
-| `status` | yes | `PLANNING` \| `IN_PROGRESS` \| `REVIEW` \| `DONE` |
+| `status` | yes | `PLANNING` \| `IN_PROGRESS` \| `REVIEW` \| `DONE`; `task new` writes `PLANNING`, `task start` `IN_PROGRESS`, `task review` `REVIEW`, `task close` `DONE` |
 | `tags` | yes | YAML list; 1–5 tags per `memory-tags-policy.md` |
-| `branch` | yes | GitFlow execution branch |
+| `branch` | yes | GitFlow execution branch; new tasks use `feature/<task_id>-<descriptive-name>` |
 | `base` | yes | GitFlow base (default `develop`) |
 | `execution_skill` | recommended | Without `@` prefix |
-| `created_at` / `updated_at` | yes | ISO date `YYYY-MM-DD` |
-| `completed_at` | on DONE | Set at harvest |
+| `created_at` / `updated_at` | yes | ISO date `YYYY-MM-DD`; `task new` sets both, each later verb bumps `updated_at` |
+| `completed_at` | on DONE | Set by `task close` |
 | `related_learnings` | optional | List of `LEARN-NNN` refs |
+| `epic` | optional | Epic ID (`fj-E01`) of the epic that created the task; set by `task new --epic` (`/spine-epic`) |
+| `depends_on` | optional | YAML list of task IDs that must be `DONE` before this task is ready (`[fj-001, 007]`); dependencies live only here; `task new --depends-on` writes it |
 
 Body sections (no duplicate metadata — no `## Branch`, `## Base`, or body `## Status`):
 
@@ -333,4 +325,4 @@ Deliveries, learnings and decisions are entry files: see § Ledger entries and e
 
 ## Template: completed_tasks/
 
-Same file as `active_tasks/` after harvest: frontmatter `status: DONE`, `completed_at` set, file moved via `git mv`.
+Same file as `active_tasks/` after harvest: frontmatter `status: DONE`, `completed_at` set. `task close` moves the file with `git mv`; nobody moves it by hand.

@@ -305,3 +305,25 @@ def test_project_in_subdirectory_of_repository(
     assert code == 1
     assert f"ERROR: {TASK_PATH}: tags list empty" in err
     assert "INDEX.md" not in err
+
+
+def test_staged_prefixed_task_contract_error_blocks(git_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = "docs/memory/active_tasks/fj-001-sample-task.md"
+    _write(git_repo, path, EMPTY_TAGS_TASK.replace("task_id: 001", "task_id: fj-001"))
+    _git(git_repo, "add", path)
+
+    code, _, err = _run(capsys)
+
+    assert code == 1
+    assert f"ERROR: {path}: tags list empty" in err
+
+
+def test_staged_valid_prefixed_task_passes(git_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = "docs/memory/active_tasks/fj-001-sample-task.md"
+    _write(git_repo, path, VALID_TASK.replace("task_id: 001", "task_id: fj-001"))
+    _git(git_repo, "add", path)
+
+    code, _, err = _run(capsys)
+
+    assert code == 0
+    assert "ERROR:" not in err

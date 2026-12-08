@@ -18,8 +18,8 @@ Executar tarefas com previsibilidade e qualidade, mantendo documentação mínim
    - Criar a entrada da entrega em `docs/memory/ledger/deliveries/` (frontmatter com `tags:` e `summary:`) e atualizar o Current state em `docs/memory/ledger/progress.md`.
    - Registrar recorrências em `docs/memory/ledger/learnings/` (um arquivo por `LEARN-NNN`) quando houver incidente ou retrabalho.
    - Registrar decisões como entradas em `docs/memory/ledger/decisions/`.
-   - Regenerar os índices: `python3 .spine/scripts/spine.py memory index`.
-   - Mover task concluída: `git mv active_tasks/ → completed_tasks/` (frontmatter `status: DONE`).
+   - Fechar a task: `python3 .spine/scripts/spine.py task close <arquivo>` marca `status: DONE`, move o arquivo para `completed_tasks/`, escreve o esqueleto da entrega, atualiza o Idea Bank e regenera os índices.
+   - Entregar: `python3 .spine/scripts/spine.py task ship <arquivo> -m "<tipo>: <assunto>"` faz o commit e o merge em `develop`; nunca faz push.
 6. **Promoção**
    - `feature/*` -> `develop` -> `staging` -> `production` -> `main`.
 

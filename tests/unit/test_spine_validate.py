@@ -81,6 +81,28 @@ def test_task_valid_file_passes(tmp_path: Path) -> None:
     assert report.warnings == 0
 
 
+@pytest.mark.parametrize(
+    ("task_id", "file_name", "errors"),
+    [
+        ("007", "007-x.md", 0),
+        ("fj-001", "fj-001-x.md", 0),
+        ("fj-001", "task.md", 0),
+        ("007", "008-x.md", 1),
+        ("fj-001", "fj-002-x.md", 1),
+        ("fj-001", "001-x.md", 1),
+        ("FJ-1", "task.md", 1),
+        ("f-001", "task.md", 1),
+        ("fj-01", "task.md", 1),
+    ],
+)
+def test_task_id_format_and_filename_match(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], task_id: str, file_name: str, errors: int
+) -> None:
+    text = VALID_TASK.replace("task_id: 007", f"task_id: {task_id}")
+    report = sv.validate_task(_write(tmp_path / file_name, text), sv.Report(quiet=True))
+    assert report.errors == errors
+
+
 def test_task_missing_frontmatter_key_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     report = sv.validate_task(_task(tmp_path, VALID_TASK.replace("goal: Prove the validator works\n", "")))
     assert report.errors == 1
@@ -214,7 +236,7 @@ def test_bootstrap_cli_reports_ok(
 
 
 # =============================================================================
-# graphify
+# mkdocs
 # =============================================================================
 
 
@@ -223,65 +245,6 @@ def _fake_run(stdout: str = "", returncode: int = 0) -> Callable[..., subprocess
         return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout, stderr="")
 
     return run
-
-
-def _graphify_project(root: Path) -> None:
-    _write(root / "graphify-out" / "graph.json", "{}")
-    _write(root / "graphify-out" / "GRAPH_REPORT.md")
-    _write(root / ".graphifyignore")
-    _write(root / ".cursor" / "rules" / "graphify.mdc")
-    _write(root / ".cursor" / "rules" / "02-memory-bank.md")
-    _write(root / ".opencode" / "plugins" / "graphify.js")
-    _write(root / "opencode.json", '{"plugin": ["graphify"], "instructions": ["02-memory-bank.md"]}')
-    _write(root / "CLAUDE.md", "## graphify")
-    (root / ".claude" / "skills").mkdir(parents=True)
-
-
-def test_graphify_complete_integration_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _graphify_project(tmp_path)
-    monkeypatch.setattr(sv.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(sv.subprocess, "run", _fake_run("graphify 0.7.16\n"))
-    report = sv.validate_graphify(tmp_path, "cursor,opencode,claude", sv.Report(quiet=True))
-    assert report.errors == 0
-    assert report.warnings == 0
-
-
-def test_graphify_missing_cli_and_artifacts_fail(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sv.shutil, "which", lambda _name: None)
-    report = sv.validate_graphify(tmp_path, "cursor", sv.Report(quiet=True))
-    # graph.json, CLI, .cursor/rules/graphify.mdc
-    assert report.errors == 3
-
-
-def test_graphify_target_selection_limits_checks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _graphify_project(tmp_path)
-    (tmp_path / ".opencode" / "plugins" / "graphify.js").unlink()
-    monkeypatch.setattr(sv.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(sv.subprocess, "run", _fake_run("0.8.0"))
-    assert sv.validate_graphify(tmp_path, "cursor,claude", sv.Report(quiet=True)).errors == 0
-    assert sv.validate_graphify(tmp_path, "opencode", sv.Report(quiet=True)).errors == 1
-
-
-def test_graphify_old_version_warns(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _graphify_project(tmp_path)
-    monkeypatch.setattr(sv.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(sv.subprocess, "run", _fake_run("0.7.2"))
-    report = sv.validate_graphify(tmp_path, "cursor", sv.Report(quiet=True))
-    assert report.errors == 0
-    assert report.warnings == 1
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [("graphify 0.7.16", (0, 7, 16)), ("1.2.3-beta", (1, 2, 3)), ("unknown", None)],
-)
-def test_parse_semver(text: str, expected: tuple[int, int, int] | None) -> None:
-    assert sv.parse_semver(text) == expected
-
-
-# =============================================================================
-# mkdocs
-# =============================================================================
 
 
 def test_mkdocs_missing_config_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -337,7 +300,6 @@ def test_validator_shell_wrappers_are_not_shipped() -> None:
     for name in (
         "validate-task.sh",
         "validate-bootstrap-ready.sh",
-        "validate-graphify-integration.sh",
         "validate-mkdocs-integration.sh",
     ):
         assert not (REPO_ROOT / "scripts" / name).exists()

@@ -464,3 +464,29 @@ def test_spine_progress_records_a_next_step() -> None:
     recorded = memory.read_next_step(progress)
     assert recorded.step
     assert recorded.command
+
+
+# =============================================================================
+# Prefixed task IDs next to legacy ones
+# =============================================================================
+
+
+def test_brief_lists_prefixed_and_legacy_tasks_in_stable_order(tmp_path: Path) -> None:
+    root = _bank(tmp_path)
+    _task(root, "active_tasks", "fj-002-b.md", "task_id: fj-002\ntitle: FJ second\nstatus: IN_PROGRESS")
+    _task(root, "active_tasks", "fj-001-a.md", "task_id: fj-001\ntitle: FJ first\nstatus: IN_PROGRESS")
+    _task(root, "active_tasks", "ab-002-c.md", "task_id: ab-002\ntitle: AB other\nstatus: IN_PROGRESS")
+
+    where = _section_lines(_render(root), "WHERE WE ARE")
+    ids = [line.split()[0] for line in where if "IN_PROGRESS" not in line and line.strip()]
+
+    assert [i for i in ids if i in {"010", "ab-002", "fj-001", "fj-002"}] == ["010", "ab-002", "fj-001", "fj-002"]
+
+
+def test_brief_task_id_falls_back_to_filename_id(tmp_path: Path) -> None:
+    root = _bank(tmp_path)
+    _task(root, "active_tasks", "fj-003-x.md", "title: No id here\nstatus: REVIEW\nupdated_at: 2026-11-16")
+
+    waiting = _section_lines(_render(root), "WAITING ON YOU")
+
+    assert any("fj-003 No id here" in line for line in waiting)

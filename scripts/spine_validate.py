@@ -4,8 +4,8 @@
 Usage (from consumer project root; on Windows use ``py -3`` or ``python``):
     python3 .spine/scripts/spine_validate.py task docs/memory/active_tasks/007-foo.md
     python3 .spine/scripts/spine_validate.py bootstrap
-    python3 .spine/scripts/spine_validate.py graphify --targets=cursor,opencode,claude
     python3 .spine/scripts/spine_validate.py mkdocs
+    python3 .spine/scripts/spine_validate.py epic [docs/memory/epics/fj-E01-x.md] [--project-root=PATH]
     python3 .spine/scripts/spine_validate.py memory [--project-root=PATH]
     python3 .spine/scripts/spine_validate.py staged   # git pre-commit hook
 
@@ -31,6 +31,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from spine_cli.constants import DOCS_SEED_PATHS
+from spine_cli.epics import is_valid_epic_id, validate_epics
 from spine_cli.memory import (
     ENTRY_SUMMARY_MAX_CHARS,
     INDEX_NAME,
@@ -43,9 +44,12 @@ from spine_cli.memory import (
     check_open_tasks,
     collect_entries,
     index_path,
+    read_frontmatter,
     read_frontmatter_list,
     render_index,
 )
+from spine_cli.roadmap_dates import check_roadmap
+from spine_cli.task_ids import is_valid_task_id, task_id_from_filename
 
 VALIDATE_CMD = "python3 .spine/scripts/spine_validate.py"
 
@@ -67,16 +71,33 @@ TASK_REQUIRED_SECTIONS = ("## Objective", "## Acceptance Criteria")
 
 BOOTSTRAP_REQUIRED_DIRS = ("docs/memory/active_tasks", "docs/memory/completed_tasks")
 
-GRAPHIFY_DEFAULT_TARGETS = "cursor,opencode,claude"
-GRAPHIFY_KNOWN_TARGETS = ("cursor", "opencode", "claude")
-MIN_GRAPHIFY_VERSION = (0, 7, 16)
+# Top-level names that do not count as project code when deciding "greenfield".
+GREENFIELD_ALLOWED_NAMES = frozenset(
+    {
+        "docs",
+        ".git",
+        ".spine",
+        ".spine-vendor",
+        ".agents",
+        ".cursor",
+        ".claude",
+        ".opencode",
+        "opencode.json",
+        ".gitignore",
+        ".gitattributes",
+        "AGENTS.md",
+        "CLAUDE.md",
+    }
+)
+GREENFIELD_ALLOWED_PREFIXES = ("README", "LICENSE")
+GREENFIELD_LINE = "greenfield: {answer}"
+
 
 MKDOCS_CONFIG = "docs/mkdocs/mkdocs.yml"
 MKDOCS_BUILD_ARGS = ("build", "-f", MKDOCS_CONFIG, "--strict")
 MKDOCS_SITE_DIRS = ("docs/mkdocs-site", "docs/mkdocs/site")
 SUBPROCESS_TIMEOUT_SECONDS = 600
 
-SEMVER_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 
 class Report:
@@ -143,6 +164,29 @@ def _first_line(pattern: str, text: str) -> str:
     return match.group(0) if match else ""
 
 
+def _check_task_id(task_file: Path, content: str, report: Report) -> None:
+    """Check ``task_id`` is ``NNN`` or ``<prefix>-NNN`` and matches the file name when that names a task."""
+    task_id = read_frontmatter(content).get("task_id", "").strip()
+    if not task_id:
+        return
+    if not is_valid_task_id(task_id):
+        report.fail(f"task_id {task_id!r} is not NNN or <prefix>-NNN (e.g. 007, fj-001)")
+        return
+    name_id = task_id_from_filename(task_file.name)
+    if name_id is not None and name_id != task_id:
+        report.fail(f"task_id {task_id} does not match the file name ({task_file.name})")
+
+
+def _check_epic_fields(content: str, report: Report) -> None:
+    """Check the optional ``epic`` and ``depends_on`` fields are well formed."""
+    epic = read_frontmatter(content).get("epic", "").strip()
+    if epic and not is_valid_epic_id(epic):
+        report.fail(f"epic {epic!r} is not <prefix>-E<NN> (e.g. fj-E01)")
+    for dependency in read_frontmatter_list(content, "depends_on"):
+        if not is_valid_task_id(dependency):
+            report.fail(f"depends_on entry {dependency!r} is not NNN or <prefix>-NNN (e.g. 007, fj-001)")
+
+
 def validate_task(task_file: Path, report: Report | None = None) -> Report:
     """Validate a Memory Bank active task file against the v2.1 contract.
 
@@ -163,6 +207,9 @@ def validate_task(task_file: Path, report: Report | None = None) -> Report:
         for key in TASK_REQUIRED_KEYS:
             if not re.search(rf"^{key}:", frontmatter, flags=re.MULTILINE):
                 report.fail(f"frontmatter missing key: {key}")
+
+        _check_task_id(task_file, content, report)
+        _check_epic_fields(content, report)
 
         branch_line = _first_line(r"^branch:.*$", frontmatter)
         if branch_line and "feature/" not in branch_line:
@@ -220,6 +267,32 @@ def run_task(args: argparse.Namespace) -> int:
 
 
 # =============================================================================
+# epic
+# =============================================================================
+
+
+def run_epic(args: argparse.Namespace) -> int:
+    """CLI handler for ``epic``: validate epic files and the task dependency graph."""
+    root = Path(args.project_root).resolve() if args.project_root else Path.cwd()
+    epic_file = Path(args.epic_file) if args.epic_file else None
+    if epic_file is not None and not epic_file.is_file():
+        print(f"ERROR: file not found: {args.epic_file}", file=sys.stderr)
+        return 1
+    if args.dry_run:
+        print(f"[DRY-RUN] Would validate epics under: {root}")
+        return 0
+
+    errors = validate_epics(root, epic_file)
+    for message in errors:
+        print(f"ERROR: {message}", file=sys.stderr)
+    if errors:
+        print(f"Validation failed with {len(errors)} error(s).", file=sys.stderr)
+        return 1
+    print(f"OK: {args.epic_file or 'epics'} dependency graph is valid.")
+    return 0
+
+
+# =============================================================================
 # bootstrap
 # =============================================================================
 
@@ -264,14 +337,46 @@ def validate_bootstrap(root: Path, report: Report | None = None) -> Report:
     return report
 
 
-def _bootstrap_soft_notes(root: Path) -> None:
-    if (root / "graphify-out" / "graph.json").is_file():
-        if not validate_graphify(root, GRAPHIFY_DEFAULT_TARGETS, Report(quiet=True)).passed:
-            print("NOTE: graphify-out/graph.json exists but tri-platform integration may be incomplete.", file=sys.stderr)
-            print(f"      Run: {VALIDATE_CMD} graphify", file=sys.stderr)
-            print("      Or:  python3 .spine/scripts/spine.py install and answer yes at the Graphify prompt", file=sys.stderr)
-            print("      (non-interactive: python3 .spine/scripts/spine.py install --with-graphify)", file=sys.stderr)
+def _top_level_names(root: Path) -> set[str]:
+    """Return the first path component of every project file outside .gitignore.
 
+    Uses ``git ls-files`` (tracked plus untracked, ignores applied) when ``root``
+    is a git repo, else lists the top-level directory entries.
+    """
+    if (root / ".git").exists():
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                capture_output=True,
+                check=True,
+                timeout=SUBPROCESS_TIMEOUT_SECONDS,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+        else:
+            paths = result.stdout.decode("utf-8", errors="replace").split("\0")
+            return {path.split("/", 1)[0] for path in paths if path}
+    return {entry.name for entry in root.iterdir()}
+
+
+def is_greenfield(root: Path) -> bool:
+    """Tell whether the project has no code yet, only Spine wiring, docs and README/LICENSE.
+
+    Args:
+        root: Consumer project root.
+
+    Returns:
+        True when every top-level entry is on the allowlist; False as soon as one
+        source file, manifest or directory outside it exists.
+    """
+    for name in _top_level_names(root):
+        if name in GREENFIELD_ALLOWED_NAMES or name.upper().startswith(GREENFIELD_ALLOWED_PREFIXES):
+            continue
+        return False
+    return True
+
+
+def _bootstrap_soft_notes(root: Path) -> None:
     if (root / MKDOCS_CONFIG).is_file():
         if not validate_mkdocs(root, Report(quiet=True)).passed:
             print(f"NOTE: {MKDOCS_CONFIG} exists but integration may be incomplete.", file=sys.stderr)
@@ -291,28 +396,14 @@ def run_bootstrap(args: argparse.Namespace) -> int:
         print(f"Bootstrap readiness check failed with {report.errors} error(s).", file=sys.stderr)
         return 1
     print("OK: project is ready for /spine-bootstrap.")
+    print(GREENFIELD_LINE.format(answer="yes" if is_greenfield(root) else "no"))
     _bootstrap_soft_notes(root)
     return 0
 
 
 # =============================================================================
-# graphify
+# mkdocs
 # =============================================================================
-
-
-def parse_semver(text: str) -> tuple[int, int, int] | None:
-    """Extract the first ``X.Y.Z`` version from text.
-
-    Args:
-        text: Arbitrary version output (e.g. ``graphify 0.7.16``).
-
-    Returns:
-        Version tuple, or None when no version is found.
-    """
-    match = SEMVER_RE.search(text)
-    if not match:
-        return None
-    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
 
 def _command_output(command: list[str], cwd: Path) -> tuple[bool, str]:
@@ -329,152 +420,6 @@ def _command_output(command: list[str], cwd: Path) -> tuple[bool, str]:
         return False, ""
     output = (result.stdout or "").strip().splitlines()
     return result.returncode == 0, (output[0] if output else "")
-
-
-def _file_contains(path: Path, needle: str, ignore_case: bool = False) -> bool:
-    if not path.is_file():
-        return False
-    try:
-        text = read_text(path)
-    except (OSError, UnicodeDecodeError):
-        return False
-    if ignore_case:
-        return needle.lower() in text.lower()
-    return needle in text
-
-
-def _exists(path: Path) -> bool:
-    return path.exists() or path.is_symlink()
-
-
-def validate_graphify(root: Path, targets: str, report: Report | None = None) -> Report:
-    """Check Graphify artifacts, CLI, and per-IDE integration.
-
-    Args:
-        root: Consumer project root.
-        targets: Comma-separated targets (cursor, opencode, claude).
-        report: Optional report to append to.
-
-    Returns:
-        The report with recorded errors and warnings.
-    """
-    report = report or Report()
-    selected: set[str] = set()
-    for target in (part.strip() for part in targets.split(",")):
-        if not target:
-            continue
-        if target in GRAPHIFY_KNOWN_TARGETS:
-            selected.add(target)
-        else:
-            report.warn(f"unknown target '{target}', skipping")
-
-    report.out("Graphify integration report")
-    report.out(f"  Targets: {targets}")
-
-    graph = root / "graphify-out" / "graph.json"
-    if graph.is_file():
-        report.ok("Graph", "graphify-out/graph.json")
-    else:
-        report.fail(
-            "missing graphify-out/graph.json (run python3 .spine/scripts/spine.py install and answer yes at Graphify prompt; "
-            "non-interactive: --with-graphify)"
-        )
-
-    if (root / "graphify-out" / "GRAPH_REPORT.md").is_file():
-        report.ok("Report", "graphify-out/GRAPH_REPORT.md")
-    elif graph.is_file():
-        report.warn("missing graphify-out/GRAPH_REPORT.md (stale or partial build?)")
-
-    if (root / ".graphifyignore").is_file():
-        report.ok("Ignore", ".graphifyignore")
-    else:
-        report.warn("missing .graphifyignore")
-
-    graphify_bin = shutil.which("graphify")
-    if graphify_bin:
-        _, version = _command_output([graphify_bin, "--version"], root)
-        if not version:
-            report.ok("CLI", "graphify on PATH - (unknown version)")
-        else:
-            report.ok("CLI", f"graphify {version}")
-            parsed = parse_semver(version)
-            if parsed and parsed < MIN_GRAPHIFY_VERSION:
-                minimum = ".".join(str(part) for part in MIN_GRAPHIFY_VERSION)
-                report.warn(f"graphifyy {version} < recommended {minimum}")
-    else:
-        report.fail("graphify CLI not on PATH (uv tool install graphifyy)")
-
-    if "cursor" in selected:
-        if (root / ".cursor" / "rules" / "graphify.mdc").is_file():
-            report.ok("Cursor", ".cursor/rules/graphify.mdc")
-        else:
-            report.fail("missing .cursor/rules/graphify.mdc (run graphify cursor install)")
-        if _exists(root / ".cursor" / "rules" / "02-memory-bank.md"):
-            report.ok("Cursor", "Spine memory-bank rule present")
-        else:
-            report.warn("Spine .cursor/rules/02-memory-bank.md not found (run python3 .spine/scripts/spine.py install)")
-        if (root / ".agents" / "rules").is_dir():
-            if (root / ".agents" / "rules" / "graphify.mdc").is_file():
-                report.ok("Antigravity", ".agents/rules/graphify.mdc")
-            else:
-                report.warn("missing .agents/rules/graphify.mdc (re-run spine.py install --with-graphify or mirror from .cursor/rules/)")
-
-    if "opencode" in selected:
-        opencode_json = root / "opencode.json"
-        if (root / ".opencode" / "plugins" / "graphify.js").is_file():
-            report.ok("OpenCode", ".opencode/plugins/graphify.js")
-        else:
-            report.fail("missing .opencode/plugins/graphify.js (run graphify opencode install)")
-        if _file_contains(opencode_json, "graphify"):
-            report.ok("OpenCode", "graphify plugin registered in opencode.json")
-        else:
-            report.fail("graphify plugin not registered in project opencode.json (run merge-graphify-opencode.py)")
-        if _file_contains(opencode_json, "02-memory-bank.md"):
-            report.ok("OpenCode", "Spine instructions present in opencode.json")
-        else:
-            report.warn("Spine instructions missing from opencode.json")
-
-    if "claude" in selected:
-        claude_ok = False
-        if _file_contains(root / "CLAUDE.md", "graphify", ignore_case=True):
-            report.ok("Claude", "CLAUDE.md graphify section")
-            claude_ok = True
-        if _file_contains(root / ".claude" / "settings.json", "graphify", ignore_case=True):
-            report.ok("Claude", "PreToolUse hook in .claude/settings.json")
-            claude_ok = True
-        if not claude_ok:
-            report.fail("missing Claude graphify integration (run graphify claude install)")
-        if _exists(root / ".claude" / "skills"):
-            report.ok("Claude", ".claude/skills present")
-        else:
-            report.warn(".claude/skills not found (run python3 .spine/scripts/spine.py install --targets=claude)")
-
-    return report
-
-
-def run_graphify(args: argparse.Namespace) -> int:
-    """CLI handler for ``graphify``."""
-    root = Path.cwd()
-    if args.dry_run:
-        print(f"[DRY-RUN] Would validate Graphify integration from: {root}")
-
-    report = validate_graphify(root, args.targets)
-    if not report.passed:
-        print(
-            f"Graphify integration check failed with {report.errors} error(s), {report.warnings} warning(s).",
-            file=sys.stderr,
-        )
-        return 1
-    if report.warnings:
-        print(f"OK: Graphify integration passed with {report.warnings} warning(s).")
-    else:
-        print(f"OK: Graphify integration complete for targets: {args.targets}")
-    return 0
-
-
-# =============================================================================
-# mkdocs
-# =============================================================================
 
 
 def resolve_mkdocs_runner(root: Path) -> tuple[list[str], str] | None:
@@ -591,8 +536,9 @@ def validate_memory(root: Path, report: Report | None = None) -> Report:
 
     Over-budget scopes, entries without a valid ``summary:``, stale
     ``INDEX.md`` files and open tasks that need a human to close them (no valid
-    status, stale REVIEW, DONE left in ``active_tasks/``) are warnings; only a
-    missing memory bank is an error.
+    status, stale REVIEW, DONE left in ``active_tasks/``) are warnings. Errors:
+    a missing memory bank, and a Done idea or Achieved goal without an ISO
+    ``Completed on`` date in a migrated roadmap (``roadmap dates``).
 
     Args:
         root: Consumer project root.
@@ -623,6 +569,12 @@ def validate_memory(root: Path, report: Report | None = None) -> Report:
             report.warn(f"{tasks.scope}: {problem}")
         if not tasks.problems:
             report.ok(tasks.scope, f"{tasks.tasks} open task(s), no stale tasks")
+    roadmap = check_roadmap(root)
+    if roadmap is not None:
+        for finding in roadmap:
+            (report.fail if finding.error else report.warn)(finding.message)
+        if not roadmap:
+            report.ok("roadmap.md", "completion dates valid")
     return report
 
 
@@ -899,14 +851,16 @@ def build_parser() -> argparse.ArgumentParser:
     task.add_argument("--dry-run", action="store_true")
     task.set_defaults(handler=run_task)
 
+    epic = subparsers.add_parser("epic", help="Validate epic files and the task dependency graph.")
+    epic.add_argument("epic_file", nargs="?", help="Optional docs/memory/epics/<epic_id>-name.md (default: all epics)")
+    epic.add_argument("--project-root", help="Project root (default: current directory)")
+    epic.add_argument("--dry-run", action="store_true")
+    epic.set_defaults(handler=run_epic)
+
     bootstrap = subparsers.add_parser("bootstrap", help="Check install artifacts before /spine-bootstrap.")
     bootstrap.add_argument("--dry-run", action="store_true")
     bootstrap.set_defaults(handler=run_bootstrap)
 
-    graphify = subparsers.add_parser("graphify", help="Check Graphify tri-platform integration.")
-    graphify.add_argument("--targets", default=GRAPHIFY_DEFAULT_TARGETS, help="Comma-separated: cursor,opencode,claude")
-    graphify.add_argument("--dry-run", action="store_true")
-    graphify.set_defaults(handler=run_graphify)
 
     mkdocs = subparsers.add_parser("mkdocs", help="Check MkDocs configuration, CLI, and build.")
     mkdocs.add_argument("--dry-run", action="store_true")

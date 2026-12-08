@@ -526,3 +526,80 @@ def test_bootstrap_command_fills_summary_frontmatter() -> None:
     text = memory.read_text(REPO_ROOT / "commands" / "spine-bootstrap.md")
     assert "summary:" in text
     assert "memory digest" in text
+
+
+# =============================================================================
+# Task 028: SETUP summaries are pre-approved
+# =============================================================================
+
+
+def _setup_block(digest: str) -> str:
+    return digest[digest.index("SETUP:"):]
+
+
+def _digest_paragraph(text: str) -> str:
+    return text.split("**Memory digest**", 1)[1].split("\n\n", 1)[0]
+
+
+def test_setup_block_states_preapproval_and_limits(bank: Path) -> None:
+    setup = _setup_block(memory.build_digest(bank))
+    assert "pre-approved" in setup
+    assert "02-memory-bank.md" in setup
+    assert "read-only" in setup
+    assert "only the `summary:` field" in setup
+    assert "list" in setup and "reply" in setup
+
+
+def test_rule_02_access_rules_exempt_setup_summaries() -> None:
+    text = memory.read_text(REPO_ROOT / "rules" / "02-memory-bank.md")
+    section = text.split("## Access Rules", 1)[1].split("\n## ", 1)[0]
+    assert "SETUP" in section
+    assert "summary:" in section
+    assert "pre-approved" in section
+
+
+def test_rule_02_core_step_setup_covers_read_only_tasks() -> None:
+    text = memory.read_text(REPO_ROOT / "rules" / "02-memory-bank.md")
+    step = _core_tier(text).split("3. **SETUP:**", 1)[1].split("\n4. ", 1)[0]
+    assert "read-only" in step
+    assert "summary:" in step
+    assert "reply" in step
+    budgets = text.split("## Memory budgets", 1)[1].split("\n## ", 1)[0]
+    assert "SETUP" in budgets
+
+
+@pytest.mark.parametrize("name", ["AGENTS.md", "README.md"])
+def test_docs_describe_setup_as_preapproved(name: str) -> None:
+    paragraph = _digest_paragraph(memory.read_text(REPO_ROOT / name))
+    assert "pre-approved" in paragraph
+
+
+# =============================================================================
+# Prefixed task IDs next to legacy ones
+# =============================================================================
+
+
+def test_digest_lists_prefixed_tasks_after_legacy_in_stable_order(bank: Path) -> None:
+    _write(bank, "active_tasks/fj-002-second.md", _task("fj-002", "IN_PROGRESS", "FJ second", "Do fj2"))
+    _write(bank, "active_tasks/fj-001-first.md", _task("fj-001", "IN_PROGRESS", "FJ first", "Do fj1"))
+    _write(bank, "active_tasks/ab-002-other.md", _task("ab-002", "IN_PROGRESS", "AB other", "Do ab2"))
+
+    block = _open_tasks_block(memory.build_digest(bank))
+    ids = [line.split(" | ")[0] for line in block if " | IN_PROGRESS | " in line]
+
+    assert ids == ["009", "ab-002", "fj-001", "fj-002"]
+
+
+def test_digest_task_id_falls_back_to_filename_id(bank: Path) -> None:
+    _write(bank, "active_tasks/fj-003-no-id.md", "---\ntitle: No id\nstatus: PLANNING\n---\n")
+
+    block = _open_tasks_block(memory.build_digest(bank))
+
+    assert any(line.startswith("fj-003 No id") for line in block)
+
+
+def test_digest_counts_prefixed_completed_tasks(bank: Path) -> None:
+    _write(bank, "completed_tasks/001-old.md", _task("001", "DONE", "Old", "x"))
+    _write(bank, "completed_tasks/fj-001-new.md", _task("fj-001", "DONE", "New", "x"))
+
+    assert "completed_tasks/: 2 task file(s)" in memory.build_digest(bank)

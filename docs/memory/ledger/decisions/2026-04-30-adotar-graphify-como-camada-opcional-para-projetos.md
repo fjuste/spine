@@ -5,7 +5,7 @@ title: Adotar Graphify como camada opcional para projetos consumidores
 summary: Adotar Graphify como camada opcional para projetos consumidores
 tags: []
 task:
-superseded_by:
+superseded_by: 2026-12-04-remove-graphify
 ---
 
 **Decision:** Adotar Graphify como camada opcional para projetos consumidores
