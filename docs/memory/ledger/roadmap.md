@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-07
+last_updated: 2026-12-08
 last_reviewed: 2026-12-05
 review_cadence: monthly
 goals_active: 6
@@ -153,7 +153,7 @@ sources:
 | I43 | Memory storage backend option: a storage layer in `spine.py` (files default, parity tests), then an opt-in central Supabase as the single source of project memory (tasks, epics, ledger, progress, roadmap, narrative) with RLS, per-developer auth, optimistic locking, `task_versions`, `memory import/export`; dashboard reads, then writes (RFC-002 P0–P4, DEC 2026-12-07-supabase-memory-backend) | G6 | 64 (8×4×2) | 4 | Candidate |  |
 | I44 | Usage collector: `spine.py usage collect` reads agent session stores read-only (OpenCode SQLite first), links sessions to tasks via slash command and task path, sends numbers only (model, cost, tokens, duration, lines changed) to `session_usage`; check the existing consumption-tracking plugins first (RFC-002 § 7, P5) | G6 | 100 (5×5×4) | 5 | Candidate |  |
 | I45 | Pilot language: `git config spine.language <tag>` (`--global` per person, local override per repo, same mechanism as `spine.prefix`); the digest prints `Pilot language: <tag>` and rule 01 tells the agent to talk to the pilot in it. Chat only: memory files, generated content and script labels stay English | — | 192 (4×6×8) | 6 | Done | 2026-12-07 |
-| I46 | Vendor as the default install mode on Linux/macOS (Windows already is): a teammate's `git clone` works without a Spine clone, upgrades arrive as a reviewable diff, consumers stop following the branch checked out in the maintainer's clone; symlink stays behind a flag for dogfooding; needs a decision entry and a path for existing symlink consumers | G4 | 125 (5×5×5) | 5 | Candidate |  |
+| I46 | Vendor as the default install mode on Linux/macOS (Windows already is): a teammate's `git clone` works without a Spine clone, upgrades arrive as a reviewable diff, consumers stop following the branch checked out in the maintainer's clone; symlink stays behind a flag for dogfooding; needs a decision entry and a path for existing symlink consumers | G4 | 125 (5×5×5) | 5 | In Progress |  |
 | I47 | Consumer registry + `spine.py update --all`: `install` records each project in a global registry (storage decided at plan: `git config --global --add spine.project` or a JSON file); `update --all` updates every registered project, with no per-project opt-out; it skips and names projects that are missing, have a dirty tree or are off `develop`, and never commits. Depends on I46 | G4 | 80 (4×4×5) | 4 | Candidate |  |
 
 ## Release sequence (proposed)
@@ -245,3 +245,4 @@ sources:
 | 2026-12-07 | I45, I46, I47 | Added via --add-ideas after a discussion of the config-file idea (`docs/documentation/evolucao/novas-ideias.md`). Split into three ideas with different costs. I45: the language is how the agent talks to the pilot, not the memory language, so the bootstrap "English for all generated content" rule is untouched; `git config` gives global and local levels with no new file format; no goal fits, Impact 4 (every session, one person). I46 (G4): independent of any config file; Confidence 5 because Windows already runs vendor mode but no team has tried it on Linux/macOS. I47 (G4): only pays off once projects hold their own copy, so it depends on I46; the pilot decided a registered project cannot refuse `update --all` (safety skips for a dirty tree or another branch stay). Memory language in another language was not added. |
 | 2026-12-07 | I45 | Planned as task fj-010-pilot-language (In Progress) |
 | 2026-12-07 | I45 | Harvested task fj-010-pilot-language → Done |
+| 2026-12-08 | I46 | Epic fj-E02 planned with 4 tasks (In Progress) |
