@@ -88,4 +88,4 @@ def test_readme_documents_agents_not_modes() -> None:
     assert "agents/" in text
     assert ".opencode/agents/" in text
     assert "modes/ask.md" not in text
-    assert "## OpenCode Agents" in text
+    assert "### OpenCode agents" in text
