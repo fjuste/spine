@@ -436,6 +436,30 @@ Each `/spine-*` command declares an IDE-neutral `model-tier`: `deep` for `/spine
 - **OpenCode:** each command runs in the current session through the `spine-deep` or `spine-standard` agent from `opencode.json`. Both ship without a `model` and inherit the session model; set `agent.spine-deep.model` and `agent.spine-standard.model` to your provider's IDs. `install` and `update` add missing `spine-*` agents and never change entries you already defined.
 - **Cursor:** commands cannot choose a model. Each procedure carries a one-line reminder; pick the model by hand.
 
+### Recommended profile: OpenCode Go
+
+The template pins no model, so this profile is opt-in: paste it into your project `opencode.json`, merging with the `agent` block you already have. List the IDs your account offers with `opencode models | grep opencode-go`.
+
+| Agent | Used by | Model | `variant` | Why |
+|---|---|---|---|---|
+| `ask` | chat, ideation, questions | `opencode-go/deepseek-v4.1-flash` | `low` | Low latency and cost; read-only work needs no deep reasoning. |
+| `spine-deep` | `/spine-plan`, `/spine-epic`, `/spine-roadmap`, `/spine-bootstrap` | `opencode-go/glm-5.4` | `high` | A wrong plan costs rework in every later step: spend the reasoning budget here. |
+| `spine-standard` | `/spine-execute`, `/spine-harvest`, `/spine-commit`, `/spine-promote`, `/spine-update` | `opencode-go/deepseek-v4.1-flash` | `medium` | Fast tool-calling loops and cheap input tokens; raise to `high` for a hard diff. |
+
+```json
+{
+  "agent": {
+    "ask": { "model": "opencode-go/deepseek-v4.1-flash", "variant": "low" },
+    "spine-deep": { "model": "opencode-go/glm-5.4", "variant": "high" },
+    "spine-standard": { "model": "opencode-go/deepseek-v4.1-flash", "variant": "medium" }
+  }
+}
+```
+
+- `variant` names are defined per model; if OpenCode rejects one, check the variants your model exposes (cycle them in the TUI) and use those names.
+- `/spine-harvest` shares `spine-standard` with `/spine-execute`. If harvest entries come out thin, point the harvest command at a stronger model by hand for that run rather than adding a tier.
+- The profile reflects the Go catalog at the time of writing; re-check it when models change.
+
 ## Skill Governance
 
 - `spine.py install` installs the six **core skills** by default (copies in the default vendor mode, symlinks with `--symlink`): `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `grill-me`. `--core` selects the same set; `--skills=all` installs the whole catalog.
