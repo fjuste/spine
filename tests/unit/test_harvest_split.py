@@ -115,7 +115,7 @@ def test_agents_md_describes_harvest_as_docs_then_merge_into_develop() -> None:
 
 def test_readme_daily_routine_says_harvest_merges_into_develop() -> None:
     text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    routine = text.split("## Developer Daily Routine", 1)[1]
+    routine = text.split("### Daily routine", 1)[1]
     harvest_line = next(row for row in routine.splitlines() if "/spine-harvest" in row)
     assert "develop" in harvest_line
 
