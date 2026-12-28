@@ -4,6 +4,8 @@ SPINE is the backbone framework on top of which agents operate.
 
 It is a reusable instruction and workflow repository for software projects, used by one developer or a team, with predictable execution, low coupling, and pragmatic quality controls. It works in Claude Code, Cursor, OpenCode and Antigravity. It started as a personal operating system and is now shared with the community.
 
+**Website and documentation:** [English](https://filipimr.github.io/site-spine/) · [Português](https://filipimr.github.io/site-spine/pt/)
+
 **Contents:** [How Spine works](#how-spine-works) · [Quick start](#quick-start) · [Pilot language and identity](#pilot-language-and-identity) · [Commands](#commands) · [Updating a consumer project](#updating-a-consumer-project) · [Install layouts](#install-layouts) · [Memory Bank v2.1](#memory-bank-v21) · [Pre-commit memory check](#pre-commit-memory-check) · [Model tiers per command](#model-tiers-per-command) · [Skill governance](#skill-governance) · [OpenCode configuration](#opencode-configuration) · [Optional: MkDocs](#optional-mkdocs) · [Migration from earlier versions](#migration-from-earlier-versions) · [Maintaining Spine](#maintaining-spine) · [Version](#version)
 
 ## Why SPINE Exists
