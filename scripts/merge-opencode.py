@@ -10,7 +10,8 @@ from pathlib import Path
 
 # Spine rules were once loaded from GitHub; update swaps them for the local .spine/rules/ paths.
 LEGACY_RULE_URL = re.compile(
-    r"^https://raw\.githubusercontent\.com/fjuste/spine/.+/rules/0[1-3]-[a-z-]+\.md$"
+    r"^https://raw\.githubusercontent\.com/(?:fjuste|OpsScaleAI)"
+    r"/spine/.+/rules/0[1-6]-[a-z-]+\.md$"
 )
 
 

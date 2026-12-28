@@ -100,3 +100,18 @@ def test_docs_describe_local_rule_instructions(path: str) -> None:
     assert "raw.githubusercontent.com/fjuste/spine" not in text
     assert "refs/tags/v" not in text
     assert ".spine/rules/" in text
+
+
+def test_merge_drops_opsscale_rule_urls(tmp_path: Path) -> None:
+    base = "https://raw.githubusercontent.com/OpsScaleAI/spine/refs/heads/master/rules/"
+    names = (
+        "01-core-protocol.md",
+        "02-memory-bank.md",
+        "03-code-quality.md",
+        "03-handoff-protocol.md",
+        "04-code-quality.md",
+        "05-testing.md",
+        "06-gitflow.md",
+    )
+    merged = _merge(tmp_path, ["CONTRIBUTING.md", *(base + name for name in names)])
+    assert merged == ["CONTRIBUTING.md", *LOCAL_RULES]
