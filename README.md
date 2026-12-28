@@ -438,20 +438,22 @@ Each `/spine-*` command declares an IDE-neutral `model-tier`: `deep` for `/spine
 
 ### Recommended profile: OpenCode Go
 
-The template pins no model, so this profile is opt-in: paste it into your project `opencode.json`, merging with the `agent` block you already have. List the IDs your account offers with `opencode models | grep opencode-go`.
+The template pins no model, so this profile is opt-in: paste it into your project `opencode.json`, merging with the `agent` block you already have. `model` is the default for every agent without its own, and `small_model` (`opencode-go/qwen3.8-flash`) serves OpenCode's light background work such as session titles. List the IDs your account offers with `opencode models | grep opencode-go`.
 
 | Agent | Used by | Model | `variant` | Why |
 |---|---|---|---|---|
 | `ask` | chat, ideation, questions | `opencode-go/deepseek-v4.1-flash` | `low` | Low latency and cost; read-only work needs no deep reasoning. |
 | `spine-deep` | `/spine-plan`, `/spine-epic`, `/spine-roadmap`, `/spine-bootstrap` | `opencode-go/glm-5.4` | `high` | A wrong plan costs rework in every later step: spend the reasoning budget here. |
-| `spine-standard` | `/spine-execute`, `/spine-harvest`, `/spine-commit`, `/spine-promote`, `/spine-update` | `opencode-go/deepseek-v4.1-flash` | `medium` | Fast tool-calling loops and cheap input tokens; raise to `high` for a hard diff. |
+| `spine-standard` | `/spine-execute`, `/spine-harvest`, `/spine-commit`, `/spine-promote`, `/spine-update` | `opencode-go/deepseek-v4.1-flash` | `high` | Fast tool-calling loops and cheap input tokens; `high` keeps multi-file diffs reliable. |
 
 ```json
 {
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "small_model": "opencode-go/qwen3.8-flash",
   "agent": {
     "ask": { "model": "opencode-go/deepseek-v4.1-flash", "variant": "low" },
     "spine-deep": { "model": "opencode-go/glm-5.4", "variant": "high" },
-    "spine-standard": { "model": "opencode-go/deepseek-v4.1-flash", "variant": "medium" }
+    "spine-standard": { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high" }
   }
 }
 ```
