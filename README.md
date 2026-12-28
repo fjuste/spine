@@ -688,6 +688,12 @@ pytest -v -x tests/unit/test_<module>.py::test_<function_name>
 
 - Fernando Juste - juste@opsscale.ai
 
+## License
+
+SPINE is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use needs prior permission from the author.
+
+Third-party skills under `skills/` keep their own licenses.
+
 ## Version
 
 **Unreleased** (on `develop` since v2.2.0) — Digest-first memory bank.
